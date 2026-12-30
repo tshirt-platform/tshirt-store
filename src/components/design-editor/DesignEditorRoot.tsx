@@ -5,7 +5,7 @@ import { useDesignStore } from "@/lib/store/design.store"
 import { useDesignShortcuts } from "@/hooks/useDesignShortcuts"
 import { useLoadSavedDesign } from "@/hooks/useLoadSavedDesign"
 import { useRestoreDraft } from "@/hooks/useDesignDraft"
-import { usePreviewScreen } from "@/hooks/usePreviewScreen"
+import { usePreview } from "@/hooks/usePreview"
 import { cn } from "@/lib/utils"
 import type { GarmentContext } from "@/lib/print/garment"
 import { EditorErrorBoundary } from "./EditorErrorBoundary"
@@ -16,7 +16,7 @@ import TextContextPanel from "./TextContextPanel"
 import ImageUploader from "./ImageUploader"
 import LayerPanel from "./LayerPanel"
 import EditorActions from "./EditorActions"
-import PreviewScreen from "./PreviewScreen"
+import PreviewScreen from "@/components/preview/PreviewScreen"
 import SideToggle from "./SideToggle"
 import ColorPicker from "./ColorPicker"
 import ContrastWarning from "./ContrastWarning"
@@ -33,7 +33,8 @@ export default function DesignEditorRoot({ garment }: DesignEditorRootProps) {
   useDesignShortcuts()
   useLoadSavedDesign()
   useRestoreDraft()
-  const preview = usePreviewScreen()
+  const { state: preview, open, close } = usePreview()
+  const live = useDesignStore((s) => s.garment)
   const previewing = preview.phase !== "closed"
 
   useEffect(() => {
@@ -42,26 +43,32 @@ export default function DesignEditorRoot({ garment }: DesignEditorRootProps) {
 
   return (
     <EditorErrorBoundary>
-      <div className="flex h-[calc(100vh-64px)] flex-col md:flex-row">
+      {previewing && live && (
+        <div className="min-h-[calc(100dvh-64px)] lg:h-[calc(100dvh-64px)]">
+          {preview.phase === "ready" ? (
+            <PreviewScreen preview={preview.preview} garment={live} onBack={close} />
+          ) : (
+            <p role="status" className="grid h-[calc(100dvh-64px)] place-items-center bg-pink">
+              <span className="display text-5xl">Đang lên áo…</span>
+            </p>
+          )}
+        </div>
+      )}
+      {/* Kept mounted while previewing, so the design is not lost */}
+      <div className={cn("flex h-[calc(100vh-64px)] flex-col md:flex-row", previewing && "hidden")}>
         {/* Toolbar */}
-        {!previewing && <ToolBar />}
+        <ToolBar />
 
         {/* Canvas area */}
         <div className="relative flex flex-1 flex-col overflow-hidden">
           {/* Top bar: side toggle + colour + DPI indicator */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 bg-white px-4 py-2">
             <div className="flex flex-wrap items-center gap-3">
-              {previewing ? (
-                <span className="text-sm font-medium">Xem trước thiết kế</span>
-              ) : (
-                <>
-                  <SideToggle />
-                  {!garment.editLineItemId && <ColorPicker />}
-                  <DpiIndicator />
-                </>
-              )}
+              <SideToggle />
+              {!garment.editLineItemId && <ColorPicker />}
+              <DpiIndicator />
             </div>
-            <EditorActions phase={preview.phase} onContinue={preview.open} onBack={preview.close} />
+            <EditorActions onContinue={open} />
           </div>
 
           {garment.configError && (
@@ -71,31 +78,18 @@ export default function DesignEditorRoot({ garment }: DesignEditorRootProps) {
             </div>
           )}
 
-          {!previewing && <ContrastWarning />}
+          <ContrastWarning />
 
-          {previewing && (
-            <PreviewScreen
-              phase={preview.phase}
-              views={preview.views}
-              error={preview.error}
-              onRetry={preview.open}
-              onBack={preview.close}
-            />
-          )}
-
-          {/* Canvas + floating panels; kept mounted while previewing so the design is not lost */}
-          <div className={cn("relative flex-1 overflow-hidden bg-[#F5F5F0]", previewing && "hidden")}>
+          <div className="relative flex-1 overflow-hidden bg-stage">
             <TextContextPanel />
             {ready && <DesignCanvas />}
           </div>
         </div>
 
         {/* Right panel: layers */}
-        {!previewing && (
-          <div className="hidden w-64 border-l border-black/5 bg-white md:block">
-            <LayerPanel />
-          </div>
-        )}
+        <div className="hidden w-64 border-l border-black/5 bg-white md:block">
+          <LayerPanel />
+        </div>
 
         {/* Invisible components */}
         <TextEditor />

@@ -34,14 +34,14 @@ describe("buildCartMetadata", () => {
     expect(meta.designs).toHaveLength(2)
     expect(meta.designs[0].placement).toEqual({
       side: "front",
-      print_size_mm: { width: 264, height: 336 },
-      artwork_px: { width: 3118, height: 3969 },
+      print_size_mm: { width: 350, height: 500 },
+      artwork_px: { width: 4134, height: 5906 },
       dpi: 300,
       reference: "HPS",
-      top_offset_mm: 130,
+      top_offset_mm: 120,
       horizontal_offset_mm: 0,
     })
-    expect(meta.designs[1].placement.top_offset_mm).toBe(75)
+    expect(meta.designs[1].placement.top_offset_mm).toBe(65)
   })
 
   it("carries the garment the print shop must pick", () => {

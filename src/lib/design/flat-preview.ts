@@ -2,7 +2,7 @@ import type { GarmentColor } from "@tshirt-platform/shared"
 import { tintedArt } from "@/lib/canvas/scene"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 
-const BACKDROP = "#F5F5F0"
+const BACKDROP = "#dfe6e3"
 const OUTPUT_WIDTH = 900
 
 /** Where the print area sits on the line-art image, in that image's own pixels */
@@ -20,11 +20,11 @@ export function printRectInArt(layout: EditorLayout) {
 export async function renderFlatPreview(
   layout: EditorLayout,
   color: GarmentColor,
-  artwork: Blob
+  artwork: Blob | null
 ): Promise<Blob> {
   const [garment, design] = await Promise.all([
     tintedArt(layout.art.src, color),
-    createImageBitmap(artwork),
+    artwork ? createImageBitmap(artwork) : null,
   ])
   const k = OUTPUT_WIDTH / garment.width
   const out = document.createElement("canvas")
@@ -36,9 +36,11 @@ export async function renderFlatPreview(
   ctx.fillStyle = BACKDROP
   ctx.fillRect(0, 0, out.width, out.height)
   ctx.drawImage(garment, 0, 0, out.width, out.height)
-  const r = printRectInArt(layout)
-  ctx.drawImage(design, r.x * k, r.y * k, r.width * k, r.height * k)
-  design.close()
+  if (design) {
+    const r = printRectInArt(layout)
+    ctx.drawImage(design, r.x * k, r.y * k, r.width * k, r.height * k)
+    design.close()
+  }
 
   return new Promise((resolve, reject) => {
     out.toBlob(

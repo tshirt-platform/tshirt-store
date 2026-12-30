@@ -70,6 +70,21 @@ export function withColor(garment: GarmentContext, color: GarmentColor): Garment
   return { ...garment, color, variantId }
 }
 
+/** The garment in another size, with the variant that goes with it */
+export function withSize(garment: GarmentContext, size: string): GarmentContext {
+  return withColor({ ...garment, size }, garment.color)
+}
+
+export const isSizeAvailable = (garment: GarmentContext, size: string): boolean =>
+  garment.variants.length === 0 || findVariant(garment.variants, garment.color.name, size) !== null
+
+/** Price of one shirt as chosen; any shirt of the product stands in until a size is picked */
+export function unitPrice(garment: GarmentContext): number | null {
+  const { variants, variantId } = garment
+  if (variantId) return variants.find((v) => v.id === variantId)?.price ?? null
+  return variants.find((v) => v.price !== null)?.price ?? null
+}
+
 /** False when there is no variant to order for this colour in the chosen size */
 export function isColorAvailable(garment: GarmentContext, color: GarmentColor): boolean {
   const { variants, size, variantId } = garment
@@ -79,9 +94,13 @@ export function isColorAvailable(garment: GarmentContext, color: GarmentColor): 
   return findVariant(variants, color.name, size) !== null
 }
 
+export function clampQuantity(n: number): number {
+  return Math.min(100, Math.max(1, Math.round(n)))
+}
+
 function parseQuantity(raw: string | null): number {
   const n = raw ? parseInt(raw, 10) : NaN
-  return Number.isFinite(n) ? Math.min(100, Math.max(1, n)) : 1
+  return Number.isFinite(n) ? clampQuantity(n) : 1
 }
 
 export function layoutForGarment(garment: GarmentContext, side: DesignSide): EditorLayout {

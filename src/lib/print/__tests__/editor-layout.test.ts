@@ -28,13 +28,13 @@ describe("buildEditorLayout", () => {
   it("makes the print area 800 units wide with the mm aspect ratio", () => {
     const layout = layoutFor("front")
     expect(layout.width).toBe(EDITOR_PRINT_WIDTH)
-    expect(layout.height / layout.width).toBeCloseTo(336 / 264, 3)
+    expect(layout.height / layout.width).toBeCloseTo(500 / 350, 3)
   })
 
   it("maps scene units to 300 DPI pixels", () => {
     const layout = layoutFor("front")
-    expect(layout.multiplier).toBeCloseTo(3118 / 800, 6)
-    expect(layout.width * layout.multiplier).toBeCloseTo(3118, 6)
+    expect(layout.multiplier).toBeCloseTo(4134 / 800, 6)
+    expect(layout.width * layout.multiplier).toBeCloseTo(4134, 6)
   })
 
   it("puts the print area where toArtRect puts it on the drawing", () => {
@@ -100,8 +100,8 @@ describe("effectiveDpi", () => {
   it("reports what a 3000px photo gives when it fills the print width", () => {
     const layout = layoutFor("front")
     const scale = layout.width / 3000
-    // 3000px across 264mm ~ 289 DPI
-    expect(effectiveDpi(scale, layout, 300)).toBeCloseTo(3000 / (264 / 25.4), 0)
+    // 3000px across 350mm ~ 218 DPI
+    expect(effectiveDpi(scale, layout, 300)).toBeCloseTo(3000 / (350 / 25.4), 0)
   })
 })
 
@@ -141,7 +141,7 @@ describe("exportRegion", () => {
   })
 
   it("holds for awkward print sizes too", () => {
-    for (const widthMm of [200, 233.3, 264, 279.4]) {
+    for (const widthMm of [200, 233.3, 264, 350]) {
       const base = layoutFor("front")
       const layout = {
         ...base,

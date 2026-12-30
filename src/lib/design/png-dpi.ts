@@ -11,7 +11,7 @@ const CRC_TABLE = (() => {
   return table
 })()
 
-function crc32(bytes: Uint8Array): number {
+export function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff
   for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8)
   return (c ^ 0xffffffff) >>> 0
@@ -21,7 +21,7 @@ function chunkType(bytes: Uint8Array, offset: number): string {
   return String.fromCharCode(...bytes.subarray(offset + 4, offset + 8))
 }
 
-function buildPhys(dpi: number): Uint8Array {
+export function buildPhys(dpi: number): Uint8Array<ArrayBuffer> {
   const ppm = Math.round(dpi / METRES_PER_INCH)
   const chunk = new Uint8Array(21)
   const view = new DataView(chunk.buffer)

@@ -4,7 +4,7 @@ import type { Canvas } from "fabric"
 import { removePrintAreaOverlay } from "@/lib/canvas/constraints"
 import { applyScene, restoreCanvas, serializeCanvas } from "@/lib/canvas/scene"
 import type { EditorLayout } from "@/lib/print/editor-layout"
-import { layoutForGarment, withColor, type GarmentContext } from "@/lib/print/garment"
+import { clampQuantity, layoutForGarment, withColor, withSize, type GarmentContext } from "@/lib/print/garment"
 
 const MAX_HISTORY = 30
 
@@ -28,6 +28,8 @@ interface DesignStoreState {
   setCanvas: (canvas: Canvas | null) => void
   setGarment: (garment: GarmentContext) => void
   setColor: (color: GarmentColor) => void
+  setSize: (size: string) => void
+  setQuantity: (quantity: number) => void
   setProductId: (id: string) => void
   setVariantId: (id: string | null) => void
   setActiveTool: (tool: ActiveTool) => void
@@ -83,6 +85,16 @@ export const useDesignStore = create<DesignStoreState>((set, get) => ({
     set({ garment: next, variantId: next.variantId })
     if (canvas && layout) void applyScene(canvas, layout, color)
   },
+
+  setSize: (size) => {
+    const { garment } = get()
+    if (!garment) return
+    const next = withSize(garment, size)
+    set({ garment: next, variantId: next.variantId })
+  },
+
+  setQuantity: (quantity) =>
+    set(({ garment }) => (garment ? { garment: { ...garment, quantity: clampQuantity(quantity) } } : {})),
 
   setProductId: (id) => set({ productId: id }),
   setVariantId: (id) => set({ variantId: id }),

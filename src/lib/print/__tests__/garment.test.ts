@@ -63,7 +63,7 @@ describe("resolveGarment", () => {
       metadata: {
         print_config: {
           ...metadata.print_config,
-          size_chart: [{ size: "S", shoulder: 42, chest: 96, length: 40 }],
+          size_chart: [{ size: "S", shoulder: 42, chest: 96, length: 30 }],
         },
       },
     })
@@ -113,8 +113,8 @@ describe("layoutForGarment", () => {
     const g = resolveGarment({ productId: "p" })
     const front = layoutForGarment(g, "front")
     const back = layoutForGarment(g, "back")
-    expect(front.area.topOffsetMm).toBe(130)
-    expect(back.area.topOffsetMm).toBe(75)
+    expect(front.area.topOffsetMm).toBe(120)
+    expect(back.area.topOffsetMm).toBe(65)
     expect(front.art.src).toContain("front")
     expect(back.art.src).toContain("back")
     expect(front.width).toBe(back.width)

@@ -86,7 +86,7 @@ describe("design.store", () => {
     expect(state.variantId).toBe("variant_3")
     expect(state.side).toBe("front")
     expect(state.layout?.area.side).toBe("front")
-    expect(state.layout?.area.topOffsetMm).toBe(130)
+    expect(state.layout?.area.topOffsetMm).toBe(120)
     expect(state.history).toHaveLength(0)
     expect(state.frontJson).toBeNull()
   })

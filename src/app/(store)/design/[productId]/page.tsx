@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { medusa } from "@/lib/medusa"
 import { resolveGarment, type GarmentInput } from "@/lib/print/garment"
+import { getRegionId } from "@/lib/product/region"
 import { toVariantChoices, type ProductOptions, type VariantChoice } from "@/lib/product/variants"
 import { DesignEditorLoader } from "./DesignEditorLoader"
 
@@ -21,7 +22,8 @@ type ProductInfo = {
 async function getProductInfo(id: string): Promise<ProductInfo | null> {
   try {
     const { product } = await medusa.store.product.retrieve(id, {
-      fields: "id,title,handle,metadata,options.id,options.title,variants.id,*variants.options",
+      region_id: await getRegionId(),
+      fields: "id,title,handle,metadata,options.id,options.title,variants.id,*variants.options,+variants.calculated_price",
     })
     return {
       title: product.title,

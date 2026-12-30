@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { medusa } from "@/lib/medusa"
+import { getRegionId } from "@/lib/product/region"
 import { ImageGallery } from "@/components/product/ImageGallery"
 import { VariantSelector } from "@/components/product/VariantSelector"
 import { parsePrintConfig } from "@tshirt-platform/shared"
@@ -25,12 +26,6 @@ type Product = {
   options?: ProductOption[] | null
   variants?: Variant[] | null
   metadata?: Record<string, unknown> | null
-}
-
-async function getRegionId(): Promise<string> {
-  const { regions } = await medusa.store.region.list({ limit: 1 })
-  const region = (regions as Array<{ id: string }>)[0]
-  return region.id
 }
 
 async function getProduct(id: string): Promise<Product | null> {

@@ -1,11 +1,16 @@
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
+import { Be_Vietnam_Pro, Big_Shoulders } from "next/font/google"
 import { Toaster } from "@/components/ui/sonner"
 import { env } from "@/lib/env"
 import "./globals.css"
 
-const inter = Inter({
-  variable: "--font-sans",
+const body = Be_Vietnam_Pro({
+  variable: "--font-body",
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "600"],
+})
+const display = Big_Shoulders({
+  variable: "--font-display",
   subsets: ["latin", "vietnamese"],
 })
 
@@ -33,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="vi" className={`${inter.variable} h-full antialiased`}>
+    <html lang="vi" className={`${body.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         {children}
         <Toaster richColors position="top-right" />
