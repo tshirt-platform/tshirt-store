@@ -10,6 +10,7 @@ import {
   type PrintConfigMeta,
   type ShirtType,
 } from "@tshirt-platform/shared"
+import { findVariant, type VariantChoice } from "@/lib/product/variants"
 import { buildEditorLayout, type EditorLayout } from "./editor-layout"
 import { getLineArt } from "./lineart"
 
@@ -24,7 +25,10 @@ export interface GarmentContext {
   configError: string | null
   color: GarmentColor
   size: string | null
+  /** Variant sold in the chosen colour and size; null when there is none */
   variantId: string | null
+  /** The product's variants; empty when the product could not be loaded */
+  variants: VariantChoice[]
   quantity: number
   /** Cart line whose saved design is being edited, when the editor was opened from the cart */
   editLineItemId: string | null
@@ -35,6 +39,7 @@ export interface GarmentInput {
   title?: string | null
   handle?: string | null
   metadata?: Record<string, unknown> | null
+  variants?: VariantChoice[]
   search?: {
     color?: string | string[]
     size?: string | string[]
@@ -55,6 +60,23 @@ export function inferShirtType(handle: string | null | undefined): ShirtType {
   if (h.includes("hoodie")) return "hoodie"
   if (h.includes("polo")) return "polo"
   return "tshirt"
+}
+
+/** The garment in another colour, with the variant that goes with it */
+export function withColor(garment: GarmentContext, color: GarmentColor): GarmentContext {
+  const { variants, size } = garment
+  // Without a size or a variant list there is nothing to match, and the variant given stands
+  const variantId = size && variants.length > 0 ? (findVariant(variants, color.name, size)?.id ?? null) : garment.variantId
+  return { ...garment, color, variantId }
+}
+
+/** False when there is no variant to order for this colour in the chosen size */
+export function isColorAvailable(garment: GarmentContext, color: GarmentColor): boolean {
+  const { variants, size, variantId } = garment
+  if (!size) return true
+  // The product could not be loaded: only the colour the variant came with is safe to order
+  if (variants.length === 0) return !variantId || color.name === garment.color.name
+  return findVariant(variants, color.name, size) !== null
 }
 
 function parseQuantity(raw: string | null): number {
@@ -98,7 +120,7 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
     config.colors[0] ??
     DEFAULT_GARMENT_COLORS[0]
 
-  return {
+  const garment: GarmentContext = {
     productId: input.productId,
     productTitle: input.title ?? null,
     shirtType,
@@ -108,7 +130,10 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
     color,
     size: first(input.search?.size),
     variantId: first(input.search?.variantId),
+    variants: input.variants ?? [],
     quantity: parseQuantity(first(input.search?.qty)),
     editLineItemId: first(input.search?.edit) === "true" ? first(input.search?.lineItemId) : null,
   }
+  // The URL's variant may not be the one for the colour on screen, and that colour is what gets printed
+  return withColor(garment, color)
 }
