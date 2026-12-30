@@ -1,5 +1,6 @@
 import type { DesignSide } from "@tshirt-platform/shared"
 import { env } from "@/lib/env"
+import { embedSceneImages, restoreSceneImages } from "./scene-images"
 
 export type DesignFileKind = "png" | "json" | "jpg"
 
@@ -40,6 +41,12 @@ export async function uploadDesignFile(
   return url
 }
 
+/** Stores an editor scene together with the pictures the customer added to it */
+export async function uploadDesignScene(json: string, request: { designId: string; side: DesignSide }): Promise<string> {
+  const scene = await embedSceneImages(json)
+  return uploadDesignFile(new Blob([scene], { type: "application/json" }), { ...request, kind: "json" })
+}
+
 const SCENE_URL = /\/designs\/([A-Za-z0-9-]{8,64})\/(front|back)\.json$/
 
 /**
@@ -52,5 +59,5 @@ export async function fetchDesignScene(jsonUrl: string): Promise<string> {
     ? await fetch(designFileUrl(match[1], match[2] as DesignSide, "json"), { headers: headers() })
     : await fetch(jsonUrl)
   if (!res.ok) throw new Error(`Không tải được thiết kế (${res.status})`)
-  return res.text()
+  return restoreSceneImages(await res.text())
 }

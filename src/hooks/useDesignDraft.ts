@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import type { DesignSide } from "@tshirt-platform/shared"
 import { collectSides, EMPTY_DESIGN_MESSAGE, warnAboutProblems } from "@/lib/design/collect"
 import { clearDraft, readDraft, saveDraft } from "@/lib/design/draft"
-import { fetchDesignScene, newDesignId, uploadDesignFile } from "@/lib/design/upload"
+import { fetchDesignScene, newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
 import { friendlyError } from "@/lib/errors"
 import { useDesignStore } from "@/lib/store/design.store"
 
@@ -33,7 +33,7 @@ export function useSaveDraft() {
           const ref = { designId, side: side.side as DesignSide }
           const [, jsonUrl] = await Promise.all([
             uploadDesignFile(side.png, { ...ref, kind: "png" }),
-            uploadDesignFile(new Blob([side.json], { type: "application/json" }), { ...ref, kind: "json" }),
+            uploadDesignScene(side.json, ref),
           ])
           return { side: side.side, jsonUrl }
         })
