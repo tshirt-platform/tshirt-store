@@ -146,6 +146,42 @@
   border: 2.5px solid var(--ink);
 }
 
+/* A thin track and a square handle, big enough for a thumb */
+.design-slider {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.design-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--line);
+}
+.design-slider::-moz-range-track {
+  height: 4px;
+  background: var(--line);
+}
+.design-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -10px;
+  background: var(--ink);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.design-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  background: var(--ink);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

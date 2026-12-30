@@ -52,15 +52,16 @@ function countLowDpiImages(canvas: Canvas, layout: EditorLayout): number {
     .getObjects()
     .filter(isUserObject)
     .filter((o): o is FabricImage => o.type === "image")
+    .filter((img) => img.visible && !(img as FabricImage & { vector?: boolean }).vector)
     .filter((img) => dpiLevel(effectiveDpi(img.scaleX ?? 1, layout, DESIGN_EXPORT.DPI)) === "low").length
 }
 
-/** True when a serialized canvas holds at least one user object */
+/** True when a serialized canvas holds at least one object that will print */
 export function sideHasContent(json: string | null): boolean {
   if (!json) return false
   try {
-    const parsed = JSON.parse(json) as { objects?: unknown[] }
-    return Array.isArray(parsed.objects) && parsed.objects.length > 0
+    const parsed = JSON.parse(json) as { objects?: { visible?: boolean }[] }
+    return Array.isArray(parsed.objects) && parsed.objects.some((o) => o.visible !== false)
   } catch {
     return false
   }

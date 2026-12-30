@@ -1,0 +1,25 @@
+import { create } from "zustand"
+
+export type EditorPanel = "templates" | "layers" | "colors"
+
+interface EditorUiState {
+  panel: EditorPanel | null
+  /** Phones: the whole shirt instead of a close-up of the print area */
+  wholeShirt: boolean
+  /** Height of the sheet at the bottom of a phone, which the shirt must stay clear of */
+  sheetHeight: number
+  togglePanel: (panel: EditorPanel) => void
+  closePanel: () => void
+  toggleWholeShirt: () => void
+  setSheetHeight: (height: number) => void
+}
+
+export const useEditorUi = create<EditorUiState>((set) => ({
+  panel: null,
+  wholeShirt: false,
+  sheetHeight: 0,
+  togglePanel: (panel) => set((s) => ({ panel: s.panel === panel ? null : panel })),
+  closePanel: () => set({ panel: null }),
+  toggleWholeShirt: () => set((s) => ({ wholeShirt: !s.wholeShirt })),
+  setSheetHeight: (sheetHeight) => set({ sheetHeight }),
+}))

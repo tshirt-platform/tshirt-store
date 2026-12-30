@@ -8,6 +8,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "next/font/google": path.resolve(__dirname, "./src/test/next-font.ts"),
       "@": path.resolve(__dirname, "./src"),
     },
   },

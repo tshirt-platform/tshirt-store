@@ -32,7 +32,7 @@ function inkedMiddle(ctx: CanvasRenderingContext2D): number {
 }
 
 /** Mockup meshes cover a full T-shirt print; a product with a smaller print fills part of that */
-export async function placeArtwork(artwork: Blob | null, layout: EditorLayout): Promise<PlacedArtwork> {
+export async function placeArtwork(artwork: Blob | HTMLCanvasElement | null, layout: EditorLayout): Promise<PlacedArtwork> {
   const canvas = document.createElement("canvas")
   canvas.width = WIDTH
   canvas.height = HEIGHT

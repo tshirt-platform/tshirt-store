@@ -1,105 +1,59 @@
 "use client"
 
 import { useEffect } from "react"
-import type { IText, FabricObject } from "fabric"
+import { changed } from "@/lib/canvas/objects"
 import { useDesignStore } from "@/lib/store/design.store"
+import { duplicateObject, removeObject, selectObject } from "./useSelection"
 
-export function useDesignShortcuts() {
-  const canvas = useDesignStore((s) => s.canvas)
-  const undo = useDesignStore((s) => s.undo)
-  const redo = useDesignStore((s) => s.redo)
-  const saveSnapshot = useDesignStore((s) => s.saveSnapshot)
+const NUDGE: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+}
 
+/** Keys only act on the design when no control has the focus, so a key meant for a field never deletes work */
+export function useDesignShortcuts(active: boolean) {
   useEffect(() => {
-    if (!canvas) return
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (!canvas) return
+    if (!active) return
+    function onKey(e: KeyboardEvent) {
+      const { canvas, selectedId, undo, redo } = useDesignStore.getState()
+      if (!canvas || !(e.target instanceof HTMLElement)) return
+      const key = e.key.toLowerCase()
       const mod = e.metaKey || e.ctrlKey
-      const target = e.target as HTMLElement
-      // Skip if typing in an input/textarea
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return
-
-      // Undo: Ctrl+Z
-      if (mod && !e.shiftKey && e.key === "z") {
+      const typing = e.target.matches("textarea, input:not([type=range])")
+      if (mod && key === "z" && !typing) {
         e.preventDefault()
-        undo()
+        void (e.shiftKey ? redo() : undo())
         return
       }
-
-      // Redo: Ctrl+Shift+Z
-      if (mod && e.shiftKey && e.key === "z") {
-        e.preventDefault()
-        redo()
-        return
-      }
-
-      // Delete selected
-      if (e.key === "Delete" || e.key === "Backspace") {
-        const active = canvas.getActiveObject()
-        if (active && !(active as IText).isEditing) {
-          canvas.remove(active)
-          canvas.renderAll()
-          saveSnapshot()
-        }
-        return
-      }
-
-      // Select all: Ctrl+A
-      if (mod && e.key === "a") {
-        e.preventDefault()
-        import("fabric").then((fabric) => {
-          const objs = canvas.getObjects().filter(
-            (o) => o.selectable !== false && o.evented !== false
-          )
-          if (objs.length > 0) {
-            const sel = new fabric.ActiveSelection(objs, { canvas })
-            canvas.setActiveObject(sel)
-            canvas.renderAll()
-          }
-        })
-        return
-      }
-
-      // Duplicate: Ctrl+D
-      if (mod && e.key === "d") {
-        e.preventDefault()
-        const active = canvas.getActiveObject()
-        if (active) {
-          active.clone().then((cloned: FabricObject) => {
-            cloned.set({ left: (cloned.left ?? 0) + 20, top: (cloned.top ?? 0) + 20 })
-            canvas.add(cloned)
-            canvas.setActiveObject(cloned)
-            canvas.renderAll()
-            saveSnapshot()
-          })
-        }
-        return
-      }
-
-      // Escape: deselect
       if (e.key === "Escape") {
-        canvas.discardActiveObject()
-        canvas.renderAll()
+        if (typing) e.target.blur()
+        else selectObject(null)
         return
       }
-
-      // Arrow nudge: 1px (Shift = 10px)
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
-        const active = canvas.getActiveObject()
-        if (!active) return
+      const onDesign = e.target === document.body || e.target.closest("[role=application]") !== null
+      const obj = canvas.getActiveObject()
+      if (!onDesign || !obj) return
+      if (mod && key === "d" && selectedId !== null) {
+        e.preventDefault()
+        void duplicateObject(selectedId)
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault()
+        if (selectedId !== null) return removeObject(selectedId)
+        const several = canvas.getActiveObjects()
+        canvas.discardActiveObject()
+        canvas.remove(...several)
+        canvas.requestRenderAll()
+        useDesignStore.getState().saveSnapshot()
+      } else if (NUDGE[e.key] && obj.selectable) {
         e.preventDefault()
         const step = e.shiftKey ? 10 : 1
-        if (e.key === "ArrowUp") active.set({ top: (active.top ?? 0) - step })
-        if (e.key === "ArrowDown") active.set({ top: (active.top ?? 0) + step })
-        if (e.key === "ArrowLeft") active.set({ left: (active.left ?? 0) - step })
-        if (e.key === "ArrowRight") active.set({ left: (active.left ?? 0) + step })
-        canvas.renderAll()
-        saveSnapshot()
+        obj.set({ left: obj.left + NUDGE[e.key][0] * step, top: obj.top + NUDGE[e.key][1] * step })
+        changed(canvas, obj)
       }
     }
-
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [canvas, undo, redo, saveSnapshot])
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [active])
 }

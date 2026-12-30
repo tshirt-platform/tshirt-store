@@ -1,117 +1,128 @@
-import { useDesignStore } from "../design.store"
+import type { Canvas } from "fabric"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resolveGarment } from "@/lib/print/garment"
+import { useDesignStore } from "../design.store"
 
-// Reset store between tests
+/** A canvas reduced to the scene it shows */
+interface FakeCanvas {
+  scene: string
+}
+
+vi.mock("@/lib/canvas/scene", () => ({
+  dyeCanvas: vi.fn(),
+  applyScene: vi.fn(async (canvas: FakeCanvas) => void (canvas.scene = "")),
+  restoreCanvas: vi.fn(async (canvas: FakeCanvas, json: string) => {
+    await new Promise((done) => setTimeout(done, 1))
+    canvas.scene = json
+  }),
+  serializeCanvas: (canvas: FakeCanvas) => canvas.scene,
+}))
+
+const store = () => useDesignStore.getState()
+
+function open(): FakeCanvas {
+  const canvas = {
+    scene: "",
+    getObjects: () => [],
+    getActiveObjects: () => [],
+    discardActiveObject: () => {},
+    remove: () => {},
+    requestRenderAll: () => {},
+  }
+  store().setGarment(resolveGarment({ productId: "p" }))
+  store().setCanvas(canvas as unknown as Canvas)
+  store().saveSnapshot()
+  return canvas
+}
+
+function draw(canvas: FakeCanvas, scene: string) {
+  canvas.scene = scene
+  store().saveSnapshot()
+}
+
 beforeEach(() => {
-  useDesignStore.setState({
-    canvas: null,
-    garment: null,
-    layout: null,
-    productId: null,
-    variantId: null,
-    side: "front",
-    activeTool: "select",
-    history: [],
-    historyIndex: -1,
-    frontJson: null,
-    backJson: null,
-    pngUrl: null,
-    jsonUrl: null,
+  useDesignStore.setState({ canvas: null, garment: null, layout: null, side: "front", history: [], historyIndex: -1, frontJson: null, backJson: null })
+})
+
+describe("design store without a canvas", () => {
+  it("ignores everything that needs one", async () => {
+    store().setGarment(resolveGarment({ productId: "p" }))
+    store().saveSnapshot()
+    await store().setSide("back")
+    await store().undo()
+    await store().loadSides({ front: "{}" })
+    expect(store()).toMatchObject({ side: "front", historyIndex: -1, history: [], frontJson: null })
+  })
+
+  it("setGarment derives the front layout and starts a new design", () => {
+    useDesignStore.setState({ side: "back", frontJson: "{}" })
+    store().setGarment(resolveGarment({ productId: "prod_9", search: { variantId: "variant_3", color: "Đen" } }))
+    expect(store()).toMatchObject({ side: "front", frontJson: null, garment: { productId: "prod_9", variantId: "variant_3" } })
+    expect(store().layout?.area.topOffsetMm).toBe(120)
+  })
+
+  it("changes colour", () => {
+    store().setGarment(resolveGarment({ productId: "p" }))
+    store().setColor(store().garment!.config.colors.find((c) => c.name === "Navy")!)
+    expect(store().garment?.color.hex).toBe("#1F2A44")
   })
 })
 
-describe("design.store", () => {
-  it("has correct initial state", () => {
-    const state = useDesignStore.getState()
-    expect(state.canvas).toBeNull()
-    expect(state.side).toBe("front")
-    expect(state.activeTool).toBe("select")
-    expect(state.history).toHaveLength(0)
-    expect(state.historyIndex).toBe(-1)
+describe("undo", () => {
+  it("goes back and forward one step at a time", async () => {
+    const canvas = open()
+    draw(canvas, "a")
+    draw(canvas, "b")
+    await store().undo()
+    expect(canvas.scene).toBe("a")
+    await store().redo()
+    expect(canvas.scene).toBe("b")
   })
 
-  it("setActiveTool updates tool", () => {
-    useDesignStore.getState().setActiveTool("text")
-    expect(useDesignStore.getState().activeTool).toBe("text")
+  it("survives a look at the other side, and returns to the side the work was on", async () => {
+    const canvas = open()
+    draw(canvas, "a")
+    draw(canvas, "b")
+    await store().setSide("back")
+    expect(canvas.scene).toBe("")
+    await store().undo()
+    expect(store().side).toBe("front")
+    expect(canvas.scene).toBe("a")
   })
 
-  it("setProductId updates productId", () => {
-    useDesignStore.getState().setProductId("prod_01")
-    expect(useDesignStore.getState().productId).toBe("prod_01")
+  it("brings back the colour too", async () => {
+    open()
+    const first = store().garment!.color.name
+    store().setColor(store().garment!.config.colors.find((c) => c.name === "Navy")!)
+    await store().undo()
+    expect(store().garment?.color.name).toBe(first)
   })
 
-  it("setVariantId updates variantId", () => {
-    useDesignStore.getState().setVariantId("variant_01")
-    expect(useDesignStore.getState().variantId).toBe("variant_01")
+  it("leaves the colour alone while a cart line is being edited", async () => {
+    const canvas = open()
+    draw(canvas, "a")
+    const navy = store().garment!.config.colors.find((c) => c.name === "Navy")!
+    useDesignStore.setState({ garment: { ...store().garment!, color: navy, editLineItemId: "line_1" } })
+    await store().undo()
+    expect(store().garment?.color.name).toBe("Navy")
   })
 
-  it("setPngUrl and setJsonUrl update URLs", () => {
-    useDesignStore.getState().setPngUrl("https://example.com/png")
-    useDesignStore.getState().setJsonUrl("https://example.com/json")
-    expect(useDesignStore.getState().pngUrl).toBe("https://example.com/png")
-    expect(useDesignStore.getState().jsonUrl).toBe("https://example.com/json")
+  it("takes quick clicks one after another", async () => {
+    const canvas = open()
+    for (const scene of ["a", "b", "c"]) draw(canvas, scene)
+    await Promise.all([store().undo(), store().undo()])
+    expect(canvas.scene).toBe("a")
+    expect(store().historyIndex).toBe(1)
   })
 
-  it("setSide without canvas does nothing", () => {
-    useDesignStore.getState().setSide("back")
-    // No canvas, so side should remain "front"
-    expect(useDesignStore.getState().side).toBe("front")
-  })
-
-  it("saveSnapshot without canvas does nothing", () => {
-    useDesignStore.getState().saveSnapshot()
-    expect(useDesignStore.getState().history).toHaveLength(0)
-  })
-
-  it("undo without canvas does nothing", () => {
-    useDesignStore.getState().undo()
-    expect(useDesignStore.getState().historyIndex).toBe(-1)
-  })
-
-  it("redo without canvas does nothing", () => {
-    useDesignStore.getState().redo()
-    expect(useDesignStore.getState().historyIndex).toBe(-1)
-  })
-
-  it("setGarment derives the front layout and resets the design", () => {
-    useDesignStore.setState({ side: "back", frontJson: "{}", history: ["x"], historyIndex: 0 })
-    const garment = resolveGarment({
-      productId: "prod_9",
-      search: { variantId: "variant_3", color: "Đen" },
-    })
-    useDesignStore.getState().setGarment(garment)
-
-    const state = useDesignStore.getState()
-    expect(state.productId).toBe("prod_9")
-    expect(state.variantId).toBe("variant_3")
-    expect(state.side).toBe("front")
-    expect(state.layout?.area.side).toBe("front")
-    expect(state.layout?.area.topOffsetMm).toBe(120)
-    expect(state.history).toHaveLength(0)
-    expect(state.frontJson).toBeNull()
-  })
-
-  it("setSide needs a garment as well as a canvas", () => {
-    useDesignStore.getState().setGarment(resolveGarment({ productId: "p" }))
-    useDesignStore.getState().setSide("back")
-    expect(useDesignStore.getState().side).toBe("front")
-  })
-
-  it("setColor swaps the garment colour without a canvas", () => {
-    useDesignStore.getState().setGarment(resolveGarment({ productId: "p" }))
-    const navy = useDesignStore.getState().garment!.config.colors.find((c) => c.name === "Navy")!
-    useDesignStore.getState().setColor(navy)
-    expect(useDesignStore.getState().garment?.color.hex).toBe("#1F2A44")
-  })
-
-  it("setColor is a no-op before a garment is set", () => {
-    useDesignStore.getState().setColor({ name: "X", hex: "#000000", is_dark: true, needs_underbase: true })
-    expect(useDesignStore.getState().garment).toBeNull()
-  })
-
-  it("loadSides needs a canvas and a garment, and leaves state alone without them", async () => {
-    useDesignStore.getState().setGarment(resolveGarment({ productId: "p" }))
-    await useDesignStore.getState().loadSides({ front: "{}" })
-    expect(useDesignStore.getState().frontJson).toBeNull()
+  it("does not record a step that changed nothing, and forgets what was undone", async () => {
+    const canvas = open()
+    draw(canvas, "a")
+    draw(canvas, "a")
+    expect(store().history).toHaveLength(2)
+    draw(canvas, "b")
+    await store().undo()
+    draw(canvas, "c")
+    expect(store().history.map((h) => h.front)).toEqual(["", "a", "c"])
   })
 })

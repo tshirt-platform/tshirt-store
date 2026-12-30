@@ -8,14 +8,13 @@ interface Props {
 
 interface State {
   hasError: boolean
-  error: Error | null
 }
 
 export class EditorErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, error: null }
+  state: State = { hasError: false }
 
-  static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error }
+  static getDerivedStateFromError(): State {
+    return { hasError: true }
   }
 
   componentDidCatch(error: Error, info: { componentStack?: string | null }) {
@@ -26,18 +25,11 @@ export class EditorErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-          <h2 className="text-xl font-semibold text-studio-charcoal">
-            Đã có lỗi xảy ra với editor
-          </h2>
-          <p className="max-w-md text-sm text-studio-charcoal/50">
-            {this.state.error?.message ?? "Unknown error"}
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="rounded-lg bg-studio-charcoal px-4 py-2 text-sm text-white"
-          >
-            Tải lại editor
+        <div role="alert" className="flex h-dvh flex-col items-center justify-center gap-4 bg-stage p-8 text-center">
+          <h2 className="display text-4xl">Bàn thiết kế bị kẹt</h2>
+          <p className="max-w-md">Bản đã lưu vẫn còn. Tải lại để mở nó.</p>
+          <button type="button" onClick={() => window.location.reload()} className="h-12 bg-ink px-5 font-semibold text-white">
+            Tải lại
           </button>
         </div>
       )

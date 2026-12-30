@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { medusa } from "@/lib/medusa"
 import { resolveGarment, type GarmentInput } from "@/lib/print/garment"
 import { getRegionId } from "@/lib/product/region"
@@ -6,10 +6,13 @@ import { toVariantChoices, type ProductOptions, type VariantChoice } from "@/lib
 import { DesignEditorLoader } from "./DesignEditorLoader"
 
 export const metadata: Metadata = {
-  title: "Studio sáng tạo — TShirt Studio",
+  title: "Thiết kế áo",
   // The editor is an app screen, not content
   robots: { index: false, follow: false },
 }
+
+// The keyboard of a phone pushes the panel up instead of covering it
+export const viewport: Viewport = { interactiveWidget: "resizes-content", viewportFit: "cover" }
 
 type ProductInfo = {
   title: string

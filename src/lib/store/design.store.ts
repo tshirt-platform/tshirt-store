@@ -1,28 +1,25 @@
 import { create } from "zustand"
-import type { ActiveTool, CartLineItemMetadata, DesignSide, GarmentColor } from "@tshirt-platform/shared"
+import type { CartLineItemMetadata, DesignSide, GarmentColor } from "@tshirt-platform/shared"
 import type { Canvas } from "fabric"
-import { removePrintAreaOverlay } from "@/lib/canvas/constraints"
-import { applyScene, restoreCanvas, serializeCanvas } from "@/lib/canvas/scene"
+import { setGuides } from "@/lib/canvas/constraints"
+import { describe, idOf, userObjects, type ObjectInfo } from "@/lib/canvas/objects"
+import { applyScene, dyeCanvas, restoreCanvas, serializeCanvas } from "@/lib/canvas/scene"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { clampQuantity, layoutForGarment, withColor, withSize, type GarmentContext } from "@/lib/print/garment"
+import { pushSnapshot, type History, type Snapshot } from "./design-history"
 
-const MAX_HISTORY = 30
-
-interface DesignStoreState {
+interface DesignStoreState extends History {
   canvas: Canvas | null
   garment: GarmentContext | null
   layout: EditorLayout | null
-  productId: string | null
-  variantId: string | null
   side: DesignSide
-  activeTool: ActiveTool
-  history: string[]
-  historyIndex: number
   frontJson: string | null
   backJson: string | null
-  pngUrl: string | null
-  jsonUrl: string | null
-  /** Set once the customer confirms a design; feeds the cart line item */
+  /** The customer's objects on this side, bottom first */
+  objects: ObjectInfo[]
+  selectedId: number | null
+  /** Something is being dragged, scaled or turned right now */
+  moving: boolean
   savedDesign: CartLineItemMetadata | null
   setSavedDesign: (design: CartLineItemMetadata | null) => void
   setCanvas: (canvas: Canvas | null) => void
@@ -30,150 +27,138 @@ interface DesignStoreState {
   setColor: (color: GarmentColor) => void
   setSize: (size: string) => void
   setQuantity: (quantity: number) => void
-  setProductId: (id: string) => void
-  setVariantId: (id: string | null) => void
-  setActiveTool: (tool: ActiveTool) => void
-  setSide: (side: DesignSide) => void
+  setSide: (side: DesignSide) => Promise<void>
+  setMoving: (moving: boolean, centred?: boolean) => void
+  /** Re-reads the canvas after something on it changed */
+  refresh: () => void
   /** Puts a previously saved design on the canvas, one JSON per side */
   loadSides: (sides: Partial<Record<DesignSide, string>>) => Promise<void>
   /** Stores the current side's objects so both sides can be exported together */
   commitSide: () => void
   saveSnapshot: () => void
-  undo: () => void
-  redo: () => void
-  setPngUrl: (url: string | null) => void
-  setJsonUrl: (url: string | null) => void
+  undo: () => Promise<void>
+  redo: () => Promise<void>
 }
 
-export const useDesignStore = create<DesignStoreState>((set, get) => ({
-  canvas: null,
-  garment: null,
-  layout: null,
-  productId: null,
-  variantId: null,
-  side: "front",
-  activeTool: "select",
-  history: [],
-  historyIndex: -1,
-  frontJson: null,
-  backJson: null,
-  pngUrl: null,
-  jsonUrl: null,
-  savedDesign: null,
-  setSavedDesign: (design) => set({ savedDesign: design }),
+const EMPTY = { objects: [], selectedId: null, moving: false, history: [], historyIndex: -1, frontJson: null, backJson: null }
 
-  setCanvas: (canvas) => set({ canvas }),
+export const useDesignStore = create<DesignStoreState>((set, get) => {
+  // Loading a scene takes a moment; a second click waits for the first instead of mixing two scenes
+  let queue: Promise<unknown> = Promise.resolve()
+  let loading = 0
+  function show(run: () => Promise<void>): Promise<void> {
+    loading++
+    const task = queue.then(run).finally(() => {
+      loading--
+      get().refresh()
+    })
+    queue = task.catch(() => undefined)
+    return task
+  }
 
-  setGarment: (garment) =>
-    set({
-      garment,
-      layout: layoutForGarment(garment, "front"),
-      productId: garment.productId,
-      variantId: garment.variantId,
-      side: "front",
-      history: [],
-      historyIndex: -1,
-      frontJson: null,
-      backJson: null,
-      savedDesign: null,
-    }),
-
-  setColor: (color) => {
-    const { canvas, garment, layout } = get()
-    if (!garment) return
-    const next = withColor(garment, color)
-    set({ garment: next, variantId: next.variantId })
-    if (canvas && layout) void applyScene(canvas, layout, color)
-  },
-
-  setSize: (size) => {
-    const { garment } = get()
-    if (!garment) return
-    const next = withSize(garment, size)
-    set({ garment: next, variantId: next.variantId })
-  },
-
-  setQuantity: (quantity) =>
-    set(({ garment }) => (garment ? { garment: { ...garment, quantity: clampQuantity(quantity) } } : {})),
-
-  setProductId: (id) => set({ productId: id }),
-  setVariantId: (id) => set({ variantId: id }),
-  setActiveTool: (tool) => set({ activeTool: tool }),
-
-  commitSide: () => {
-    const { canvas, side } = get()
-    if (!canvas) return
-    removePrintAreaOverlay(canvas)
-    const json = serializeCanvas(canvas)
-    set(side === "front" ? { frontJson: json } : { backJson: json })
-  },
-
-  loadSides: async (sides) => {
+  async function draw(json: string | null, side: DesignSide, color: GarmentColor): Promise<void> {
     const { canvas, garment } = get()
     if (!canvas || !garment) return
-    const first: DesignSide = sides.front ? "front" : "back"
-    const json = sides[first]
-    if (!json) return
+    const layout = layoutForGarment(garment, side)
+    canvas.discardActiveObject()
+    set({ side, layout })
+    if (json) return restoreCanvas(canvas, json, layout, color)
+    canvas.remove(...canvas.getObjects())
+    return applyScene(canvas, layout, color)
+  }
 
-    const layout = layoutForGarment(garment, first)
-    set({
-      side: first,
-      layout,
-      frontJson: sides.front ?? null,
-      backJson: sides.back ?? null,
-      history: [],
-      historyIndex: -1,
+  function jump(step: -1 | 1): Promise<void> {
+    return show(async () => {
+      const { history, historyIndex, garment } = get()
+      const target = history[historyIndex + step]
+      if (!garment || !target) return
+      const color = garment.editLineItemId ? garment.color : target.color
+      // Undoing work on the back shows the back, where that work was
+      const side = step < 0 ? history[historyIndex].side : target.side
+      set({ historyIndex: historyIndex + step, frontJson: target.front, backJson: target.back, garment: withColor(garment, color) })
+      await draw(side === "front" ? target.front : target.back, side, color)
     })
-    await restoreCanvas(canvas, json, layout, garment.color)
-    get().saveSnapshot()
-  },
+  }
 
-  setSide: (newSide) => {
-    const { canvas, side, garment } = get()
-    if (!canvas || !garment || newSide === side) return
+  return {
+    canvas: null,
+    garment: null,
+    layout: null,
+    side: "front",
+    ...EMPTY,
+    savedDesign: null,
+    setSavedDesign: (design) => set({ savedDesign: design }),
+    setCanvas: (canvas) => set({ canvas }),
 
-    get().commitSide()
-    const target = newSide === "front" ? get().frontJson : get().backJson
-    const layout = layoutForGarment(garment, newSide)
+    setGarment: (garment) =>
+      set({ garment, layout: layoutForGarment(garment, "front"), side: "front", ...EMPTY, savedDesign: null }),
 
-    canvas.getObjects().slice().forEach((obj) => canvas.remove(obj))
-    set({ side: newSide, layout, history: [], historyIndex: -1 })
+    setColor: (color) => {
+      const { canvas, garment } = get()
+      if (!garment) return
+      set({ garment: withColor(garment, color) })
+      if (!canvas) return
+      dyeCanvas(canvas, color.hex, true)
+      setGuides(canvas, { frame: false, centre: false, onDark: color.is_dark })
+      get().refresh()
+      get().saveSnapshot()
+    },
 
-    const ready = target
-      ? restoreCanvas(canvas, target, layout, garment.color)
-      : applyScene(canvas, layout, garment.color)
-    void ready.then(() => get().saveSnapshot())
-  },
+    setSize: (size) => set(({ garment }) => (garment ? { garment: withSize(garment, size) } : {})),
+    setQuantity: (quantity) =>
+      set(({ garment }) => (garment ? { garment: { ...garment, quantity: clampQuantity(quantity) } } : {})),
 
-  saveSnapshot: () => {
-    const { canvas, history, historyIndex } = get()
-    if (!canvas) return
+    setSide: (side) =>
+      show(async () => {
+        const { canvas, garment, side: from } = get()
+        if (!canvas || !garment || side === from) return
+        get().commitSide()
+        await draw(side === "front" ? get().frontJson : get().backJson, side, garment.color)
+      }),
 
-    const newHistory = history.slice(0, historyIndex + 1)
-    newHistory.push(serializeCanvas(canvas))
-    if (newHistory.length > MAX_HISTORY) newHistory.shift()
+    setMoving: (moving, centred = false) => {
+      const { canvas, garment } = get()
+      if (canvas && garment) setGuides(canvas, { frame: moving, centre: moving && centred, onDark: garment.color.is_dark })
+      if (get().moving !== moving) set({ moving })
+    },
 
-    set({ history: newHistory, historyIndex: newHistory.length - 1 })
-  },
+    refresh: () => {
+      const { canvas, layout, garment } = get()
+      if (!canvas || !layout || !garment || loading > 0) return
+      const active = canvas.getActiveObjects()
+      set({
+        objects: userObjects(canvas).map((o) => describe(o, layout, garment.color.hex)),
+        selectedId: active.length === 1 ? idOf(active[0]) : null,
+      })
+    },
 
-  undo: () => {
-    const { canvas, history, historyIndex, layout, garment } = get()
-    if (!canvas || !layout || !garment || historyIndex <= 0) return
+    loadSides: (sides) =>
+      show(async () => {
+        const { canvas, garment } = get()
+        const first: DesignSide = sides.front ? "front" : "back"
+        if (!canvas || !garment || !sides[first]) return
+        set({ frontJson: sides.front ?? null, backJson: sides.back ?? null, history: [], historyIndex: -1 })
+        await draw(sides[first], first, garment.color)
+        get().saveSnapshot()
+      }),
 
-    const newIndex = historyIndex - 1
-    set({ historyIndex: newIndex })
-    void restoreCanvas(canvas, history[newIndex], layout, garment.color)
-  },
+    commitSide: () => {
+      const { canvas, side } = get()
+      if (!canvas) return
+      const json = serializeCanvas(canvas)
+      set(side === "front" ? { frontJson: json } : { backJson: json })
+    },
 
-  redo: () => {
-    const { canvas, history, historyIndex, layout, garment } = get()
-    if (!canvas || !layout || !garment || historyIndex >= history.length - 1) return
+    saveSnapshot: () => {
+      const { canvas, garment } = get()
+      if (!canvas || !garment) return
+      get().commitSide()
+      const { frontJson, backJson, side } = get()
+      const step: Snapshot = { front: frontJson, back: backJson, side, color: garment.color }
+      set(pushSnapshot(get(), step))
+    },
 
-    const newIndex = historyIndex + 1
-    set({ historyIndex: newIndex })
-    void restoreCanvas(canvas, history[newIndex], layout, garment.color)
-  },
-
-  setPngUrl: (url) => set({ pngUrl: url }),
-  setJsonUrl: (url) => set({ jsonUrl: url }),
-}))
+    undo: () => jump(-1),
+    redo: () => jump(1),
+  }
+})

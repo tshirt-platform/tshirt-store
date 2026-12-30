@@ -41,7 +41,7 @@ export default function RootLayout({
     <html lang="vi" className={`${body.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         {children}
-        <Toaster richColors position="top-right" />
+        <Toaster />
       </body>
     </html>
   )

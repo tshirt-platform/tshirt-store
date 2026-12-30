@@ -51,11 +51,11 @@ function exportPrintFile(canvas: Canvas, layout: EditorLayout): Promise<Blob> {
  */
 export async function exportArtworkPng(canvas: Canvas, layout: EditorLayout, multiplier?: number): Promise<Blob> {
   const savedViewport = canvas.viewportTransform
-  const savedBackground = canvas.backgroundImage
+  const { backgroundImage, overlayImage } = canvas
 
   // toCanvasElement multiplies the live zoom in, so measure from a neutral viewport
   canvas.viewportTransform = [1, 0, 0, 1, 0, 0]
-  canvas.backgroundImage = undefined
+  canvas.backgroundImage = canvas.overlayImage = undefined
   try {
     if (multiplier === undefined && canEncodeStrips()) return await exportPrintFile(canvas, layout)
     const el = canvas.toCanvasElement(multiplier ?? layout.multiplier, { ...exportRegion(layout), filter: isUserObject })
@@ -64,7 +64,7 @@ export async function exportArtworkPng(canvas: Canvas, layout: EditorLayout, mul
     const png = new Uint8Array(await blob.arrayBuffer())
     return new Blob([setPngDpi(png, DESIGN_EXPORT.DPI)], { type: "image/png" })
   } finally {
-    canvas.backgroundImage = savedBackground
+    Object.assign(canvas, { backgroundImage, overlayImage })
     canvas.viewportTransform = savedViewport
     canvas.requestRenderAll()
   }

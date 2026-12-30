@@ -1,81 +1,81 @@
 import type { Canvas } from "fabric"
 import type { GarmentColor } from "@tshirt-platform/shared"
+import { tween } from "@/lib/animate"
 import { applyPrintClipAll, drawPrintAreaOverlay } from "@/lib/canvas/constraints"
-import { viewBounds, type EditorLayout } from "@/lib/print/editor-layout"
-import { tintLineArt } from "@/lib/print/tint"
+import { mixHex } from "@/lib/mockup/color"
+import type { EditorLayout } from "@/lib/print/editor-layout"
+import { loadSceneFonts } from "./fonts"
+import { garmentPicture, type GarmentPicture } from "./garment-picture"
 
-const FIT_MARGIN = 0.98
+/** Properties Fabric leaves out of its JSON unless asked */
+export const KEPT_PROPS = ["selectable", "evented", "label", "vector"]
+const DYE_MS = 260
 
-async function loadImage(src: string): Promise<HTMLImageElement> {
-  const img = new Image()
-  img.src = src
-  await img.decode()
-  return img
+interface Worn extends GarmentPicture {
+  src: string
+  hex: string
 }
+const worn = new WeakMap<Canvas, Worn>()
 
-/** Line-art recoloured to the garment fabric, at its natural resolution */
-export async function tintedArt(src: string, color: GarmentColor): Promise<HTMLCanvasElement> {
-  const img = await loadImage(src)
-  const el = document.createElement("canvas")
-  el.width = img.naturalWidth
-  el.height = img.naturalHeight
-  const ctx = el.getContext("2d")
-  if (!ctx) throw new Error("2D canvas is not available")
-  ctx.drawImage(img, 0, 0)
-  const pixels = ctx.getImageData(0, 0, el.width, el.height)
-  tintLineArt(pixels, color.hex, color.is_dark)
-  ctx.putImageData(pixels, 0, 0)
-  return el
-}
-
-/** Zoom and pan so the whole garment drawing is visible and centred */
-export function fitViewport(canvas: Canvas, layout: EditorLayout): void {
-  const bounds = viewBounds(layout)
-  const zoom =
-    Math.min(canvas.getWidth() / bounds.width, canvas.getHeight() / bounds.height) *
-    FIT_MARGIN
-  const tx = (canvas.getWidth() - bounds.width * zoom) / 2 - bounds.left * zoom
-  const ty = (canvas.getHeight() - bounds.height * zoom) / 2 - bounds.top * zoom
-  canvas.setViewportTransform([zoom, 0, 0, zoom, tx, ty])
-}
-
-export async function loadMockup(
-  canvas: Canvas,
-  layout: EditorLayout,
-  color: GarmentColor
-): Promise<void> {
+/** Puts the garment under the design and its folds over it */
+async function dressCanvas(canvas: Canvas, layout: EditorLayout, color: GarmentColor): Promise<void> {
+  const now = worn.get(canvas)
+  if (now?.src === layout.art.src && canvas.backgroundImage) {
+    if (now.hex !== color.hex) dyeCanvas(canvas, color.hex, false)
+    return
+  }
   const fabric = await import("fabric")
-  const el = await tintedArt(layout.art.src, color)
-  canvas.backgroundImage = new fabric.FabricImage(el, {
-    left: layout.art.left,
-    top: layout.art.top,
-    originX: "left",
-    originY: "top",
-    scaleX: layout.art.scale,
-    scaleY: layout.art.scale,
-    selectable: false,
-    evented: false,
-  })
+  const picture = await garmentPicture(layout, color)
+  const place = (el: HTMLCanvasElement) =>
+    new fabric.FabricImage(el, {
+      left: layout.art.left,
+      top: layout.art.top,
+      originX: "left",
+      originY: "top",
+      scaleX: layout.art.scale,
+      scaleY: layout.art.scale,
+      selectable: false,
+      evented: false,
+      objectCaching: false,
+    })
+  canvas.backgroundImage = place(picture.under)
+  canvas.overlayImage = place(picture.over)
+  canvas.controlsAboveOverlay = true
+  worn.set(canvas, { ...picture, src: layout.art.src, hex: color.hex })
 }
 
-/** Everything that is not user content: garment drawing, print frame, clipping, viewport */
-export async function applyScene(
-  canvas: Canvas,
-  layout: EditorLayout,
-  color: GarmentColor
-): Promise<void> {
-  await loadMockup(canvas, layout, color)
-  await drawPrintAreaOverlay(canvas, layout)
+/** Changes the cloth colour in place */
+export function dyeCanvas(canvas: Canvas, hex: string, animate: boolean): void {
+  const now = worn.get(canvas)
+  if (!now || now.hex === hex) return
+  const from = now.hex
+  now.hex = hex
+  const paint = (t: number) => {
+    if (now.hex !== hex) return // a later colour took over
+    now.dye(t === 1 ? hex : mixHex(from, hex, t))
+    canvas.requestRenderAll()
+  }
+  if (animate) tween(DYE_MS, paint)
+  else paint(1)
+}
+
+/** Everything that is not user content: garment, print frame and clipping */
+export async function applyScene(canvas: Canvas, layout: EditorLayout, color: GarmentColor): Promise<void> {
+  await dressCanvas(canvas, layout, color)
+  await drawPrintAreaOverlay(canvas, layout, color.is_dark)
   await applyPrintClipAll(canvas, layout)
-  fitViewport(canvas, layout)
   canvas.requestRenderAll()
 }
 
-/** Snapshot of user content only; the garment drawing is rebuilt from the layout */
+/** Snapshot of user content only; the garment is rebuilt from the layout */
 export function serializeCanvas(canvas: Canvas): string {
-  const json = canvas.toJSON() as Record<string, unknown>
-  delete json.backgroundImage
-  return JSON.stringify(json)
+  const { backgroundImage, overlayImage } = canvas
+  canvas.backgroundImage = canvas.overlayImage = undefined
+  try {
+    return JSON.stringify(canvas.toObject(KEPT_PROPS))
+  } finally {
+    Object.assign(canvas, { backgroundImage, overlayImage })
+  }
 }
 
 export async function restoreCanvas(
@@ -84,6 +84,10 @@ export async function restoreCanvas(
   layout: EditorLayout,
   color: GarmentColor
 ): Promise<void> {
+  await loadSceneFonts(json)
+  const { backgroundImage, overlayImage } = canvas
   await canvas.loadFromJSON(json)
+  // Loading a scene takes the garment off; the same one goes back on
+  Object.assign(canvas, { backgroundImage, overlayImage })
   await applyScene(canvas, layout, color)
 }

@@ -1,7 +1,7 @@
 import { toArtRect } from "@tshirt-platform/shared"
 import { describe, expect, it } from "vitest"
 import { layoutForGarment, resolveGarment } from "@/lib/print/garment"
-import { getLineArt } from "@/lib/print/lineart"
+import { getGarmentArt } from "@/lib/print/garment-art"
 import { printRectInArt } from "../flat-preview"
 import { buildCartMetadata, sideHasContent } from "../save"
 
@@ -73,12 +73,12 @@ describe("printRectInArt", () => {
     const garment = resolveGarment({ productId: "p" })
     for (const side of ["front", "back"] as const) {
       const layout = layoutForGarment(garment, side)
-      const expected = toArtRect(layout.area, getLineArt("tshirt", side).calibration)
+      const expected = toArtRect(layout.area, getGarmentArt(side).calibration)
       const got = printRectInArt(layout)
-      expect(got.x).toBeCloseTo(expected.x, 0)
-      expect(got.y).toBeCloseTo(expected.y, 0)
-      expect(got.width).toBeCloseTo(expected.width, 0)
-      expect(got.height).toBeCloseTo(expected.height, 0)
+      // toArtRect rounds to whole pixels of the picture
+      for (const key of ["x", "y", "width", "height"] as const) {
+        expect(Math.abs(got[key] - expected[key])).toBeLessThanOrEqual(0.5)
+      }
     }
   })
 })

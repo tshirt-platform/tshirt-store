@@ -74,7 +74,6 @@ describe("garment variant", () => {
     useDesignStore.getState().setGarment(open({ color: "Trắng", size: "M", variantId: "white_m" }))
     useDesignStore.getState().setColor(colorOf("Đen"))
     expect(useDesignStore.getState().garment?.variantId).toBe("black_m")
-    expect(useDesignStore.getState().variantId).toBe("black_m")
   })
 })
 

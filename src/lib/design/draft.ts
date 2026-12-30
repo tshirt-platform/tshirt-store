@@ -4,6 +4,8 @@ export interface DesignDraft {
   designId: string
   sides: { side: DesignSide; jsonUrl: string }[]
   savedAt: number
+  /** Name of the fabric colour it was designed on */
+  color?: string
 }
 
 const key = (productId: string) => `tshirt.design-draft.v1.${productId}`
@@ -17,7 +19,7 @@ function parse(raw: string | null): DesignDraft | null {
     const sides = d.sides.filter(
       (s): s is DesignDraft["sides"][number] => !!s && isSide(s.side) && typeof s.jsonUrl === "string"
     )
-    return sides.length > 0 ? { designId: d.designId, sides, savedAt: d.savedAt } : null
+    return sides.length > 0 ? { designId: d.designId, sides, savedAt: d.savedAt, ...(typeof d.color === "string" ? { color: d.color } : {}) } : null
   } catch {
     return null
   }

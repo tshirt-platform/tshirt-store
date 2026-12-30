@@ -12,7 +12,7 @@ import {
 } from "@tshirt-platform/shared"
 import { findVariant, type VariantChoice } from "@/lib/product/variants"
 import { buildEditorLayout, type EditorLayout } from "./editor-layout"
-import { getLineArt } from "./lineart"
+import { getGarmentArt } from "./garment-art"
 
 export interface GarmentContext {
   productId: string
@@ -105,7 +105,7 @@ function parseQuantity(raw: string | null): number {
 
 export function layoutForGarment(garment: GarmentContext, side: DesignSide): EditorLayout {
   const area = derivePrintArea(toGarmentMeasurements(garment.config), side)
-  return buildEditorLayout(area, getLineArt(garment.shirtType, side))
+  return buildEditorLayout(area, getGarmentArt(side))
 }
 
 function checkPrintFits(config: PrintConfigMeta): string | null {
