@@ -80,6 +80,15 @@ export const userObjects = (canvas: Canvas): FabricObject[] => canvas.getObjects
 export const findObject = (canvas: Canvas, id: number): FabricObject | undefined =>
   userObjects(canvas).find((o) => idOf(o) === id)
 
+/** Words are typed in the panel, which also works with a phone keyboard. Fabric's own typing would bypass it */
+export function typedInPanel(obj: FabricObject): void {
+  if (isText(obj)) obj.editable = false
+}
+
+/** Sizes an object without undoing a stretch it was saved with */
+export const setScale = (obj: FabricObject, scaleX: number) =>
+  obj.set({ scaleX, scaleY: (scaleX * obj.scaleY) / obj.scaleX })
+
 /** Tells listeners (history, panels) that an object was changed from code */
 export function changed(canvas: Canvas, target: FabricObject, done = true): void {
   target.setCoords()
@@ -96,10 +105,7 @@ function aroundCentre(obj: FabricObject, change: () => void): void {
 }
 
 export function setWidthCm(obj: FabricObject, widthCm: number, layout: EditorLayout): void {
-  aroundCentre(obj, () => {
-    const scale = widthCm / cmPerUnit(layout) / obj.width
-    obj.set({ scaleX: scale, scaleY: (scale * obj.scaleY) / obj.scaleX })
-  })
+  aroundCentre(obj, () => setScale(obj, widthCm / cmPerUnit(layout) / obj.width))
 }
 
 export const setAngle = (obj: FabricObject, angle: number) =>
@@ -117,8 +123,7 @@ export function setFont(obj: IText, family: string, weight: number): void {
     const width = obj.getScaledWidth()
     obj.set({ fontFamily: family, fontWeight: weight, fontStyle: "normal" })
     obj.initDimensions()
-    const scale = width / obj.width
-    obj.set({ scaleX: scale, scaleY: scale })
+    setScale(obj, width / obj.width)
   })
 }
 
@@ -126,7 +131,7 @@ export function setFont(obj: IText, family: string, weight: number): void {
 export function bringInside(obj: FabricObject, layout: EditorLayout): void {
   const box = obj.getBoundingRect()
   const fit = Math.min(1, layout.width / box.width, layout.height / box.height)
-  if (fit < 1) aroundCentre(obj, () => obj.scale(obj.scaleX * fit * 0.98))
+  if (fit < 1) aroundCentre(obj, () => setScale(obj, obj.scaleX * fit * 0.98))
   const { left, top, width, height } = obj.getBoundingRect()
   obj.set({
     left: obj.left + Math.max(0, -left) - Math.max(0, left + width - layout.width),

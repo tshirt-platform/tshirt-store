@@ -95,6 +95,20 @@ describe("resolveGarment", () => {
     const g = resolveGarment({ productId: "p", handle: "hoodie" })
     expect(g.shirtType).toBe("hoodie")
   })
+
+  it("prints a hoodie or polo at its own size when nobody set the type", () => {
+    const untyped = { ...metadata.print_config, shirt_type: undefined }
+    const sizeOf = (handle: string, own?: object) => {
+      const g = resolveGarment({ productId: "p", handle, metadata: own && { print_config: own } })
+      expect(g.configError).toBeNull()
+      return layoutForGarment(g, "front").area.widthMm
+    }
+    expect(sizeOf("tshirt-basic")).toBeCloseTo(350)
+    for (const handle of ["hoodie", "polo-classic"]) {
+      expect(sizeOf(handle)).toBeLessThan(280)
+      expect(sizeOf(handle, untyped)).toBeLessThan(280)
+    }
+  })
 })
 
 describe("edit mode", () => {

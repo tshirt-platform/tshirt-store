@@ -5,6 +5,7 @@ import { applyPrintClipAll, drawPrintAreaOverlay } from "@/lib/canvas/constraint
 import { mixHex } from "@/lib/mockup/color"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { loadSceneFonts } from "./fonts"
+import { typedInPanel } from "./objects"
 import { garmentPicture, type GarmentPicture } from "./garment-picture"
 
 /** Properties Fabric leaves out of its JSON unless asked */
@@ -87,6 +88,7 @@ export async function restoreCanvas(
   await loadSceneFonts(json)
   const { backgroundImage, overlayImage } = canvas
   await canvas.loadFromJSON(json)
+  canvas.getObjects().forEach(typedInPanel) // a saved scene does not say so
   // Loading a scene takes the garment off; the same one goes back on
   Object.assign(canvas, { backgroundImage, overlayImage })
   await applyScene(canvas, layout, color)

@@ -6,7 +6,7 @@ import { inkOn, isLowContrast } from "@/lib/print/contrast"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { applyPrintClip } from "./constraints"
 import { DESIGN_FONTS, loadDesignFont } from "./fonts"
-import { changed, describe, setWidthCm, userObjects } from "./objects"
+import { changed, describe, setWidthCm, typedInPanel, userObjects } from "./objects"
 import type { DesignTemplate, TemplateLine } from "./templates"
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -61,8 +61,8 @@ async function makeText(line: TemplateLine, layout: EditorLayout) {
     textAlign: "center",
     fill: line.color,
     angle: line.angle ?? 0,
-    editable: false, // words are typed in the panel, which also works with a phone keyboard
   })
+  typedInPanel(text)
   text.scale(Math.min(line.width / text.width, line.maxHeight ? line.maxHeight / text.height : Infinity))
   return text
 }

@@ -17,6 +17,7 @@ interface Props {
 export default function TopBar({ garment, onPreview }: Props) {
   const { undo, redo, historyIndex } = useDesignStore()
   const steps = useDesignStore((s) => s.history.length)
+  const exporting = useDesignStore((s) => s.exporting)
   const { saving, unsaved, save } = useSaveDraft()
   const home = garment.editLineItemId ? "/cart" : `/products/${garment.productId}`
 
@@ -58,12 +59,13 @@ export default function TopBar({ garment, onPreview }: Props) {
         <button type="button" aria-label="Làm lại" title="Làm lại (Ctrl+Shift+Z)" disabled={historyIndex >= steps - 1} onClick={() => void redo()} className={ICON}>
           <Redo2 className="size-5" aria-hidden />
         </button>
-        <button type="button" aria-label="Lưu thiết kế" title="Lưu để sửa tiếp sau" disabled={saving} onClick={() => void save()} className={ICON}>
+        <button type="button" aria-label="Lưu thiết kế" title="Lưu để sửa tiếp sau" disabled={saving || exporting} onClick={() => void save()} className={ICON}>
           {saving ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Save className="size-5" aria-hidden />}
         </button>
       </div>
       <button
         type="button"
+        disabled={exporting}
         onClick={onPreview}
         className="ml-1 flex h-11 items-center gap-2 bg-ink pl-4 pr-3 font-semibold whitespace-nowrap text-white lg:shadow-[4px_4px_0_var(--pink)] transition-[translate,box-shadow] duration-100 active:translate-[2px] lg:active:shadow-[2px_2px_0_var(--pink)] max-lg:mr-1"
       >

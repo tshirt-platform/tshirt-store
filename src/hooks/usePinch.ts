@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, type RefObject } from "react"
-import { changed } from "@/lib/canvas/objects"
+import { changed, setScale } from "@/lib/canvas/objects"
 import { useDesignStore } from "@/lib/store/design.store"
 
 const spread = ([a, b]: TouchList) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
@@ -33,7 +33,7 @@ export function usePinch(area: RefObject<HTMLElement | null>): void {
       const centre = obj.getCenterPoint()
       const angle = start.angle + slope(e.touches) - start.slope
       const straight = Math.round(angle / 90) * 90
-      obj.scale((start.scale * spread(e.touches)) / start.distance)
+      setScale(obj, (start.scale * spread(e.touches)) / start.distance)
       obj.set({ angle: Math.abs(angle - straight) < 5 ? straight : angle })
       obj.setPositionByOrigin(centre, "center", "center")
       changed(canvas, obj, false)

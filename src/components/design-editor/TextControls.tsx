@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import { AlignCenter, AlignLeft, AlignRight } from "lucide-react"
 import { editObject, removeObject } from "@/hooks/useSelection"
 import { DESIGN_FONTS, loadDesignFont, type DesignFont } from "@/lib/canvas/fonts"
@@ -23,19 +24,34 @@ type Props = { object: ObjectInfo }
 
 export function WordsControl({ object }: Props) {
   const content = object.text?.content ?? ""
+  const { id } = object
+  /** What was typed since the last undo step */
+  const typed = useRef<string | null>(null)
+  const finish = useRef(() => {
+    if (typed.current === null) return
+    const empty = !typed.current.trim()
+    typed.current = null
+    if (empty) removeObject(id)
+    else editObject(id, () => {})
+  })
+  // Pressing the shirt takes this field away without a blur event
+  useEffect(() => {
+    const done = finish.current
+    return () => done()
+  }, [])
+
   return (
     <textarea
       id={TEXT_FIELD_ID}
-      key={object.id}
       aria-label="Nội dung chữ"
       rows={2}
       spellCheck={false}
       defaultValue={content}
-      onChange={(e) => editObject(object.id, (o) => isText(o) && setTextProps(o, { text: e.target.value }), false)}
-      onBlur={(e) => {
-        if (e.target.value.trim()) editObject(object.id, () => {})
-        else removeObject(object.id)
+      onChange={(e) => {
+        typed.current = e.target.value
+        editObject(id, (o) => isText(o) && setTextProps(o, { text: e.target.value }), false)
       }}
+      onBlur={() => finish.current()}
       className="inked block w-full resize-none bg-white px-3 py-2 text-base font-semibold"
     />
   )

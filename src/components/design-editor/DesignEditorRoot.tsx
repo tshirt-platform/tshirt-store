@@ -52,7 +52,8 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
   const live = useDesignStore((s) => (s.garment?.productId === garment.productId ? s.garment : null))
   const { state: preview, open, close } = usePreview()
   const previewing = preview.phase !== "closed"
-  useDesignShortcuts(!previewing)
+  const exporting = useDesignStore((s) => s.exporting)
+  useDesignShortcuts(!previewing && !exporting)
   useLoadSavedDesign()
   useRestoreDraft()
 
@@ -76,6 +77,8 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
       )}
       {/* Kept mounted while previewing, so the design is not lost */}
       <div
+        // An edit made while the sides pass over the canvas would be lost
+        inert={exporting}
         className={cn(
           "relative h-dvh overflow-hidden bg-[radial-gradient(ellipse_60%_62%_at_50%_44%,#f1f5f3,var(--stage)_78%)] select-none",
           previewing && "hidden"

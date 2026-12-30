@@ -1,25 +1,29 @@
+import type { Canvas } from "fabric"
 import { toast } from "sonner"
 import { useDesignStore } from "@/lib/store/design.store"
 import { exportSides, type SideExport } from "./save"
 
 /**
  * Every side that has content, exported from the canvas. Returns null while the editor is not
- * ready and an empty list for a blank design (the caller tells the customer).
+ * ready or already exporting, and an empty list for a blank design (the caller tells the customer).
  * A smaller multiplier gives a screen-sized picture instead of the 300 DPI print file.
  */
 export async function collectSides(multiplier?: number): Promise<SideExport[] | null> {
-  const state = useDesignStore.getState()
-  const { canvas, garment } = state
-  if (!canvas || !garment) return null
+  const { canvas, garment, exporting, exportAlone } = useDesignStore.getState()
+  if (!canvas || !garment || exporting) return null
+  return exportAlone(() => exportNow(canvas, multiplier))
+}
 
-  state.commitSide()
+async function exportNow(canvas: Canvas, multiplier?: number): Promise<SideExport[]> {
+  useDesignStore.getState().commitSide()
   const s = useDesignStore.getState()
+  if (!s.garment) throw new Error("Editor is not ready")
   const currentJson = s.side === "front" ? s.frontJson : s.backJson
   if (!currentJson) throw new Error("Editor is not ready")
 
   return exportSides(
     canvas,
-    garment,
+    s.garment,
     { front: s.frontJson, back: s.backJson },
     { side: s.side, json: currentJson },
     multiplier

@@ -126,7 +126,10 @@ function checkPrintFits(config: PrintConfigMeta): string | null {
 
 export function resolveGarment(input: GarmentInput): GarmentContext {
   const raw = input.metadata?.print_config
-  const candidate = parsePrintConfig(raw)
+  const stored = parsePrintConfig(raw)
+  const shirtType = stored?.shirt_type ?? inferShirtType(input.handle)
+  // The print size goes by the type in the config, so the inferred one has to be in there
+  const candidate = stored && { ...stored, shirt_type: shirtType }
   let configError: string | null = null
   if (raw !== undefined && candidate === null) {
     configError = "print_config is malformed"
@@ -134,8 +137,7 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
     configError = checkPrintFits(candidate)
   }
   const parsed = configError === null ? candidate : null
-  const config = parsed ?? DEFAULT_PRINT_CONFIG_META
-  const shirtType = parsed?.shirt_type ?? inferShirtType(input.handle)
+  const config = parsed ?? { ...DEFAULT_PRINT_CONFIG_META, shirt_type: shirtType }
 
   const colorName = first(input.search?.color)
   const color =

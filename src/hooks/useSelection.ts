@@ -1,7 +1,7 @@
 "use client"
 
 import type { FabricObject } from "fabric"
-import { bringInside, changed, findObject, setWidthCm, shiftObject } from "@/lib/canvas/objects"
+import { bringInside, changed, findObject, setWidthCm, shiftObject, typedInPanel } from "@/lib/canvas/objects"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import type { Problem } from "@/lib/design/problems"
 import { inkOn } from "@/lib/print/contrast"
@@ -20,7 +20,8 @@ export function removeObject(id: number): void {
   const { canvas, saveSnapshot } = useDesignStore.getState()
   const obj = canvas && findObject(canvas, id)
   if (!canvas || !obj) return
-  canvas.discardActiveObject()
+  // Text left empty goes after something else may have been picked
+  if (canvas.getActiveObjects().includes(obj)) canvas.discardActiveObject()
   canvas.remove(obj)
   canvas.requestRenderAll()
   saveSnapshot()
@@ -31,6 +32,7 @@ export async function duplicateObject(id: number): Promise<void> {
   const obj = canvas && findObject(canvas, id)
   if (!canvas || !obj) return
   const copy = await obj.clone(["label", "vector"])
+  typedInPanel(copy)
   copy.set({ left: copy.left + 40, top: copy.top + 40 })
   canvas.add(copy)
   canvas.setActiveObject(copy)

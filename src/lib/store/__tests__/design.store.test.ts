@@ -126,3 +126,49 @@ describe("undo", () => {
     expect(store().history.map((h) => h.front)).toEqual(["", "a", "c"])
   })
 })
+
+describe("exporting", () => {
+  /** What exportSides does: every side passes over the canvas, then the one in view comes back */
+  async function pass(canvas: FakeCanvas) {
+    store().commitSide()
+    const { frontJson, backJson } = store()
+    const pause = () => new Promise((done) => setTimeout(done, 1))
+    for (const scene of [frontJson, backJson, frontJson]) {
+      canvas.scene = scene ?? ""
+      await pause()
+    }
+    return [frontJson, backJson]
+  }
+
+  async function twoSides() {
+    const canvas = open()
+    draw(canvas, "front")
+    await store().setSide("back")
+    draw(canvas, "back")
+    await store().setSide("front")
+    return canvas
+  }
+
+  it("never takes one side for the other when exports, clicks and edits overlap", async () => {
+    const canvas = await twoSides()
+    const first = store().exportAlone(() => pass(canvas))
+    expect(store().exporting).toBe(true)
+    await new Promise((done) => setTimeout(done, 1))
+    store().saveSnapshot()
+    const second = store().exportAlone(() => pass(canvas))
+    const turned = store().setSide("back")
+    expect(await first).toEqual(["front", "back"])
+    expect(await second).toEqual(["front", "back"])
+    await turned
+    expect(store()).toMatchObject({ exporting: false, side: "back", frontJson: "front", backJson: "back" })
+    expect(canvas.scene).toBe("back")
+  })
+
+  it("is over after a failed export", async () => {
+    await twoSides()
+    await expect(store().exportAlone(() => Promise.reject(new Error("no")))).rejects.toThrow("no")
+    expect(store().exporting).toBe(false)
+    await store().undo()
+    expect(store().backJson).not.toBe("back")
+  })
+})

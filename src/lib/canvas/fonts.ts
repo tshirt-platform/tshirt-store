@@ -4,6 +4,7 @@ import {
   Big_Shoulders,
   Bungee,
   Dancing_Script,
+  Inter,
   Lobster,
   Oswald,
   Pacifico,
@@ -22,6 +23,9 @@ const playfair = Playfair_Display({ subsets: ["vietnamese"], preload: false })
 const lobster = Lobster({ subsets: ["vietnamese"], weight: "400", preload: false })
 const pacifico = Pacifico({ subsets: ["vietnamese"], weight: "400", preload: false })
 const dancing = Dancing_Script({ subsets: ["vietnamese"], preload: false })
+
+// Not offered any more, but designs saved by the first editor are set in it
+const inter = Inter({ subsets: ["latin", "vietnamese"], preload: false })
 
 /** The name the browser knows a font by; it is also what saved scenes store */
 const nameOf = (font: { style: { fontFamily: string } }) => font.style.fontFamily.split(",")[0].replace(/['"]/g, "")
@@ -45,6 +49,9 @@ export const DESIGN_FONTS: DesignFont[] = [
   { family: nameOf(pacifico), weight: 400, label: "Cọ" },
   { family: nameOf(dancing), weight: 700, label: "Viết tay" },
 ]
+
+/** Fonts only old designs use. Naming one here keeps its files in the build */
+export const RETIRED_FONTS = [nameOf(inter)]
 
 const EVERY_ACCENT = "Aăâđêôơư ÁẮẤẾỐỚỨ ạậệộợự 0123"
 

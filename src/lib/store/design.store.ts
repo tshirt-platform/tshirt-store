@@ -18,6 +18,8 @@ interface DesignStoreState extends History {
   /** The customer's objects on this side, bottom first */
   objects: ObjectInfo[]
   selectedId: number | null
+  /** The sides are passing over the canvas one by one to be exported */
+  exporting: boolean
   /** Something is being dragged, scaled or turned right now */
   moving: boolean
   savedDesign: CartLineItemMetadata | null
@@ -36,6 +38,8 @@ interface DesignStoreState extends History {
   /** Stores the current side's objects so both sides can be exported together */
   commitSide: () => void
   saveSnapshot: () => void
+  /** Runs an export while no other scene can come onto the canvas */
+  exportAlone: <T>(run: () => Promise<T>) => Promise<T>
   undo: () => Promise<void>
   redo: () => Promise<void>
 }
@@ -46,7 +50,7 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
   // Loading a scene takes a moment; a second click waits for the first instead of mixing two scenes
   let queue: Promise<unknown> = Promise.resolve()
   let loading = 0
-  function show(run: () => Promise<void>): Promise<void> {
+  function show<T>(run: () => Promise<T>): Promise<T> {
     loading++
     const task = queue.then(run).finally(() => {
       loading--
@@ -54,6 +58,15 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
     })
     queue = task.catch(() => undefined)
     return task
+  }
+
+  function snapshot(): void {
+    const { canvas, garment } = get()
+    if (!canvas || !garment) return
+    get().commitSide()
+    const { frontJson, backJson, side } = get()
+    const step: Snapshot = { front: frontJson, back: backJson, side, color: garment.color }
+    set(pushSnapshot(get(), step))
   }
 
   async function draw(json: string | null, side: DesignSide, color: GarmentColor): Promise<void> {
@@ -86,6 +99,7 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
     layout: null,
     side: "front",
     ...EMPTY,
+    exporting: false,
     savedDesign: null,
     setSavedDesign: (design) => set({ savedDesign: design }),
     setCanvas: (canvas) => set({ canvas }),
@@ -139,7 +153,7 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
         if (!canvas || !garment || !sides[first]) return
         set({ frontJson: sides.front ?? null, backJson: sides.back ?? null, history: [], historyIndex: -1 })
         await draw(sides[first], first, garment.color)
-        get().saveSnapshot()
+        snapshot()
       }),
 
     commitSide: () => {
@@ -149,13 +163,17 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
       set(side === "front" ? { frontJson: json } : { backJson: json })
     },
 
-    saveSnapshot: () => {
-      const { canvas, garment } = get()
-      if (!canvas || !garment) return
-      get().commitSide()
-      const { frontJson, backJson, side } = get()
-      const step: Snapshot = { front: frontJson, back: backJson, side, color: garment.color }
-      set(pushSnapshot(get(), step))
+    // While a scene is loading, the canvas may hold the other side
+    saveSnapshot: () => (loading > 0 ? void show(async () => snapshot()) : snapshot()),
+
+    exportAlone: (run) => {
+      set({ exporting: true })
+      return show(run).finally(() => {
+        set({ exporting: false })
+        // A colour picked meanwhile was painted over when the design came back
+        const { canvas, garment } = get()
+        if (canvas && garment) dyeCanvas(canvas, garment.color.hex, false)
+      })
     },
 
     undo: () => jump(-1),
