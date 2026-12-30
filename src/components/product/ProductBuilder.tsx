@@ -7,7 +7,7 @@ import type { DesignSide } from "@tshirt-platform/shared"
 import { ColorChoices } from "@/components/preview/ColorChoices"
 import { SIDE_LABEL, SIDES } from "@/lib/design/preview-views"
 import { formatVND } from "@/lib/format"
-import { isColorAvailable, isSizeAvailable, unitPrice, withColor, withSize, type GarmentContext } from "@/lib/print/garment"
+import { colorProblem, isSizeAvailable, unitPrice, withColor, withSize, type GarmentContext } from "@/lib/print/garment"
 import { cn } from "@/lib/utils"
 import { GarmentPicture } from "./GarmentPicture"
 import { SizeTable } from "./SizeTable"
@@ -68,7 +68,7 @@ export function ProductBuilder({ start, title, description, photos }: Props) {
         <ColorChoices
           colors={garment.config.colors}
           selected={garment.color}
-          unavailable={(c) => (isColorAvailable(garment, c) ? null : `${c.name}: hết size ${garment.size}`)}
+          unavailable={(c) => colorProblem(garment, c)}
           onPick={(c) => setGarment((g) => withColor(g, c))}
           className="-ml-1.5"
         />

@@ -35,7 +35,7 @@ async function getProduct(id: string): Promise<Product | null> {
     const regionId = await getRegionId()
     const { product } = await medusa.store.product.retrieve(id, {
       region_id: regionId,
-      fields: "+metadata,+variants.calculated_price,+variants.options,+options.values",
+      fields: "+metadata,+variants.calculated_price,*variants.options,*options,*options.values",
     })
     return product as Product
   } catch {

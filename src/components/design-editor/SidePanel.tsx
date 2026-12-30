@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 import { X } from "lucide-react"
 import { ColorChoices } from "@/components/preview/ColorChoices"
 import { useSheetHeight } from "@/hooks/useSheetHeight"
-import { isColorAvailable, type GarmentContext } from "@/lib/print/garment"
+import { colorProblem, type GarmentContext } from "@/lib/print/garment"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import LayerList from "./LayerList"
@@ -46,7 +46,7 @@ export default function SidePanel({ garment }: { garment: GarmentContext }) {
           <ColorChoices
             colors={garment.config.colors}
             selected={garment.color}
-            unavailable={(c) => (isColorAvailable(garment, c) ? null : `${c.name}: hết size ${garment.size}`)}
+            unavailable={(c) => colorProblem(garment, c)}
             onPick={setColor}
             className="grid grid-cols-5 justify-items-center"
           />

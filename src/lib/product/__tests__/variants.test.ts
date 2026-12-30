@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isColorAvailable, isSizeAvailable, resolveGarment, unitPrice, withColor, withSize } from "@/lib/print/garment"
+import { colorProblem, isColorAvailable, isSizeAvailable, resolveGarment, unitPrice, withColor, withSize } from "@/lib/print/garment"
 import { useDesignStore } from "@/lib/store/design.store"
 import { findVariant, toVariantChoices } from "../variants"
 
@@ -96,5 +96,13 @@ describe("size and price", () => {
   it("knows which sizes the colour comes in", () => {
     expect(isSizeAvailable(garment, "L")).toBe(true)
     expect(isSizeAvailable(withColor(garment, colorOf("Đen")), "L")).toBe(false)
+  })
+
+  it("says why a colour cannot be ordered: not made in this size, or not priced yet", () => {
+    expect(colorProblem(withSize(garment, "L"), colorOf("Đen"))).toBe("Đen: không có size L")
+    expect(colorProblem(withSize(garment, "M"), colorOf("Đen"))).toBeNull()
+    const unpriced = resolveGarment({ productId: "p", variants, search: { color: "Trắng", size: "M" } })
+    expect(colorProblem(unpriced, colorOf("Đen"))).toBe("Đen: chưa có giá")
+    expect(isSizeAvailable(unpriced, "M")).toBe(false)
   })
 })

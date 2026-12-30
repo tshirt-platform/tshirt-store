@@ -4,7 +4,7 @@ import { Shirt } from "lucide-react"
 import { ColorChoices } from "@/components/preview/ColorChoices"
 import { SIDE_LABEL, SIDES } from "@/lib/design/preview-views"
 import { sideHasContent } from "@/lib/design/save"
-import { isColorAvailable, type GarmentContext } from "@/lib/print/garment"
+import { colorProblem, type GarmentContext } from "@/lib/print/garment"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { cn } from "@/lib/utils"
@@ -42,7 +42,7 @@ export default function Dock({ garment, hidden }: { garment: GarmentContext; hid
         <ColorChoices
           colors={garment.config.colors}
           selected={garment.color}
-          unavailable={(c) => (isColorAvailable(garment, c) ? null : `${c.name}: hết size ${garment.size}`)}
+          unavailable={(c) => colorProblem(garment, c)}
           onPick={setColor}
           className="flex-nowrap gap-0 border-l-[2.5px] border-ink px-4 max-lg:hidden"
         />

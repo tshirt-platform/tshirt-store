@@ -1,7 +1,7 @@
 "use client"
 
 import { Minus, Plus } from "lucide-react"
-import { isColorAvailable, isSizeAvailable, type GarmentContext } from "@/lib/print/garment"
+import { colorProblem, isSizeAvailable, type GarmentContext } from "@/lib/print/garment"
 import type { SideExport } from "@/lib/design/save"
 import { SIDE_LABEL, SIDES } from "@/lib/design/preview-views"
 import { isLowContrast } from "@/lib/print/contrast"
@@ -54,7 +54,7 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
           <ColorChoices
             colors={garment.config.colors}
             selected={garment.color}
-            unavailable={(c) => (isColorAvailable(garment, c) ? null : `${c.name}: hết size ${garment.size}`)}
+            unavailable={(c) => colorProblem(garment, c)}
             onPick={setColor}
             className="-ml-1.5"
           />

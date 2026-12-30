@@ -76,7 +76,7 @@ export function withSize(garment: GarmentContext, size: string): GarmentContext 
 }
 
 export const isSizeAvailable = (garment: GarmentContext, size: string): boolean =>
-  garment.variants.length === 0 || findVariant(garment.variants, garment.color.name, size) !== null
+  garment.variants.length === 0 || (findVariant(garment.variants, garment.color.name, size)?.price ?? null) !== null
 
 /** Price of one shirt as chosen; any shirt of the product stands in until a size is picked */
 export function unitPrice(garment: GarmentContext): number | null {
@@ -85,14 +85,19 @@ export function unitPrice(garment: GarmentContext): number | null {
   return variants.find((v) => v.price !== null)?.price ?? null
 }
 
-/** False when there is no variant to order for this colour in the chosen size */
-export function isColorAvailable(garment: GarmentContext, color: GarmentColor): boolean {
+/** Why this colour cannot be ordered in the chosen size, in the customer's words; null when it can */
+export function colorProblem(garment: GarmentContext, color: GarmentColor): string | null {
   const { variants, size, variantId } = garment
-  if (!size) return true
+  if (!size) return null
   // The product could not be loaded: only the colour the variant came with is safe to order
-  if (variants.length === 0) return !variantId || color.name === garment.color.name
-  return findVariant(variants, color.name, size) !== null
+  if (variants.length === 0) return !variantId || color.name === garment.color.name ? null : `${color.name}: chưa kiểm tra được`
+  const variant = findVariant(variants, color.name, size)
+  if (!variant) return `${color.name}: không có size ${size}`
+  return variant.price === null ? `${color.name}: chưa có giá` : null
 }
+
+export const isColorAvailable = (garment: GarmentContext, color: GarmentColor): boolean =>
+  colorProblem(garment, color) === null
 
 export function clampQuantity(n: number): number {
   return Math.min(100, Math.max(1, Math.round(n)))
