@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { rasterScale } from "../image-codec"
+import { nextScale, rasterScale } from "../image-codec"
 import { embedSceneImages, restoreSceneImages } from "../scene-images"
 
 const blobUrl = (bytes: number, type = "image/png") =>
@@ -65,6 +65,12 @@ describe("scene images", () => {
   it("never asks for more pixels than a WebP file can hold", () => {
     expect(20000 * rasterScale("image/png", 20000, 2000)).toBe(16383)
     expect(18898 * rasterScale("image/svg+xml", 900, 18898)).toBe(16383)
+  })
+
+  it("gives up no more pixels than the size limit asks for", () => {
+    expect(nextScale(1, 4_000_000, 2_000_000)).toBeCloseTo(0.69, 2)
+    expect(nextScale(0.7, 2_010_000, 2_000_000)).toBeCloseTo(0.665, 3)
+    expect(nextScale(1, 100_000_000, 1_000)).toBe(0.2)
   })
 
   it("explains a design that cannot be made to fit", async () => {
