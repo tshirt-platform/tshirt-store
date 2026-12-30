@@ -53,26 +53,26 @@ function SuccessContent() {
           initial={{ scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 260, damping: 18 }}
-          className="flex size-16 items-center justify-center rounded-full bg-green-100 text-green-600"
+          className="flex size-16 items-center justify-center rounded-full bg-leaf text-white"
         >
           <Check className="size-8" aria-hidden />
         </motion.div>
-        <h1 className="mt-4 text-2xl font-bold">Đặt hàng thành công!</h1>
+        <h1 className="mt-4 display text-6xl lg:text-8xl">Đã nhận đơn</h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          Cảm ơn bạn. Chúng tôi sẽ in và giao áo trong 3-5 ngày làm việc.
+          Cảm ơn bạn. Đơn đã được ghi lại, giữ mã đơn để theo dõi.
         </p>
         <button
           type="button"
           onClick={copy}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm"
+          className="mt-4 inline-flex items-center gap-2 border-[2.5px] border-line bg-white px-3 py-1.5 text-sm"
           aria-label="Sao chép mã đơn hàng"
         >
-          Mã đơn: <span className="font-mono font-medium">{shown}</span>
+          Mã đơn: <span className="font-mono font-semibold">{shown}</span>
           <Copy className="size-3.5" aria-hidden />
         </button>
       </div>
 
-      <div className="mt-8 space-y-5 rounded-xl border p-5 text-sm">
+      <div className="mt-8 space-y-5 inked bg-white p-5 text-sm">
         <ul className="space-y-3">
           {order.items.map((i) => (
             <li key={i.id} className="flex justify-between gap-3">
@@ -81,7 +81,7 @@ function SuccessContent() {
             </li>
           ))}
         </ul>
-        <dl className="space-y-1.5 border-t pt-4">
+        <dl className="space-y-1.5 border-t border-line pt-4">
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Tạm tính</dt>
             <dd>{formatVND(order.subtotal)}</dd>
@@ -96,8 +96,8 @@ function SuccessContent() {
           </div>
         </dl>
         {order.address && (
-          <div className="border-t pt-4">
-            <p className="font-medium">Giao đến</p>
+          <div className="border-t border-line pt-4">
+            <p className="font-semibold">Giao đến</p>
             <p className="text-muted-foreground mt-1">
               {order.address.name} · {order.address.phone}
               <br />

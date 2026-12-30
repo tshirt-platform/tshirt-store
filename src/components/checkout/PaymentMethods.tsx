@@ -25,9 +25,9 @@ export function PaymentMethods({ value, onChange }: Props) {
         <label
           key={id}
           className={cn(
-            "flex items-start gap-3 rounded-lg border p-3 text-sm",
+            "flex items-start gap-3 border-[2.5px] border-line bg-white p-3 text-sm",
             soon ? "cursor-not-allowed opacity-60" : "cursor-pointer",
-            value === id && !soon && "border-primary ring-1 ring-primary"
+            value === id && !soon && "border-ink"
           )}
         >
           <input
@@ -41,11 +41,11 @@ export function PaymentMethods({ value, onChange }: Props) {
           />
           <Icon className="mt-0.5 size-5 shrink-0" aria-hidden />
           <span>
-            <span className="block font-medium">
+            <span className="block font-semibold">
               {title}
-              {soon && <span className="text-muted-foreground ml-2 text-xs font-normal">Sắp ra mắt</span>}
+              {soon && <span className="text-muted-foreground ml-2 text-sm font-normal">Sắp ra mắt</span>}
             </span>
-            <span className="text-muted-foreground block text-xs">{hint}</span>
+            <span className="text-muted-foreground block text-sm">{hint}</span>
           </span>
         </label>
       ))}

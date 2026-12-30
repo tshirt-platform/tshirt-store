@@ -12,7 +12,7 @@ import {
 } from "@tshirt-platform/shared"
 import { findVariant, type VariantChoice } from "@/lib/product/variants"
 import { buildEditorLayout, type EditorLayout } from "./editor-layout"
-import { getLineArt } from "./lineart"
+import { getGarmentArt } from "./garment-art"
 
 export interface GarmentContext {
   productId: string
@@ -70,23 +70,47 @@ export function withColor(garment: GarmentContext, color: GarmentColor): Garment
   return { ...garment, color, variantId }
 }
 
-/** False when there is no variant to order for this colour in the chosen size */
-export function isColorAvailable(garment: GarmentContext, color: GarmentColor): boolean {
+/** The garment in another size, with the variant that goes with it */
+export function withSize(garment: GarmentContext, size: string): GarmentContext {
+  return withColor({ ...garment, size }, garment.color)
+}
+
+export const isSizeAvailable = (garment: GarmentContext, size: string): boolean =>
+  garment.variants.length === 0 || (findVariant(garment.variants, garment.color.name, size)?.price ?? null) !== null
+
+/** Price of one shirt as chosen; any shirt of the product stands in until a size is picked */
+export function unitPrice(garment: GarmentContext): number | null {
+  const { variants, variantId } = garment
+  if (variantId) return variants.find((v) => v.id === variantId)?.price ?? null
+  return variants.find((v) => v.price !== null)?.price ?? null
+}
+
+/** Why this colour cannot be ordered in the chosen size, in the customer's words; null when it can */
+export function colorProblem(garment: GarmentContext, color: GarmentColor): string | null {
   const { variants, size, variantId } = garment
-  if (!size) return true
+  if (!size) return null
   // The product could not be loaded: only the colour the variant came with is safe to order
-  if (variants.length === 0) return !variantId || color.name === garment.color.name
-  return findVariant(variants, color.name, size) !== null
+  if (variants.length === 0) return !variantId || color.name === garment.color.name ? null : `${color.name}: chưa kiểm tra được`
+  const variant = findVariant(variants, color.name, size)
+  if (!variant) return `${color.name}: không có size ${size}`
+  return variant.price === null ? `${color.name}: chưa có giá` : null
+}
+
+export const isColorAvailable = (garment: GarmentContext, color: GarmentColor): boolean =>
+  colorProblem(garment, color) === null
+
+export function clampQuantity(n: number): number {
+  return Math.min(100, Math.max(1, Math.round(n)))
 }
 
 function parseQuantity(raw: string | null): number {
   const n = raw ? parseInt(raw, 10) : NaN
-  return Number.isFinite(n) ? Math.min(100, Math.max(1, n)) : 1
+  return Number.isFinite(n) ? clampQuantity(n) : 1
 }
 
 export function layoutForGarment(garment: GarmentContext, side: DesignSide): EditorLayout {
   const area = derivePrintArea(toGarmentMeasurements(garment.config), side)
-  return buildEditorLayout(area, getLineArt(garment.shirtType, side))
+  return buildEditorLayout(area, getGarmentArt(side))
 }
 
 function checkPrintFits(config: PrintConfigMeta): string | null {
@@ -102,7 +126,10 @@ function checkPrintFits(config: PrintConfigMeta): string | null {
 
 export function resolveGarment(input: GarmentInput): GarmentContext {
   const raw = input.metadata?.print_config
-  const candidate = parsePrintConfig(raw)
+  const stored = parsePrintConfig(raw)
+  const shirtType = stored?.shirt_type ?? inferShirtType(input.handle)
+  // The print size goes by the type in the config, so the inferred one has to be in there
+  const candidate = stored && { ...stored, shirt_type: shirtType }
   let configError: string | null = null
   if (raw !== undefined && candidate === null) {
     configError = "print_config is malformed"
@@ -110,8 +137,7 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
     configError = checkPrintFits(candidate)
   }
   const parsed = configError === null ? candidate : null
-  const config = parsed ?? DEFAULT_PRINT_CONFIG_META
-  const shirtType = parsed?.shirt_type ?? inferShirtType(input.handle)
+  const config = parsed ?? { ...DEFAULT_PRINT_CONFIG_META, shirt_type: shirtType }
 
   const colorName = first(input.search?.color)
   const color =

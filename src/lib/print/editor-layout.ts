@@ -1,5 +1,5 @@
 import type { DesignSide, PrintArea } from "@tshirt-platform/shared"
-import type { LineArt } from "./lineart"
+import { CLOTH_BOUNDS, type GarmentArt } from "./garment-art"
 
 /**
  * Scene units across the print area. Fabric works in this space so font sizes,
@@ -15,7 +15,7 @@ export interface EditorLayout {
   height: number
   /** Scene unit -> master pixel (300 DPI artwork) */
   multiplier: number
-  /** Line-art placement in scene units */
+  /** The garment picture, in scene units */
   art: {
     src: string
     left: number
@@ -26,15 +26,15 @@ export interface EditorLayout {
   }
 }
 
-export function buildEditorLayout(area: PrintArea, lineArt: LineArt): EditorLayout {
+export function buildEditorLayout(area: PrintArea, garment: GarmentArt): EditorLayout {
   const unitsPerMm = EDITOR_PRINT_WIDTH / area.widthMm
-  const mmPerArtPx = area.flatWidthMm / lineArt.calibration.bodyWidthPx
+  const mmPerArtPx = area.flatWidthMm / garment.calibration.bodyWidthPx
   const scale = mmPerArtPx * unitsPerMm
 
   const printLeftInArt =
-    lineArt.calibration.centerX - area.widthMm / mmPerArtPx / 2
+    garment.calibration.centerX - area.widthMm / mmPerArtPx / 2
   const printTopInArt =
-    lineArt.calibration.hpsY + area.topOffsetMm / mmPerArtPx
+    garment.calibration.hpsY + area.topOffsetMm / mmPerArtPx
 
   return {
     side: area.side,
@@ -43,12 +43,12 @@ export function buildEditorLayout(area: PrintArea, lineArt: LineArt): EditorLayo
     height: area.heightMm * unitsPerMm,
     multiplier: area.widthPx / EDITOR_PRINT_WIDTH,
     art: {
-      src: lineArt.src,
+      src: garment.src,
       left: -printLeftInArt * scale,
       top: -printTopInArt * scale,
       scale,
-      width: lineArt.width * scale,
-      height: lineArt.height * scale,
+      width: garment.width * scale,
+      height: garment.height * scale,
     },
   }
 }
@@ -59,13 +59,13 @@ export function effectiveDpi(scaleX: number, layout: EditorLayout, dpi: number):
   return pxPerImagePx > 0 ? dpi / pxPerImagePx : 0
 }
 
-/** Visible scene rectangle: the whole garment drawing */
+/** Scene rectangle of the whole shirt, without the shadow around it */
 export function viewBounds(layout: EditorLayout) {
   return {
-    left: layout.art.left,
-    top: layout.art.top,
-    width: layout.art.width,
-    height: layout.art.height,
+    left: layout.art.left + CLOTH_BOUNDS.left * layout.art.scale,
+    top: layout.art.top + CLOTH_BOUNDS.top * layout.art.scale,
+    width: CLOTH_BOUNDS.width * layout.art.scale,
+    height: CLOTH_BOUNDS.height * layout.art.scale,
   }
 }
 

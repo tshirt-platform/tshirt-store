@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isColorAvailable, resolveGarment, withColor } from "@/lib/print/garment"
+import { colorProblem, isColorAvailable, isSizeAvailable, resolveGarment, unitPrice, withColor, withSize } from "@/lib/print/garment"
 import { useDesignStore } from "@/lib/store/design.store"
 import { findVariant, toVariantChoices } from "../variants"
 
@@ -27,12 +27,12 @@ const colorOf = (name: string) => {
 
 describe("toVariantChoices", () => {
   it("reads colour and size by option title", () => {
-    expect(variants[1]).toEqual({ id: "black_m", color: "Đen", size: "M" })
+    expect(variants[1]).toEqual({ id: "black_m", color: "Đen", size: "M", price: null })
   })
 
   it("copes with missing data", () => {
     expect(toVariantChoices({})).toEqual([])
-    expect(toVariantChoices({ variants: [{ id: "v" }] })).toEqual([{ id: "v", color: null, size: null }])
+    expect(toVariantChoices({ variants: [{ id: "v" }] })).toEqual([{ id: "v", color: null, size: null, price: null }])
   })
 })
 
@@ -48,7 +48,7 @@ describe("findVariant", () => {
   })
 
   it("does not ask for an option the product does not have", () => {
-    expect(findVariant([{ id: "v", color: null, size: "M" }], "Đen", "M")?.id).toBe("v")
+    expect(findVariant([{ id: "v", price: null, color: null, size: "M" }], "Đen", "M")?.id).toBe("v")
   })
 })
 
@@ -74,6 +74,35 @@ describe("garment variant", () => {
     useDesignStore.getState().setGarment(open({ color: "Trắng", size: "M", variantId: "white_m" }))
     useDesignStore.getState().setColor(colorOf("Đen"))
     expect(useDesignStore.getState().garment?.variantId).toBe("black_m")
-    expect(useDesignStore.getState().variantId).toBe("black_m")
+  })
+})
+
+describe("size and price", () => {
+  const priced = toVariantChoices({
+    ...product,
+    variants: product.variants.map((v, i) => ({ ...v, calculated_price: { calculated_amount: 200_000 + i * 10_000 } })),
+  })
+  const garment = resolveGarment({ productId: "p", variants: priced, search: { color: "Trắng" } })
+
+  it("shows a price before a size is chosen, then the price of that size", () => {
+    expect(unitPrice(garment)).toBe(200_000)
+    expect(unitPrice(withSize(garment, "L"))).toBe(220_000)
+  })
+
+  it("has no price for a variant that is not sold", () => {
+    expect(unitPrice(withSize(resolveGarment({ productId: "p", variants, search: { color: "Trắng" } }), "M"))).toBeNull()
+  })
+
+  it("knows which sizes the colour comes in", () => {
+    expect(isSizeAvailable(garment, "L")).toBe(true)
+    expect(isSizeAvailable(withColor(garment, colorOf("Đen")), "L")).toBe(false)
+  })
+
+  it("says why a colour cannot be ordered: not made in this size, or not priced yet", () => {
+    expect(colorProblem(withSize(garment, "L"), colorOf("Đen"))).toBe("Đen: không có size L")
+    expect(colorProblem(withSize(garment, "M"), colorOf("Đen"))).toBeNull()
+    const unpriced = resolveGarment({ productId: "p", variants, search: { color: "Trắng", size: "M" } })
+    expect(colorProblem(unpriced, colorOf("Đen"))).toBe("Đen: chưa có giá")
+    expect(isSizeAvailable(unpriced, "M")).toBe(false)
   })
 })

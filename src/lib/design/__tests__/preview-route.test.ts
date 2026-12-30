@@ -18,9 +18,9 @@ function request(over: Record<string, string | Blob | null> = {}) {
   const form = new FormData()
   const fields: Record<string, string | Blob | null> = {
     artwork: new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }),
-    templateId: "abc123def456",
+    mockupId: "abc123def456",
     garmentHex: "#1A1A1A",
-    side: "front",
+    width: "900",
     ...over,
   }
   for (const [k, v] of Object.entries(fields)) if (v !== null) form.set(k, v)
@@ -44,8 +44,9 @@ describe("POST /api/preview", () => {
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe("http://render.internal:8001/render")
     const sent = init.body as FormData
-    expect(sent.get("template_id")).toBe("abc123def456")
+    expect(sent.get("mockup_id")).toBe("abc123def456")
     expect(sent.get("garment_hex")).toBe("#1A1A1A")
+    expect(sent.get("out_width")).toBe("900")
     expect(sent.get("artwork")).toBeInstanceOf(Blob)
   })
 
@@ -73,10 +74,10 @@ describe("POST /api/preview", () => {
   })
 
   it.each([
-    [{ templateId: "../../etc" }],
-    [{ templateId: "" }],
+    [{ mockupId: "../../etc" }],
+    [{ mockupId: "" }],
     [{ garmentHex: "red" }],
-    [{ side: "left" }],
+    [{ width: "9000" }],
     [{ artwork: null }],
     [{ artwork: "not a file" }],
   ])("rejects bad input %j without calling the renderer", async (over) => {

@@ -30,31 +30,31 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
   const editHref = design ? editDesignHref(line) : null
 
   return (
-    <li className="flex gap-4 rounded-xl border p-4" aria-busy={busy}>
+    <li className="flex gap-4 inked bg-white p-4" aria-busy={busy}>
       <button
         type="button"
         disabled={!design}
         onClick={() => setZoom(true)}
         aria-label="Xem thiết kế"
-        className="size-24 shrink-0 overflow-hidden rounded-lg bg-[#F5F5F0] sm:size-28"
+        className="aspect-[4/5] w-24 shrink-0 self-start overflow-hidden bg-stage sm:w-36"
       >
         {image && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt={line.title} className="size-full object-contain" />
+          <img src={image} alt={line.title} className="size-full object-cover" />
         )}
       </button>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="truncate font-medium">{line.title}</h3>
+            <h3 className="display text-3xl">{line.title}</h3>
             {design?.garment && (
               <p className="text-muted-foreground text-sm">
                 {design.garment.color_name} · size {design.garment.size}
               </p>
             )}
             {design && (
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-sm">
                 In: {design.designs.map((d) => sideLabel(d.side)).join(", ")}
               </p>
             )}
@@ -69,7 +69,7 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
             <Button
               variant="outline"
               size="icon"
-              className="size-8"
+              className="size-11"
               disabled={busy || line.quantity <= 1}
               onClick={() => onQuantity(clampQuantity(line.quantity - 1))}
               aria-label="Giảm số lượng"
@@ -82,7 +82,7 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
             <Button
               variant="outline"
               size="icon"
-              className="size-8"
+              className="size-11"
               disabled={busy || line.quantity >= 100}
               onClick={() => onQuantity(clampQuantity(line.quantity + 1))}
               aria-label="Tăng số lượng"
@@ -92,7 +92,7 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
           </div>
 
           <div className="text-right">
-            <div className="text-muted-foreground text-xs">
+            <div className="text-muted-foreground text-sm">
               {formatVND(line.unit_price)} × {line.quantity}
             </div>
             <div className="font-semibold">{formatVND(lineSubtotal(line))}</div>
@@ -100,8 +100,8 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
         </div>
 
         {editHref && (
-          <Link href={editHref} className="text-muted-foreground hover:text-foreground mt-1 inline-flex items-center gap-1 text-xs underline-offset-4 hover:underline">
-            <Pencil className="size-3" /> Chỉnh sửa thiết kế
+          <Link href={editHref} className="text-muted-foreground hover:text-foreground mt-1 inline-flex h-11 items-center gap-2 self-start font-semibold underline underline-offset-4 hover:underline">
+            <Pencil className="size-4" aria-hidden /> Chỉnh sửa thiết kế
           </Link>
         )}
       </div>

@@ -1,8 +1,12 @@
 import type { Canvas, FabricObject } from "fabric"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 
+/** Same as --select in globals.css; canvas cannot read CSS variables */
+export const SELECT = "#d1106b"
+
 type Flagged = FabricObject & {
   _isPrintOverlay?: boolean
+  _isCentreLine?: boolean
   excludeFromExport?: boolean
 }
 
@@ -42,10 +46,12 @@ export function removePrintAreaOverlay(canvas: Canvas): void {
 
 export async function drawPrintAreaOverlay(
   canvas: Canvas,
-  layout: EditorLayout
+  layout: EditorLayout,
+  onDark: boolean
 ): Promise<void> {
   const fabric = await import("fabric")
   removePrintAreaOverlay(canvas)
+  const stroke = guideColor(onDark)
 
   // Fabric 7 defaults to a centred origin, so the corner must be explicit
   const frame = new fabric.Rect({
@@ -56,10 +62,11 @@ export async function drawPrintAreaOverlay(
     width: layout.width,
     height: layout.height,
     fill: "transparent",
-    stroke: "#00aaff",
-    strokeWidth: 2,
-    strokeDashArray: [12, 8],
+    stroke,
+    strokeWidth: 1.5,
+    strokeDashArray: [7, 6],
     strokeUniform: true,
+    opacity: 0.45,
     selectable: false,
     evented: false,
     excludeFromExport: true,
@@ -68,6 +75,32 @@ export async function drawPrintAreaOverlay(
   ;(frame as Flagged)._isPrintOverlay = true
   canvas.add(frame)
   canvas.sendObjectToBack(frame)
+
+  const centre = new fabric.Line([layout.width / 2, 0, layout.width / 2, layout.height], {
+    stroke: SELECT,
+    strokeWidth: 1.5,
+    strokeUniform: true,
+    selectable: false,
+    evented: false,
+    excludeFromExport: true,
+    objectCaching: false,
+    visible: false,
+  })
+  ;(centre as Flagged)._isPrintOverlay = true
+  ;(centre as Flagged)._isCentreLine = true
+  canvas.add(centre)
+}
+
+const guideColor = (onDark: boolean) => (onDark ? "#ffffff" : "#0a2a22")
+
+/** The frame is faint until something is being moved */
+export function setGuides(canvas: Canvas, guides: { frame: boolean; centre: boolean; onDark: boolean }): void {
+  for (const obj of canvas.getObjects().filter(isPrintOverlay)) {
+    if ((obj as Flagged)._isCentreLine) {
+      obj.visible = guides.centre
+      if (guides.centre) canvas.bringObjectToFront(obj)
+    } else obj.set({ opacity: guides.frame ? 1 : 0.45, stroke: guideColor(guides.onDark) })
+  }
 }
 
 async function printClip(layout: EditorLayout) {
@@ -95,10 +128,13 @@ export async function applyPrintClipAll(canvas: Canvas, layout: EditorLayout): P
   canvas.renderAll()
 }
 
+/** Below this a print looks soft from arm's length */
+export const MIN_PRINT_DPI = 150
+
 export type DpiLevel = "excellent" | "good" | "low"
 
 export function dpiLevel(dpi: number): DpiLevel {
   if (dpi >= 300) return "excellent"
-  if (dpi >= 150) return "good"
+  if (dpi >= MIN_PRINT_DPI) return "good"
   return "low"
 }

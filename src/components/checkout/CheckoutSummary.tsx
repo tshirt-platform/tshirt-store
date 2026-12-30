@@ -4,7 +4,6 @@ import { useState } from "react"
 import Image from "next/image"
 import { ChevronDown, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { formatVND } from "@/lib/format"
 import { previewOf, readDesign, sideLabel, lineSubtotal, type CartLine } from "@/lib/cart/line-item"
 import { cn } from "@/lib/utils"
@@ -23,7 +22,7 @@ function Thumb({ line }: { line: CartLine }) {
   const design = readDesign(line)
   const src = design ? previewOf(design.designs[0]) : (line.thumbnail ?? null)
   return (
-    <div className="bg-muted relative size-14 shrink-0 overflow-hidden rounded-md border">
+    <div className="bg-muted relative size-14 shrink-0 overflow-hidden border border-line">
       {src && <Image src={src} alt="" fill unoptimized sizes="56px" className="object-contain" />}
     </div>
   )
@@ -36,7 +35,7 @@ export function CheckoutSummary({ items, subtotal, shipping, formId, submitting,
   const count = items.reduce((n, l) => n + l.quantity, 0)
 
   return (
-    <aside className="h-fit rounded-xl border p-5 lg:sticky lg:top-20">
+    <aside className="h-fit inked bg-white p-5 lg:sticky lg:top-24">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -58,8 +57,8 @@ export function CheckoutSummary({ items, subtotal, shipping, formId, submitting,
             <li key={line.id} className="flex gap-3 text-sm">
               <Thumb line={line} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{line.title}</p>
-                <p className="text-muted-foreground text-xs">
+                <p className="truncate font-semibold">{line.title}</p>
+                <p className="text-muted-foreground text-sm">
                   {sides ? `In ${sides} · ` : ""}SL {line.quantity}
                 </p>
               </div>
@@ -69,7 +68,7 @@ export function CheckoutSummary({ items, subtotal, shipping, formId, submitting,
         })}
       </ul>
 
-      <dl className="mt-4 space-y-2 border-t pt-4 text-sm">
+      <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Tạm tính</dt>
           <dd>{formatVND(subtotal)}</dd>
@@ -78,13 +77,7 @@ export function CheckoutSummary({ items, subtotal, shipping, formId, submitting,
           <dt className="text-muted-foreground">Phí vận chuyển</dt>
           <dd>{shipping === null ? "—" : formatVND(shipping)}</dd>
         </div>
-        <div className="flex justify-between gap-2">
-          <dt className="text-muted-foreground">Mã giảm giá</dt>
-          <dd>
-            <Input disabled placeholder="Sắp ra mắt" aria-label="Mã giảm giá" className="h-7 w-32 text-xs" />
-          </dd>
-        </div>
-        <div className="flex justify-between border-t pt-3 text-base font-semibold">
+        <div className="flex justify-between border-t border-line pt-3 text-base font-semibold">
           <dt>Tổng cộng</dt>
           <dd>{formatVND(total)}</dd>
         </div>
@@ -93,7 +86,7 @@ export function CheckoutSummary({ items, subtotal, shipping, formId, submitting,
       <Button type="submit" form={formId} size="lg" className="mt-5 w-full" disabled={!canSubmit || submitting}>
         {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Đặt hàng"}
       </Button>
-      <p className="text-muted-foreground mt-2 text-center text-xs">Thanh toán tiền mặt khi nhận hàng</p>
+      <p className="text-muted-foreground mt-2 text-center text-sm">Thanh toán tiền mặt khi nhận hàng</p>
     </aside>
   )
 }

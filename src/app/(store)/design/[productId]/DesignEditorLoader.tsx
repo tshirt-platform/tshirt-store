@@ -8,11 +8,9 @@ const DesignEditorRoot = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[calc(100vh-64px)] items-center justify-center">
-        <p className="text-sm text-studio-charcoal/50">
-          Đang tải studio sáng tạo...
-        </p>
-      </div>
+      <p role="status" className="grid h-dvh place-items-center bg-stage font-semibold">
+        Đang trải áo ra bàn…
+      </p>
     ),
   }
 )

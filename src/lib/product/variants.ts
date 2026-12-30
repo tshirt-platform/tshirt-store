@@ -4,11 +4,19 @@ export interface VariantChoice {
   /** Null when the product has no such option */
   color: string | null
   size: string | null
+  /** In VND; null when it has none and cannot be sold */
+  price: number | null
 }
 
 export interface ProductOptions {
   options?: { id: string; title?: string | null }[] | null
-  variants?: { id: string; options?: { option_id?: string | null; value: string }[] | null }[] | null
+  variants?:
+    | {
+        id: string
+        options?: { option_id?: string | null; value: string }[] | null
+        calculated_price?: { calculated_amount?: number | null } | null
+      }[]
+    | null
 }
 
 const normalize = (value: string) => value.trim().toLowerCase()
@@ -21,7 +29,12 @@ export function toVariantChoices(product: ProductOptions): VariantChoice[] {
     // "" matches nothing: a variant whose value is missing must not pass for any colour or size
     const valueOf = (id: string | undefined) =>
       id ? (variant.options?.find((o) => o.option_id === id)?.value ?? "") : null
-    return { id: variant.id, color: valueOf(colorId), size: valueOf(sizeId) }
+    return {
+      id: variant.id,
+      color: valueOf(colorId),
+      size: valueOf(sizeId),
+      price: variant.calculated_price?.calculated_amount ?? null,
+    }
   })
 }
 

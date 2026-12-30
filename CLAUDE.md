@@ -19,6 +19,7 @@ Next.js 16 App Router storefront where customers design custom T-shirts using a 
 | react-hook-form | 7.71 | Uncontrolled forms |
 | zod | 4.3 | `import { z } from 'zod'` (v4 stable) |
 | @hookform/resolvers | 5.2 | Bridge RHF + Zod |
+| three | 0.188 | Only through `import()` of `lib/workshop/player` (home page scene) |
 | motion | 12.x | `from "motion/react"` (NOT `framer-motion`) |
 | @t3-oss/env-nextjs | latest | Typed env vars |
 
@@ -55,18 +56,17 @@ src/
 │   └── api/
 │       └── upload-design/route.ts        # Presigned URL generator
 ├── components/
+│   ├── home/                             # Landing page sections (3D shirt, templates, prices)
 │   ├── design-editor/                    # Core feature
 │   │   ├── DesignEditorRoot.tsx          # ErrorBoundary wrapper + lazy load
-│   │   ├── DesignCanvas.tsx              # Fabric.js canvas
-│   │   ├── ToolBar.tsx                   # Tool selection
-│   │   ├── LayerPanel.tsx                # Layer management
-│   │   ├── TextEditor.tsx                # Text tool options
-│   │   ├── ImageUploader.tsx             # Image upload + drag/drop
-│   │   ├── TemplateGallery.tsx           # Pre-made templates
-│   │   └── PreviewModal.tsx              # Design preview on mockup
+│   │   ├── DesignCanvas.tsx              # Fabric.js canvas on the shirt photo
+│   │   ├── TopBar.tsx, ToolRail.tsx, Dock.tsx, SidePanel.tsx
+│   │   ├── TemplateList.tsx, LayerList.tsx
+│   │   └── SelectionPanel.tsx, TextControls.tsx, SizeControls.tsx
+│   ├── preview/                          # Design on photos of people + 3D
 │   ├── product/
 │   ├── checkout/
-│   └── landing/
+│   └── landing/                          # Header, Footer
 ├── lib/
 │   ├── env.ts                            # Typed env vars (Zod + @t3-oss)
 │   ├── medusa.ts                         # Medusa SDK singleton
@@ -74,6 +74,10 @@ src/
 │   │   ├── fabric-config.ts              # Canvas init config
 │   │   ├── export.ts                     # exportToPng + exportToJson
 │   │   └── constraints.ts               # Print area bounds
+│   ├── workshop/                         # 3D printing scene on the home page (three.js)
+│   │   ├── timeline.ts                   # Everything is a function of scene time
+│   │   ├── stations/, drop.ts, acting.ts # Machines, the ink drop, what it does
+│   │   └── player.ts                     # Scroll picks a step, the clock plays it
 │   └── store/
 │       └── design.store.ts              # Zustand design state
 └── types/

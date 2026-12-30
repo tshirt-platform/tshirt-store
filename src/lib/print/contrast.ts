@@ -36,3 +36,7 @@ export function isLowContrast(fill: unknown, garmentHex: string): boolean {
   const hex = normalizeHex(fill)
   return hex !== null && contrastRatio(hex, garmentHex) < MIN_TEXT_CONTRAST
 }
+
+/** The ink that always reads on this fabric */
+export const inkOn = (color: { is_dark: boolean }) =>
+  color.is_dark ? { hex: "#FFFFFF", name: "trắng" } : { hex: "#141414", name: "đen" }

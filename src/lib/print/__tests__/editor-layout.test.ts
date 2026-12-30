@@ -13,14 +13,14 @@ import {
   initialImageScale,
   viewBounds,
 } from "../editor-layout"
-import { getLineArt } from "../lineart"
+import { getGarmentArt } from "../garment-art"
 
 const measurements = toGarmentMeasurements(DEFAULT_PRINT_CONFIG_META)
 
 function layoutFor(side: "front" | "back") {
   return buildEditorLayout(
     derivePrintArea(measurements, side),
-    getLineArt("tshirt", side)
+    getGarmentArt(side)
   )
 }
 
@@ -28,35 +28,36 @@ describe("buildEditorLayout", () => {
   it("makes the print area 800 units wide with the mm aspect ratio", () => {
     const layout = layoutFor("front")
     expect(layout.width).toBe(EDITOR_PRINT_WIDTH)
-    expect(layout.height / layout.width).toBeCloseTo(336 / 264, 3)
+    expect(layout.height / layout.width).toBeCloseTo(500 / 350, 3)
   })
 
   it("maps scene units to 300 DPI pixels", () => {
     const layout = layoutFor("front")
-    expect(layout.multiplier).toBeCloseTo(3118 / 800, 6)
-    expect(layout.width * layout.multiplier).toBeCloseTo(3118, 6)
+    expect(layout.multiplier).toBeCloseTo(4134 / 800, 6)
+    expect(layout.width * layout.multiplier).toBeCloseTo(4134, 6)
   })
 
-  it("puts the print area where toArtRect puts it on the drawing", () => {
+  it("puts the print area where toArtRect puts it in the picture", () => {
     for (const side of ["front", "back"] as const) {
       const area = derivePrintArea(measurements, side)
-      const art = getLineArt("tshirt", side)
+      const art = getGarmentArt(side)
       const layout = buildEditorLayout(area, art)
       const rect = toArtRect(area, art.calibration)
 
       // scene origin (print top-left) expressed in art pixels
       const originX = -layout.art.left / layout.art.scale
       const originY = -layout.art.top / layout.art.scale
-      expect(originX).toBeCloseTo(rect.x, 0)
-      expect(originY).toBeCloseTo(rect.y, 0)
-      expect(layout.width / layout.art.scale).toBeCloseTo(rect.width, 0)
-      expect(layout.height / layout.art.scale).toBeCloseTo(rect.height, 0)
+      // toArtRect rounds to whole pixels of the picture
+      expect(Math.abs(originX - rect.x)).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(originY - rect.y)).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(layout.width / layout.art.scale - rect.width)).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(layout.height / layout.art.scale - rect.height)).toBeLessThanOrEqual(0.5)
     }
   })
 
   it("keeps the print area centred on the garment", () => {
     const layout = layoutFor("front")
-    const art = getLineArt("tshirt", "front")
+    const art = getGarmentArt("front")
     const printCentreInArt =
       (-layout.art.left + layout.width / 2) / layout.art.scale
     expect(printCentreInArt).toBeCloseTo(art.calibration.centerX, 6)
@@ -75,7 +76,7 @@ describe("buildEditorLayout", () => {
 
   it("sizes the drawing so the body is the real flat width", () => {
     const layout = layoutFor("front")
-    const art = getLineArt("tshirt", "front")
+    const art = getGarmentArt("front")
     const unitsPerMm = EDITOR_PRINT_WIDTH / layout.area.widthMm
     const bodyUnits = art.calibration.bodyWidthPx * layout.art.scale
     expect(bodyUnits / unitsPerMm).toBeCloseTo(layout.area.flatWidthMm, 6)
@@ -100,8 +101,8 @@ describe("effectiveDpi", () => {
   it("reports what a 3000px photo gives when it fills the print width", () => {
     const layout = layoutFor("front")
     const scale = layout.width / 3000
-    // 3000px across 264mm ~ 289 DPI
-    expect(effectiveDpi(scale, layout, 300)).toBeCloseTo(3000 / (264 / 25.4), 0)
+    // 3000px across 350mm ~ 218 DPI
+    expect(effectiveDpi(scale, layout, 300)).toBeCloseTo(3000 / (350 / 25.4), 0)
   })
 })
 
@@ -141,7 +142,7 @@ describe("exportRegion", () => {
   })
 
   it("holds for awkward print sizes too", () => {
-    for (const widthMm of [200, 233.3, 264, 279.4]) {
+    for (const widthMm of [200, 233.3, 264, 350]) {
       const base = layoutFor("front")
       const layout = {
         ...base,

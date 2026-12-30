@@ -1,114 +1,74 @@
 "use client"
 
-import Link from "next/link"
-import { motion } from "motion/react"
 import { useEffect, useState } from "react"
-import { Menu, ShoppingBag } from "lucide-react"
-import { useCartStore, selectCount } from "@/lib/cart/cart.store"
-import { Button } from "@/components/ui/button"
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-  SheetClose,
-  SheetTitle,
-} from "@/components/ui/sheet"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Menu, ShoppingBag, X } from "lucide-react"
+import { motion } from "motion/react"
+import { selectCount, useCartStore } from "@/lib/cart/cart.store"
 
-const NAV_LINKS = [
-  { href: "/", label: "Trang chủ" },
-  { href: "/products", label: "Bộ sưu tập" },
+const LINKS = [
+  { href: "/#mau", label: "Mẫu" },
+  { href: "/#cach-in", label: "Cách in" },
+  { href: "/#gia", label: "Giá" },
   { href: "/orders", label: "Tra cứu đơn" },
 ]
 
-function CartBadge({ count }: { count: number }) {
-  if (count === 0) return null
+function CartLink({ count }: { count: number }) {
   return (
-    // Keyed by the count, so it remounts and pops each time the number changes
-    <motion.span
-      key={count}
-      initial={{ scale: 1.7 }}
-      animate={{ scale: 1 }}
-      transition={{ type: "spring", stiffness: 500, damping: 15 }}
-      className="absolute -right-2 -top-2 flex min-w-4 items-center justify-center rounded-full bg-studio-charcoal px-1 text-[10px] font-medium leading-4 text-white"
-    >
-      {count > 99 ? "99+" : count}
-    </motion.span>
+    <Link href="/cart" className="relative grid size-11 place-items-center hover:bg-sun" aria-label={`Giỏ hàng (${count})`}>
+      <ShoppingBag className="size-6" aria-hidden />
+      {count > 0 && (
+        // Keyed by the count, so it remounts and pops each time the number changes
+        <motion.span
+          key={count}
+          initial={{ scale: 1.7 }}
+          animate={{ scale: 1 }}
+          transition={{ type: "spring", stiffness: 500, damping: 15 }}
+          className="absolute right-0 top-0 min-w-5 rounded-full bg-ink px-1 text-center text-xs leading-5 font-semibold text-white"
+        >
+          {count > 99 ? "99+" : count}
+        </motion.span>
+      )}
+    </Link>
   )
 }
 
 export function Header() {
-  const [open, setOpen] = useState(false)
-  const cartCount = useCartStore(selectCount)
+  // Remembers where it was opened, so going to another page closes it
+  const [openAt, setOpenAt] = useState<string | null>(null)
+  const path = usePathname()
+  const open = openAt === path
+  const count = useCartStore(selectCount)
 
   useEffect(() => {
     void useCartStore.getState().restore()
   }, [])
 
   return (
-    <header className="sticky top-0 z-50 border-b border-black/5 bg-white/80 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-        <Link
-          href="/"
-          className="text-lg font-bold tracking-tight text-studio-charcoal"
-        >
-          TShirt Studio
-        </Link>
-
-        {/* Desktop nav */}
-        <nav className="hidden items-center gap-8 md:flex">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-sm text-studio-charcoal/50 transition-colors hover:text-studio-charcoal"
-            >
-              {link.label}
+    <header className="sticky top-0 z-40 border-b-[2.5px] border-ink bg-background" onKeyDown={(e) => e.key === "Escape" && setOpenAt(null)}>
+      <div className="flex h-[calc(4rem-2.5px)] items-center gap-1 pl-4 pr-2 lg:pl-8 lg:pr-0">
+        <Link href="/" className="display mr-auto text-3xl whitespace-nowrap">TShirt Studio</Link>
+        <nav aria-label="Chính" className="hidden lg:flex">
+          {LINKS.map(({ href, label }) => (
+            <Link key={href} href={href} className="flex h-11 items-center px-4 font-semibold hover:bg-sun">{label}</Link>
+          ))}
+        </nav>
+        <CartLink count={count} />
+        <Link href="/products" className="hidden h-full items-center bg-ink px-7 font-semibold text-white hover:bg-black lg:ml-3 lg:flex">Thiết kế áo</Link>
+        <button type="button" aria-expanded={open} aria-controls="menu" aria-label={open ? "Đóng menu" : "Mở menu"} onClick={() => setOpenAt(open ? null : path)} className="grid size-11 place-items-center lg:hidden">
+          {open ? <X className="size-6" aria-hidden /> : <Menu className="size-6" aria-hidden />}
+        </button>
+      </div>
+      {open && (
+        <nav id="menu" aria-label="Chính" className="absolute inset-x-0 top-full border-y-[2.5px] border-ink bg-background lg:hidden">
+          {[{ href: "/products", label: "Thiết kế áo" }, ...LINKS].map(({ href, label }) => (
+            <Link key={href} href={href} onClick={() => setOpenAt(null)} className="display block border-b-[2.5px] border-ink px-4 py-4 text-4xl last:border-b-0 hover:bg-sun">
+              {label}
             </Link>
           ))}
-          <Link href="/cart" className="relative" aria-label={`Giỏ hàng (${cartCount})`}>
-            <ShoppingBag className="size-5 text-studio-charcoal/50 transition-colors hover:text-studio-charcoal" />
-            <CartBadge count={cartCount} />
-          </Link>
-          <Button
-            asChild
-            size="sm"
-            className="bg-studio-charcoal text-white hover:bg-studio-charcoal/90"
-          >
-            <Link href="/products">Bắt đầu sáng tạo</Link>
-          </Button>
         </nav>
-
-        {/* Mobile nav */}
-        <div className="flex items-center gap-2 md:hidden">
-          <Link href="/cart" className="relative" aria-label={`Giỏ hàng (${cartCount})`}>
-            <ShoppingBag className="size-5 text-studio-charcoal/50" />
-            <CartBadge count={cartCount} />
-          </Link>
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <Menu className="size-5" />
-                <span className="sr-only">Menu</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="w-72">
-              <SheetTitle className="sr-only">Menu</SheetTitle>
-              <nav className="mt-8 flex flex-col gap-4">
-                {NAV_LINKS.map((link) => (
-                  <SheetClose key={link.href} asChild>
-                    <Link
-                      href={link.href}
-                      className="text-lg font-medium text-studio-charcoal"
-                    >
-                      {link.label}
-                    </Link>
-                  </SheetClose>
-                ))}
-              </nav>
-            </SheetContent>
-          </Sheet>
-        </div>
-      </div>
+      )}
     </header>
   )
 }

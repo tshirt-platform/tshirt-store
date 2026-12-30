@@ -6,7 +6,7 @@ import {
 } from "@tshirt-platform/shared"
 import { describe, expect, it } from "vitest"
 import { buildEditorLayout } from "@/lib/print/editor-layout"
-import { getLineArt } from "@/lib/print/lineart"
+import { getGarmentArt } from "@/lib/print/garment-art"
 import {
   dpiLevel,
   isPrintOverlay,
@@ -17,7 +17,7 @@ import {
 
 const layout = buildEditorLayout(
   derivePrintArea(toGarmentMeasurements(DEFAULT_PRINT_CONFIG_META), "front"),
-  getLineArt("tshirt", "front")
+  getGarmentArt("front")
 )
 
 function mockObj(left: number, top: number, width: number, height: number) {

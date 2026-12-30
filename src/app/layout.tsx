@@ -1,11 +1,16 @@
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
+import { Be_Vietnam_Pro, Big_Shoulders } from "next/font/google"
 import { Toaster } from "@/components/ui/sonner"
 import { env } from "@/lib/env"
 import "./globals.css"
 
-const inter = Inter({
-  variable: "--font-sans",
+const body = Be_Vietnam_Pro({
+  variable: "--font-body",
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "600"],
+})
+const display = Big_Shoulders({
+  variable: "--font-display",
   subsets: ["latin", "vietnamese"],
 })
 
@@ -24,7 +29,7 @@ export const metadata: Metadata = {
     template: "%s | TShirt Custom",
   },
   description:
-    "Tự thiết kế áo thun, polo, hoodie với editor trực tuyến. In chất lượng cao, giao hàng toàn quốc.",
+    "Tự thiết kế áo thun, polo, hoodie ngay trên trình duyệt và xem thử trên người mặc trước khi đặt.",
 }
 
 export default function RootLayout({
@@ -33,10 +38,10 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="vi" className={`${inter.variable} h-full antialiased`}>
+    <html lang="vi" className={`${body.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         {children}
-        <Toaster richColors position="top-right" />
+        <Toaster />
       </body>
     </html>
   )

@@ -15,8 +15,8 @@ export function ShippingChoices({ choices, value, onChange }: Props) {
         <label
           key={c.id}
           className={cn(
-            "flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm",
-            value === c.id && "border-primary ring-1 ring-primary"
+            "flex cursor-pointer items-start gap-3 border-[2.5px] border-line bg-white p-3 text-sm",
+            value === c.id && "border-ink"
           )}
         >
           <input
@@ -28,10 +28,10 @@ export function ShippingChoices({ choices, value, onChange }: Props) {
             className="mt-1"
           />
           <span className="flex-1">
-            <span className="block font-medium">{c.name}</span>
-            {c.description && <span className="text-muted-foreground block text-xs">{c.description}</span>}
+            <span className="block font-semibold">{c.name}</span>
+            {c.description && <span className="text-muted-foreground block text-sm">{c.description}</span>}
           </span>
-          <span className="font-medium">{formatVND(c.amount)}</span>
+          <span className="font-semibold">{formatVND(c.amount)}</span>
         </label>
       ))}
     </div>

@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button"
 
 export function EmptyCart() {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed py-20 text-center">
+    <div className="flex flex-col items-center gap-4 inked border-dashed! py-20 text-center">
       <ShoppingBag className="text-muted-foreground size-12" />
       <div>
-        <p className="font-medium">Giỏ hàng trống</p>
+        <p className="font-semibold">Giỏ còn trống</p>
         <p className="text-muted-foreground text-sm">Hãy chọn một chiếc áo và bắt đầu thiết kế.</p>
       </div>
       <Button asChild>

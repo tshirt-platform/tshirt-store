@@ -2,22 +2,27 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Room for words beside a picture instead of under it; lib/workshop/camera.ts asks the same question */
+@custom-variant beside (@media (min-width: 640px) and (orientation: landscape));
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-studio-cream: var(--studio-cream);
-  --color-studio-charcoal: var(--studio-charcoal);
-  --color-studio-terracotta: var(--studio-terracotta);
-  --color-studio-ochre: var(--studio-ochre);
-  --color-studio-sage: var(--studio-sage);
-  --color-studio-ink: var(--studio-ink);
-  --color-studio-canvas: var(--studio-canvas);
-  --color-studio-wash: var(--studio-wash);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-heading: var(--font-display), Impact, sans-serif;
+  /* "Print table": two spot inks and a yellow on cool white stock, outlined in the darkest green */
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-pink: var(--pink);
+  --color-leaf: var(--leaf);
+  --color-sun: var(--sun);
+  --color-stage: var(--stage);
+  --color-select: var(--select);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -57,80 +62,49 @@
 }
 
 :root {
-  --studio-cream: oklch(0.96 0.02 85);
-  --studio-charcoal: oklch(0.25 0.01 60);
-  --studio-terracotta: oklch(0.62 0.16 35);
-  --studio-ochre: oklch(0.75 0.14 75);
-  --studio-sage: oklch(0.72 0.06 155);
-  --studio-ink: oklch(0.35 0.04 270);
-  --studio-canvas: oklch(0.94 0.015 90);
-  --studio-wash: oklch(0.88 0.03 60);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  color-scheme: light;
+  --ink: #0a2a22;
+  --ink-2: #3d5c54;
+  --line: #b9c7c2;
+  --pink: #ff5fa8;
+  --leaf: #00a878;
+  --sun: #ffc917;
+  --stage: #dfe6e3;
+  /* Handles and guides on the canvas, focus rings */
+  --select: #d1106b;
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #f4f6f5;
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #ffffff;
+  --secondary: #e6ecea;
+  --secondary-foreground: var(--ink);
+  --muted: #e6ecea;
+  --muted-foreground: var(--ink-2);
+  --accent: var(--sun);
+  --accent-foreground: var(--ink);
+  --destructive: #b3170f;
+  --border: var(--line);
+  --input: var(--ink);
+  --ring: var(--select);
+  --chart-1: var(--pink);
+  --chart-2: var(--leaf);
+  --chart-3: var(--sun);
+  --chart-4: var(--ink-2);
+  --chart-5: var(--ink);
+  --radius: 0.1875rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6ecea;
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--select);
 }
 
 @layer base {
@@ -141,6 +115,125 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    @apply font-sans scroll-pt-16;
+  }
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--select);
+    outline-offset: 2px;
+  }
+}
+
+/* Poster type: always capitals, always tight */
+@utility display {
+  font-family: var(--font-heading);
+  font-weight: 850;
+  letter-spacing: -0.01em;
+  /* Room for Vietnamese accents above capitals */
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* Two passes of ink that do not quite line up. */
+@utility poster {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.14;
+  text-transform: uppercase;
+  text-shadow: 0.045em 0.03em 0 var(--sun);
+}
+
+/* The one outline everything on the print table is drawn with */
+@utility inked {
+  border: 2.5px solid var(--ink);
+}
+
+/* A shirt on a line, moving a little in the wind, with its two pegs */
+.hung {
+  transform-origin: 50% 0;
+  animation: sway 4.6s ease-in-out infinite alternate;
+}
+.hung:nth-child(2n) {
+  animation-duration: 5.4s;
+  animation-direction: alternate-reverse;
+}
+.hung:nth-child(3n) {
+  animation-duration: 6.1s;
+}
+.hung::before,
+.hung::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -10px;
+  left: 37%;
+  width: 11px;
+  height: 36px;
+  background: var(--sun);
+  border: 2.5px solid var(--ink);
+  border-radius: 3px;
+}
+.hung::after {
+  left: auto;
+  right: 37%;
+}
+@keyframes sway {
+  from {
+    transform: rotate(-1.3deg);
+  }
+  to {
+    transform: rotate(1.3deg);
+  }
+}
+
+/* A thin track and a square handle, big enough for a thumb */
+.design-slider {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.design-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--line);
+}
+.design-slider::-moz-range-track {
+  height: 4px;
+  background: var(--line);
+}
+.design-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -10px;
+  background: var(--ink);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.design-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  background: var(--ink);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }

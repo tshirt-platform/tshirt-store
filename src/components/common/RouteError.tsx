@@ -19,7 +19,7 @@ export function RouteError({ error, reset, title = "Đã có lỗi xảy ra", re
 
   return (
     <div role="alert" className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-24 text-center">
-      <h1 className="text-xl font-semibold">{title}</h1>
+      <h1 className="display text-6xl lg:text-8xl">{title}</h1>
       <p className="text-muted-foreground text-sm">
         Trang không tải được. Bạn thử lại nhé; nếu vẫn lỗi, hãy quay lại sau ít phút.
       </p>

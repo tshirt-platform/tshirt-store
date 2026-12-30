@@ -6,17 +6,24 @@ import type { DesignSide } from "@tshirt-platform/shared"
 import { collectSides, EMPTY_DESIGN_MESSAGE, warnAboutProblems } from "@/lib/design/collect"
 import { clearDraft, readDraft, saveDraft } from "@/lib/design/draft"
 import { fetchDesignScene, newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
+import { startFromLink } from "@/hooks/useAddToDesign"
 import { friendlyError } from "@/lib/errors"
+import { isColorAvailable } from "@/lib/print/garment"
+import type { Snapshot } from "@/lib/store/design-history"
 import { useDesignStore } from "@/lib/store/design.store"
 
 /** Saves the design and nothing else: no preview, no cart. It can be opened again on this device. */
 export function useSaveDraft() {
   const [saving, setSaving] = useState(false)
+  const [savedStep, setSavedStep] = useState<Snapshot | null>(null)
+  // The first step is the design as it was opened
+  const unsaved = useDesignStore((s) => s.history.length > 1 && s.history[s.historyIndex] !== savedStep)
 
   const save = useCallback(async () => {
     const productId = useDesignStore.getState().garment?.productId
     if (!productId) return
 
+    const { history, historyIndex } = useDesignStore.getState()
     setSaving(true)
     try {
       const sides = await collectSides()
@@ -38,7 +45,13 @@ export function useSaveDraft() {
           return { side: side.side, jsonUrl }
         })
       )
-      const remembered = saveDraft(productId, { designId, sides: stored, savedAt: Date.now() })
+      const remembered = saveDraft(productId, {
+        designId,
+        sides: stored,
+        savedAt: Date.now(),
+        color: useDesignStore.getState().garment?.color.name,
+      })
+      setSavedStep(history[historyIndex] ?? null)
       toast.success(
         remembered ? "Đã lưu thiết kế. Bạn có thể quay lại chỉnh sửa sau." : "Đã lưu thiết kế lên máy chủ (trình duyệt không cho nhớ lại)."
       )
@@ -49,10 +62,10 @@ export function useSaveDraft() {
     }
   }, [])
 
-  return { saving, save }
+  return { saving, unsaved, save }
 }
 
-/** Opens the design last saved for this product, unless the editor was opened from the cart */
+/** Opens the design last saved for this product, unless a link or the cart brought one along */
 export function useRestoreDraft(): void {
   const canvas = useDesignStore((s) => s.canvas)
   const productId = useDesignStore((s) => s.garment?.productId ?? null)
@@ -62,6 +75,7 @@ export function useRestoreDraft(): void {
   useEffect(() => {
     if (!canvas || !productId || editing || done.current === productId) return
     done.current = productId
+    if (startFromLink()) return
     const draft = readDraft(productId)
     if (!draft) return
 
@@ -70,6 +84,9 @@ export function useRestoreDraft(): void {
         const entries = await Promise.all(
           draft.sides.map(async (s) => [s.side, await fetchDesignScene(s.jsonUrl)] as const)
         )
+        const { garment, setColor } = useDesignStore.getState()
+        const color = garment?.config.colors.find((c) => c.name === draft.color)
+        if (garment && color && isColorAvailable(garment, color)) setColor(color)
         await useDesignStore.getState().loadSides(Object.fromEntries(entries) as Partial<Record<DesignSide, string>>)
         toast("Đã mở lại thiết kế bạn đã lưu", {
           action: {

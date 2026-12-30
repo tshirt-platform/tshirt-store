@@ -23,22 +23,45 @@ export interface SideExport {
   outOfBounds: number
   /** Raster images that will print below 150 DPI */
   lowDpiImages: number
+  /** Size of the inked part on the shirt, in centimetres */
+  printedCm: { width: number; height: number }
+  /** Colours of the text on this side, to warn when it would vanish on the fabric */
+  textColors: string[]
 }
+
+function printedCm(canvas: Canvas, layout: EditorLayout): SideExport["printedCm"] {
+  const boxes = canvas.getObjects().filter(isUserObject).filter((o) => o.visible).map((o) => o.getBoundingRect())
+  if (boxes.length === 0) return { width: 0, height: 0 }
+  const hold = (v: number, max: number) => Math.min(max, Math.max(0, v))
+  const span = (from: number[], to: number[], max: number) => hold(Math.max(...to), max) - hold(Math.min(...from), max)
+  const cmPerUnit = layout.area.widthMm / layout.width / 10
+  return {
+    width: span(boxes.map((b) => b.left), boxes.map((b) => b.left + b.width), layout.width) * cmPerUnit,
+    height: span(boxes.map((b) => b.top), boxes.map((b) => b.top + b.height), layout.height) * cmPerUnit,
+  }
+}
+
+const textColors = (canvas: Canvas): string[] =>
+  canvas
+    .getObjects()
+    .filter(isUserObject)
+    .flatMap((o) => ("text" in o && o.visible && typeof o.fill === "string" ? [o.fill] : []))
 
 function countLowDpiImages(canvas: Canvas, layout: EditorLayout): number {
   return canvas
     .getObjects()
     .filter(isUserObject)
     .filter((o): o is FabricImage => o.type === "image")
+    .filter((img) => img.visible && !(img as FabricImage & { vector?: boolean }).vector)
     .filter((img) => dpiLevel(effectiveDpi(img.scaleX ?? 1, layout, DESIGN_EXPORT.DPI)) === "low").length
 }
 
-/** True when a serialized canvas holds at least one user object */
+/** True when a serialized canvas holds at least one object that will print */
 export function sideHasContent(json: string | null): boolean {
   if (!json) return false
   try {
-    const parsed = JSON.parse(json) as { objects?: unknown[] }
-    return Array.isArray(parsed.objects) && parsed.objects.length > 0
+    const parsed = JSON.parse(json) as { objects?: { visible?: boolean }[] }
+    return Array.isArray(parsed.objects) && parsed.objects.some((o) => o.visible !== false)
   } catch {
     return false
   }
@@ -72,6 +95,8 @@ export async function exportSides(
         png: await exportArtworkPng(canvas, layout, multiplier),
         outOfBounds: validateAllObjects(canvas, layout).outOfBounds.length,
         lowDpiImages: countLowDpiImages(canvas, layout),
+        printedCm: printedCm(canvas, layout),
+        textColors: textColors(canvas),
       })
     }
   } finally {

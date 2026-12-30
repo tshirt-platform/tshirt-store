@@ -1,0 +1,78 @@
+import {
+  Baloo_2,
+  Be_Vietnam_Pro,
+  Big_Shoulders,
+  Bungee,
+  Dancing_Script,
+  Inter,
+  Lobster,
+  Oswald,
+  Pacifico,
+  Playfair_Display,
+  Saira_Stencil_One,
+} from "next/font/google"
+
+// next/font needs one literal call per font. Files are only fetched when a font is first drawn.
+const bigShoulders = Big_Shoulders({ subsets: ["vietnamese"], preload: false })
+const oswald = Oswald({ subsets: ["vietnamese"], preload: false })
+const beVietnam = Be_Vietnam_Pro({ subsets: ["vietnamese"], weight: ["600"], preload: false })
+const baloo = Baloo_2({ subsets: ["vietnamese"], preload: false })
+const bungee = Bungee({ subsets: ["vietnamese"], weight: "400", preload: false })
+const stencil = Saira_Stencil_One({ subsets: ["vietnamese"], weight: "400", preload: false })
+const playfair = Playfair_Display({ subsets: ["vietnamese"], preload: false })
+const lobster = Lobster({ subsets: ["vietnamese"], weight: "400", preload: false })
+const pacifico = Pacifico({ subsets: ["vietnamese"], weight: "400", preload: false })
+const dancing = Dancing_Script({ subsets: ["vietnamese"], preload: false })
+
+// Not offered any more, but designs saved by the first editor are set in it
+const inter = Inter({ subsets: ["latin", "vietnamese"], preload: false })
+
+/** The name the browser knows a font by; it is also what saved scenes store */
+const nameOf = (font: { style: { fontFamily: string } }) => font.style.fontFamily.split(",")[0].replace(/['"]/g, "")
+
+export interface DesignFont {
+  family: string
+  weight: number
+  label: string
+}
+
+/** Fonts a customer can print with. All of them have Vietnamese letters */
+export const DESIGN_FONTS: DesignFont[] = [
+  { family: nameOf(bigShoulders), weight: 850, label: "Áp phích" },
+  { family: nameOf(oswald), weight: 600, label: "Cao" },
+  { family: nameOf(beVietnam), weight: 600, label: "Gọn" },
+  { family: nameOf(baloo), weight: 700, label: "Tròn" },
+  { family: nameOf(bungee), weight: 400, label: "Khối" },
+  { family: nameOf(stencil), weight: 400, label: "Khuôn" },
+  { family: nameOf(playfair), weight: 800, label: "Cổ điển" },
+  { family: nameOf(lobster), weight: 400, label: "Bảng hiệu" },
+  { family: nameOf(pacifico), weight: 400, label: "Cọ" },
+  { family: nameOf(dancing), weight: 700, label: "Viết tay" },
+]
+
+/** Fonts only old designs use. Naming one here keeps its files in the build */
+export const RETIRED_FONTS = [nameOf(inter)]
+
+const EVERY_ACCENT = "Aăâđêôơư ÁẮẤẾỐỚỨ ạậệộợự 0123"
+
+/**
+ * Waits for a font before text is measured with it: measured in a stand-in, the text would keep the
+ * wrong size. Fabric also remembers letter widths, so those are dropped once the real font is there.
+ */
+export async function loadDesignFont(family: string, weight: number | string = 400): Promise<void> {
+  const font = `${weight} 40px "${family}"`
+  if (document.fonts.check(font, EVERY_ACCENT)) return
+  try {
+    await document.fonts.load(font, EVERY_ACCENT)
+  } catch {
+    return // offline: the browser's own font stands in
+  }
+  const { cache } = await import("fabric")
+  cache.clearFontCache(family)
+}
+
+/** Loads the fonts a saved scene uses */
+export async function loadSceneFonts(json: string): Promise<void> {
+  const { objects = [] } = JSON.parse(json) as { objects?: { fontFamily?: string; fontWeight?: number | string }[] }
+  await Promise.all(objects.flatMap((o) => (o.fontFamily ? [loadDesignFont(o.fontFamily, o.fontWeight)] : [])))
+}

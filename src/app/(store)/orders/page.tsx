@@ -9,7 +9,7 @@ export default function OrderLookupPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-bold">Tra cứu đơn hàng</h1>
+      <h1 className="display text-6xl lg:text-8xl">Tra cứu đơn hàng</h1>
       <p className="text-muted-foreground mt-1 mb-6 text-sm">
         Nhập mã đơn hàng và email bạn đã dùng khi đặt hàng. Không cần đăng nhập.
       </p>

@@ -1,16 +1,17 @@
+import { OutsideEditor } from "@/components/landing/EditorGate"
+import { Footer } from "@/components/landing/Footer"
 import { Header } from "@/components/landing/Header"
-import { FooterGate } from "@/components/landing/FooterGate"
 
-export default function StoreLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Header />
+      <OutsideEditor>
+        <Header />
+      </OutsideEditor>
       <main className="flex-1">{children}</main>
-      <FooterGate />
+      <OutsideEditor>
+        <Footer />
+      </OutsideEditor>
     </>
   )
 }

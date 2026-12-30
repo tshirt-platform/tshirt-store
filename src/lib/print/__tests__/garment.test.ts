@@ -63,7 +63,7 @@ describe("resolveGarment", () => {
       metadata: {
         print_config: {
           ...metadata.print_config,
-          size_chart: [{ size: "S", shoulder: 42, chest: 96, length: 40 }],
+          size_chart: [{ size: "S", shoulder: 42, chest: 96, length: 30 }],
         },
       },
     })
@@ -95,6 +95,20 @@ describe("resolveGarment", () => {
     const g = resolveGarment({ productId: "p", handle: "hoodie" })
     expect(g.shirtType).toBe("hoodie")
   })
+
+  it("prints a hoodie or polo at its own size when nobody set the type", () => {
+    const untyped = { ...metadata.print_config, shirt_type: undefined }
+    const sizeOf = (handle: string, own?: object) => {
+      const g = resolveGarment({ productId: "p", handle, metadata: own && { print_config: own } })
+      expect(g.configError).toBeNull()
+      return layoutForGarment(g, "front").area.widthMm
+    }
+    expect(sizeOf("tshirt-basic")).toBeCloseTo(350)
+    for (const handle of ["hoodie", "polo-classic"]) {
+      expect(sizeOf(handle)).toBeLessThan(280)
+      expect(sizeOf(handle, untyped)).toBeLessThan(280)
+    }
+  })
 })
 
 describe("edit mode", () => {
@@ -113,8 +127,8 @@ describe("layoutForGarment", () => {
     const g = resolveGarment({ productId: "p" })
     const front = layoutForGarment(g, "front")
     const back = layoutForGarment(g, "back")
-    expect(front.area.topOffsetMm).toBe(130)
-    expect(back.area.topOffsetMm).toBe(75)
+    expect(front.area.topOffsetMm).toBe(120)
+    expect(back.area.topOffsetMm).toBe(65)
     expect(front.art.src).toContain("front")
     expect(back.art.src).toContain("back")
     expect(front.width).toBe(back.width)

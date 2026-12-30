@@ -1,15 +1,15 @@
 import { z } from "zod"
-import { env } from "@/lib/env"
+import { mockupIdSchema } from "@/lib/mockup/types"
+import { callRenderService } from "@/lib/mockup/upstream"
 
 export const runtime = "nodejs"
 
 const MAX_ARTWORK_BYTES = 40 * 1024 * 1024
-const RENDER_TIMEOUT_MS = 30_000
 
 const fieldsSchema = z.object({
-  templateId: z.string().regex(/^[a-f0-9]{12}$/),
+  mockupId: mockupIdSchema,
   garmentHex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  side: z.enum(["front", "back"]),
+  width: z.coerce.number().int().min(200).max(1400),
 })
 
 // The render service is internal; browsers reach it only through here
@@ -22,9 +22,9 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const fields = fieldsSchema.safeParse({
-    templateId: form.get("templateId"),
+    mockupId: form.get("mockupId"),
     garmentHex: form.get("garmentHex"),
-    side: form.get("side"),
+    width: form.get("width"),
   })
   const artwork = form.get("artwork")
   if (!fields.success || !(artwork instanceof Blob)) {
@@ -36,18 +36,14 @@ export async function POST(req: Request): Promise<Response> {
 
   const upstream = new FormData()
   upstream.set("artwork", artwork, "artwork.png")
-  upstream.set("template_id", fields.data.templateId)
+  upstream.set("mockup_id", fields.data.mockupId)
   upstream.set("garment_hex", fields.data.garmentHex)
+  upstream.set("out_width", String(fields.data.width))
 
   try {
-    const res = await fetch(`${env.RENDER_SERVICE_URL}/render`, {
-      method: "POST",
-      body: upstream,
-      headers: env.RENDER_API_KEY ? { "X-Api-Key": env.RENDER_API_KEY } : undefined,
-      signal: AbortSignal.timeout(RENDER_TIMEOUT_MS),
-    })
+    const res = await callRenderService("/render", { method: "POST", body: upstream })
     if (!res.ok) {
-      // 404/409/422 mean this template cannot render; anything else is an outage
+      // 404/409/422 mean this mockup cannot render; anything else is an outage
       const status = [404, 409, 422].includes(res.status) ? res.status : 502
       return Response.json({ error: "Preview unavailable" }, { status })
     }
