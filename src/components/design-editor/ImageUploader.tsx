@@ -34,7 +34,12 @@ export default function ImageUploader() {
 
       const fabric = await import("fabric")
       const url = URL.createObjectURL(await withSvgSize(file))
-      const img = await fabric.FabricImage.fromURL(url)
+      const img = await fabric.FabricImage.fromURL(url).catch(() => null)
+      if (!img) {
+        URL.revokeObjectURL(url)
+        alert("Không đọc được ảnh này. Hãy thử lưu lại file hoặc dùng ảnh khác.")
+        return
+      }
 
       const imgW = img.width ?? 1
       const imgH = img.height ?? 1

@@ -62,6 +62,11 @@ describe("scene images", () => {
     expect(rasterScale("image/png", 150, 75)).toBe(1)
   })
 
+  it("never asks for more pixels than a WebP file can hold", () => {
+    expect(20000 * rasterScale("image/png", 20000, 2000)).toBe(16383)
+    expect(18898 * rasterScale("image/svg+xml", 900, 18898)).toBe(16383)
+  })
+
   it("explains a design that cannot be made to fit", async () => {
     await expect(embedSceneImages(scene(image(blobUrl(9_000))), 5_000, async () => null)).rejects.toThrow(/quá lớn/)
   })

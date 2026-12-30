@@ -1,41 +1,91 @@
+const SVG_NS = "http://www.w3.org/2000/svg"
+
 /** Longest side given to a drawing that states none; the editor scales it to the print area */
 const DEFAULT_PIXELS = 1000
 
-// Comments are matched first so that a tag inside one is skipped. Quoted values may contain ">".
-const ROOT = /<!--[\s\S]*?-->|<svg\b(?:"[^"]*"|'[^']*'|[^"'>])*>/g
-const attribute = (name: string) => new RegExp(`\\s${name}\\s*=\\s*("[^"]*"|'[^']*')`)
-const valueOf = (tag: string, name: string) => attribute(name).exec(tag)?.[1].slice(1, -1).trim()
-const isLength = (value: string | undefined) => value !== undefined && parseFloat(value) > 0 && !value.endsWith("%")
+interface SvgSize {
+  width: number
+  height: number
+  viewBox: string
+}
+
+const isLength = (value: string) => parseFloat(value) > 0 && !value.trim().endsWith("%")
 
 /**
- * An SVG with only a viewBox shows in the editor, but comes out empty in the print file.
- * This writes a width and height into it. Other files are returned as they are.
+ * The size to write into a drawing, or null when it already states one. Without a viewBox the
+ * browser shows a window of its own size onto the drawing, so that window becomes the viewBox.
+ */
+export function missingSvgSize(
+  width: string,
+  height: string,
+  viewBox: string,
+  shown: { width: number; height: number }
+): SvgSize | null {
+  if (isLength(width) && isLength(height)) return null
+
+  const [, , w, h] = viewBox.trim().split(/[\s,]+/).map(Number)
+  if (w > 0 && h > 0) {
+    const scale = DEFAULT_PIXELS / Math.max(w, h)
+    return { width: w * scale, height: h * scale, viewBox }
+  }
+  if (!(shown.width > 0 && shown.height > 0)) return null
+  return { ...shown, viewBox: `0 0 ${shown.width} ${shown.height}` }
+}
+
+/** The browser reads the file itself, so every encoding and namespace prefix it knows works */
+function readSvg(url: string): Promise<SVGSVGElement | null> {
+  return new Promise((resolve) => {
+    const request = new XMLHttpRequest()
+    request.open("GET", url)
+    request.responseType = "document"
+    request.overrideMimeType("image/svg+xml")
+    request.onerror = () => resolve(null)
+    request.onload = () => {
+      const root = request.responseXML?.documentElement
+      const isSvg = root?.namespaceURI === SVG_NS && root.localName === "svg"
+      resolve(isSvg ? (root as unknown as SVGSVGElement) : null)
+    }
+    request.send()
+  })
+}
+
+async function shownSize(url: string): Promise<{ width: number; height: number }> {
+  const img = new Image()
+  img.src = url
+  await img.decode()
+  return { width: img.naturalWidth, height: img.naturalHeight }
+}
+
+/**
+ * An SVG that states no size shows in the editor, but comes out empty or wrong in the print
+ * file. This writes one into it. Other files are returned as they are.
  */
 export async function withSvgSize(file: Blob): Promise<Blob> {
   if (file.type !== "image/svg+xml") return file
 
-  const bytes = await file.arrayBuffer()
-  // One character per byte, so offsets hold and text in any encoding stays untouched
-  const text = new TextDecoder("latin1").decode(bytes)
-  const root = [...text.matchAll(ROOT)].find(([tag]) => tag.startsWith("<svg"))
-  if (!root) return file
+  const url = URL.createObjectURL(file)
+  try {
+    const root = await readSvg(url)
+    if (!root) return file
 
-  const [tag] = root
-  if (isLength(valueOf(tag, "width")) && isLength(valueOf(tag, "height"))) return file
+    // A style wins over the attribute of the same name
+    const stated = (name: "width" | "height") => root.style[name] || root.getAttribute(name) || ""
+    const size = missingSvgSize(
+      stated("width"),
+      stated("height"),
+      root.getAttribute("viewBox") ?? "",
+      await shownSize(url)
+    )
+    if (!size) return file
 
-  const [, , width, height] = (valueOf(tag, "viewBox") ?? "").split(/[\s,]+/).map(Number)
-  if (!(width > 0 && height > 0)) return file
-
-  const scale = DEFAULT_PIXELS / Math.max(width, height)
-  const parts: BlobPart[] = []
-  let from = root.index + "<svg".length
-  parts.push(bytes.slice(0, from), ` width="${width * scale}" height="${height * scale}"`)
-  // Copy bytes around the old values rather than the decoded text, which would garble non-ASCII
-  const old = [attribute("width").exec(tag), attribute("height").exec(tag)].filter((m) => m !== null)
-  for (const match of old.sort((a, b) => a.index - b.index)) {
-    parts.push(bytes.slice(from, root.index + match.index))
-    from = root.index + match.index + match[0].length
+    for (const name of ["width", "height"] as const) {
+      root.style.removeProperty(name)
+      root.setAttribute(name, String(size[name]))
+    }
+    root.setAttribute("viewBox", size.viewBox)
+    // Only the root: a declaration would still name the old encoding, and a Blob holds UTF-8
+    return new Blob([new XMLSerializer().serializeToString(root)], { type: file.type })
+  } finally {
+    URL.revokeObjectURL(url)
   }
-  parts.push(bytes.slice(from))
-  return new Blob(parts, { type: file.type })
 }

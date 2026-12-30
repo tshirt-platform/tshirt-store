@@ -18,12 +18,17 @@ const STEPS = [
 /** Longest side of a drawing turned into pixels: 13 inches at 300 DPI, within the canvas limit of iOS Safari */
 const VECTOR_PIXELS = 4000
 
+/** WebP holds no more per side, and browsers cut off the rest without an error */
+const MAX_PIXELS = 16383
+
 /**
- * How far to enlarge an image before encoding it. A photo has no more detail than its pixels, but
+ * How far to scale an image before encoding it. A photo has no more detail than its pixels, but
  * the pixel size of an SVG says nothing: browsers give one without a size 150px.
  */
 export function rasterScale(type: string, width: number, height: number): number {
-  return type.startsWith("image/svg") ? Math.max(1, VECTOR_PIXELS / Math.max(width, height)) : 1
+  const longest = Math.max(width, height)
+  const enlarge = type.startsWith("image/svg") ? Math.max(1, VECTOR_PIXELS / longest) : 1
+  return Math.min(enlarge, MAX_PIXELS / longest)
 }
 
 export async function blobToDataUrl(blob: Blob): Promise<string> {
