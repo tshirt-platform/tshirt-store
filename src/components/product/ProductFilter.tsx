@@ -15,7 +15,7 @@ export function ProductFilter({ active }: { active: string }) {
           key={value}
           href={value ? `/products?type=${value}` : "/products"}
           aria-current={active === value ? "page" : undefined}
-          className="flex h-12 items-center px-3 font-semibold max-lg:flex-1 max-lg:justify-center whitespace-nowrap transition-colors hover:bg-sun aria-[current=page]:bg-ink aria-[current=page]:text-white lg:px-6"
+          className="flex h-12 items-center px-2 text-[15px] font-semibold max-lg:flex-1 max-lg:justify-center whitespace-nowrap transition-colors hover:bg-sun aria-[current=page]:bg-ink aria-[current=page]:text-white lg:px-6 lg:text-base"
         >
           {label}
         </Link>
