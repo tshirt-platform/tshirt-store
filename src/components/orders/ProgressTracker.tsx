@@ -23,15 +23,15 @@ export function ProgressTracker({ progress }: { progress: Progress }) {
                 <span
                   className={cn(
                     "hidden h-0.5 flex-1 md:block",
-                    i === 0 ? "invisible" : i <= step && !cancelled ? "bg-green-500" : "bg-border"
+                    i === 0 ? "invisible" : i <= step && !cancelled ? "bg-leaf" : "bg-border"
                   )}
                 />
                 <span
                   className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold",
-                    done && "border-green-500 bg-green-500 text-white",
-                    current && "border-studio-charcoal bg-studio-charcoal text-white",
-                    failed && "border-red-500 bg-red-500 text-white",
+                    "flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold",
+                    done && "border-leaf bg-leaf text-white",
+                    current && "border-ink bg-ink text-white",
+                    failed && "border-destructive bg-destructive text-white",
                     !done && !current && !failed && "border-border text-muted-foreground"
                   )}
                 >
@@ -40,11 +40,11 @@ export function ProgressTracker({ progress }: { progress: Progress }) {
                 <span
                   className={cn(
                     "hidden h-0.5 flex-1 md:block",
-                    i === PROGRESS_STEPS.length - 1 ? "invisible" : i < step && !cancelled ? "bg-green-500" : "bg-border"
+                    i === PROGRESS_STEPS.length - 1 ? "invisible" : i < step && !cancelled ? "bg-leaf" : "bg-border"
                   )}
                 />
               </div>
-              <span className={cn("text-sm", (done || current) && "font-medium", failed && "font-medium text-red-600")}>
+              <span className={cn("text-sm", (done || current) && "font-semibold", failed && "font-semibold text-destructive")}>
                 {label}
               </span>
             </li>
@@ -53,7 +53,7 @@ export function ProgressTracker({ progress }: { progress: Progress }) {
       </ol>
       <p
         role="status"
-        className={cn("mt-4 text-sm font-medium", cancelled ? "text-red-600" : "text-studio-charcoal")}
+        className={cn("mt-4 text-sm font-semibold", cancelled ? "text-destructive" : "text-ink")}
       >
         {progress.headline}
       </p>

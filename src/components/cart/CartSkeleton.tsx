@@ -5,7 +5,7 @@ export function CartSkeleton() {
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]" role="status" aria-label="Đang tải giỏ hàng">
       <ul className="space-y-3">
         {[0, 1].map((i) => (
-          <li key={i} className="flex gap-4 rounded-xl border p-4">
+          <li key={i} className="flex gap-4 inked bg-white p-4">
             <Skeleton className="size-24 shrink-0" />
             <div className="flex-1 space-y-2">
               <Skeleton className="h-4 w-1/2" />
@@ -16,7 +16,7 @@ export function CartSkeleton() {
           </li>
         ))}
       </ul>
-      <Skeleton className="h-56 rounded-xl" />
+      <Skeleton className="h-56" />
     </div>
   )
 }

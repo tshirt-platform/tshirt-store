@@ -2,9 +2,10 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { medusa } from "@/lib/medusa"
 import { getRegionId } from "@/lib/product/region"
-import { ImageGallery } from "@/components/product/ImageGallery"
-import { VariantSelector } from "@/components/product/VariantSelector"
-import { parsePrintConfig } from "@tshirt-platform/shared"
+import { realPhoto } from "@/lib/product/catalog"
+import { toVariantChoices } from "@/lib/product/variants"
+import { resolveGarment } from "@/lib/print/garment"
+import { ProductBuilder } from "@/components/product/ProductBuilder"
 import { productJsonLd, serializeJsonLd } from "@/lib/seo"
 
 type ProductImage = { url: string }
@@ -20,6 +21,7 @@ type Variant = {
 type Product = {
   id: string
   title: string
+  handle: string | null
   description: string | null
   thumbnail: string | null
   images?: ProductImage[] | null
@@ -48,7 +50,7 @@ export async function generateMetadata(props: {
   const product = await getProduct(id)
   if (!product) return { title: "Sản phẩm không tìm thấy" }
   const description = product.description ?? `Thiết kế ${product.title} theo ý bạn với editor trực tuyến.`
-  const image = product.thumbnail ?? product.images?.[0]?.url
+  const image = realPhoto(product.thumbnail) ?? realPhoto(product.images?.[0]?.url)
   return {
     title: product.title,
     description,
@@ -65,6 +67,7 @@ export async function generateMetadata(props: {
 
 export default async function ProductDetailPage(props: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ color?: string }>
 }) {
   const { id } = await props.params
   const product = await getProduct(id)
@@ -73,43 +76,24 @@ export default async function ProductDetailPage(props: {
     notFound()
   }
 
-  const printConfig = parsePrintConfig(product.metadata?.print_config)
-
-  // The thumbnail is normally also images[0]; list each URL once
-  const gallery = [
-    ...(product.thumbnail ? [product.thumbnail] : []),
-    ...(product.images?.map((img) => img.url) ?? []),
-  ]
-  const images = [...new Set(gallery)].map((url) => ({ url, alt: product.title }))
+  const photos = [product.thumbnail, ...(product.images?.map((img) => img.url) ?? [])].flatMap((url) => realPhoto(url) ?? [])
+  const garment = resolveGarment({
+    productId: product.id,
+    title: product.title,
+    handle: product.handle,
+    metadata: product.metadata,
+    variants: toVariantChoices(product),
+    search: { color: (await props.searchParams).color },
+  })
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
+    <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd(product)) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd({ ...product, thumbnail: null, images: photos.map((url) => ({ url })) })) }}
       />
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-        {/* Left: images */}
-        <ImageGallery images={images} />
-
-        {/* Right: product info */}
-        <div>
-          <h1 className="text-3xl font-bold">{product.title}</h1>
-          {product.description && (
-            <p className="text-muted-foreground mt-3">{product.description}</p>
-          )}
-
-          <div className="mt-8">
-            <VariantSelector
-              productId={product.id}
-              options={product.options ?? []}
-              variants={product.variants ?? []}
-              colors={printConfig?.colors}
-              sizeChart={printConfig?.size_chart}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
+      {/* The thumbnail is normally also the first image; each is listed once */}
+      <ProductBuilder start={garment} title={product.title} description={product.description} photos={[...new Set(photos)]} />
+    </>
   )
 }

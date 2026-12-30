@@ -17,14 +17,6 @@
   --color-leaf: var(--leaf);
   --color-sun: var(--sun);
   --color-stage: var(--stage);
-  --color-studio-cream: var(--background);
-  --color-studio-charcoal: var(--ink);
-  --color-studio-terracotta: var(--select);
-  --color-studio-ochre: var(--sun);
-  --color-studio-sage: var(--leaf);
-  --color-studio-ink: var(--ink-2);
-  --color-studio-canvas: var(--stage);
-  --color-studio-wash: var(--muted);
   --color-select: var(--select);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -120,7 +112,7 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    @apply font-sans scroll-pt-16;
   }
 }
 
@@ -136,14 +128,63 @@
   font-family: var(--font-heading);
   font-weight: 850;
   letter-spacing: -0.01em;
-  line-height: 0.95;
+  /* Room for Vietnamese accents above capitals */
+  line-height: 1.1;
   text-transform: uppercase;
   text-wrap: balance;
+}
+
+/* Two passes of ink that do not quite line up. */
+@utility poster {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.14;
+  text-transform: uppercase;
+  text-shadow: 0.045em 0.03em 0 var(--sun);
 }
 
 /* The one outline everything on the print table is drawn with */
 @utility inked {
   border: 2.5px solid var(--ink);
+}
+
+/* A shirt on a line, moving a little in the wind, with its two pegs */
+.hung {
+  transform-origin: 50% 0;
+  animation: sway 4.6s ease-in-out infinite alternate;
+}
+.hung:nth-child(2n) {
+  animation-duration: 5.4s;
+  animation-direction: alternate-reverse;
+}
+.hung:nth-child(3n) {
+  animation-duration: 6.1s;
+}
+.hung::before,
+.hung::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -10px;
+  left: 37%;
+  width: 11px;
+  height: 36px;
+  background: var(--sun);
+  border: 2.5px solid var(--ink);
+  border-radius: 3px;
+}
+.hung::after {
+  left: auto;
+  right: 37%;
+}
+@keyframes sway {
+  from {
+    transform: rotate(-1.3deg);
+  }
+  to {
+    transform: rotate(1.3deg);
+  }
 }
 
 /* A thin track and a square handle, big enough for a thumb */

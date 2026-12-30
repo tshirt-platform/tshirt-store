@@ -91,7 +91,7 @@ export function CheckoutForm({ id, disabled, onSubmit }: Props) {
     <form id={id} onSubmit={submit} noValidate>
       <fieldset disabled={disabled} className="min-w-0 space-y-8">
       <section className="space-y-4">
-        <h2 className="font-semibold">Thông tin giao hàng</h2>
+        <h2 className="display text-3xl">Thông tin giao hàng</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="fullName" label="Họ và tên" error={errors.fullName?.message}>
             <Input id="fullName" autoComplete="name" aria-invalid={invalid("fullName")} {...register("fullName")} />
@@ -144,7 +144,7 @@ export function CheckoutForm({ id, disabled, onSubmit }: Props) {
           </Field>
         </div>
         {addressError && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             {addressError}. Tải lại trang để thử lại.
           </p>
         )}
@@ -157,7 +157,7 @@ export function CheckoutForm({ id, disabled, onSubmit }: Props) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-semibold">Thanh toán</h2>
+        <h2 className="display text-3xl">Thanh toán</h2>
         <Controller
           control={control}
           name="paymentMethod"

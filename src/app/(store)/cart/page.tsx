@@ -28,14 +28,14 @@ export default function CartPage() {
   )
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold">Giỏ hàng</h1>
+    <div className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
+      <h1 className="mb-6 display text-6xl lg:text-8xl">Giỏ hàng</h1>
 
       {(status === "idle" || status === "loading") && items.length === 0 && <CartSkeleton />}
 
       {status === "error" && (
         <div className="flex flex-col items-center gap-3 py-20 text-center">
-          <p className="text-sm text-red-600">{error}</p>
+          <p className="text-sm text-destructive">{error}</p>
           <Button variant="outline" onClick={() => void hydrate()}>Thử lại</Button>
         </div>
       )}

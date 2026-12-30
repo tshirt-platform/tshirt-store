@@ -1,46 +1,25 @@
-"use client"
+import Link from "next/link"
 
-import { useRouter, useSearchParams } from "next/navigation"
-import { cn } from "@/lib/utils"
-
-const FILTERS = [
+const TYPES = [
   { label: "Tất cả", value: "" },
   { label: "Áo thun", value: "tshirt" },
   { label: "Áo polo", value: "polo" },
   { label: "Hoodie", value: "hoodie" },
 ]
 
-export function ProductFilter() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const activeType = searchParams.get("type") ?? ""
-
-  function handleFilter(value: string) {
-    const params = new URLSearchParams(searchParams.toString())
-    if (value) {
-      params.set("type", value)
-    } else {
-      params.delete("type")
-    }
-    router.push(`/products?${params.toString()}`)
-  }
-
+export function ProductFilter({ active }: { active: string }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      {FILTERS.map((filter) => (
-        <button
-          key={filter.value}
-          onClick={() => handleFilter(filter.value)}
-          className={cn(
-            "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
-            activeType === filter.value
-              ? "border-gray-900 bg-gray-900 text-white"
-              : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
-          )}
+    <nav aria-label="Loại áo" className="inked flex w-full lg:w-fit overflow-x-auto bg-white">
+      {TYPES.map(({ label, value }) => (
+        <Link
+          key={value}
+          href={value ? `/products?type=${value}` : "/products"}
+          aria-current={active === value ? "page" : undefined}
+          className="flex h-12 items-center px-3 font-semibold max-lg:flex-1 max-lg:justify-center whitespace-nowrap transition-colors hover:bg-sun aria-[current=page]:bg-ink aria-[current=page]:text-white lg:px-6"
         >
-          {filter.label}
-        </button>
+          {label}
+        </Link>
       ))}
-    </div>
+    </nav>
   )
 }

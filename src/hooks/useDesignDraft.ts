@@ -6,6 +6,7 @@ import type { DesignSide } from "@tshirt-platform/shared"
 import { collectSides, EMPTY_DESIGN_MESSAGE, warnAboutProblems } from "@/lib/design/collect"
 import { clearDraft, readDraft, saveDraft } from "@/lib/design/draft"
 import { fetchDesignScene, newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
+import { startFromLink } from "@/hooks/useAddToDesign"
 import { friendlyError } from "@/lib/errors"
 import { isColorAvailable } from "@/lib/print/garment"
 import type { Snapshot } from "@/lib/store/design-history"
@@ -64,7 +65,7 @@ export function useSaveDraft() {
   return { saving, unsaved, save }
 }
 
-/** Opens the design last saved for this product, unless the editor was opened from the cart */
+/** Opens the design last saved for this product, unless a link or the cart brought one along */
 export function useRestoreDraft(): void {
   const canvas = useDesignStore((s) => s.canvas)
   const productId = useDesignStore((s) => s.garment?.productId ?? null)
@@ -74,6 +75,7 @@ export function useRestoreDraft(): void {
   useEffect(() => {
     if (!canvas || !productId || editing || done.current === productId) return
     done.current = productId
+    if (startFromLink()) return
     const draft = readDraft(productId)
     if (!draft) return
 

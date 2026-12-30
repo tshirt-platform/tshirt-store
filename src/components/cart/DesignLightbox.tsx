@@ -37,8 +37,8 @@ export function DesignLightbox({ title, images, open, onOpenChange }: Props) {
                 type="button"
                 onClick={() => setIndex(i)}
                 className={cn(
-                  "rounded-md border px-3 py-1 text-xs",
-                  i === index ? "bg-studio-charcoal text-white" : "hover:bg-black/5"
+                  "border border-line px-3 py-1 text-sm",
+                  i === index ? "bg-ink text-white" : "hover:bg-black/5"
                 )}
               >
                 {sideLabel(d.side)}
@@ -50,7 +50,7 @@ export function DesignLightbox({ title, images, open, onOpenChange }: Props) {
         <img
           src={image.url}
           alt={`${title} - ${sideLabel(image.side)}`}
-          className="max-h-[70vh] w-full rounded-lg bg-[#F5F5F0] object-contain"
+          className="max-h-[70vh] w-full bg-stage object-contain"
         />
       </DialogContent>
     </Dialog>

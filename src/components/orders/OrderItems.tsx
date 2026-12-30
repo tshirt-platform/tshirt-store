@@ -20,20 +20,20 @@ function OrderItem({ item, jobs }: { item: TrackedItem; jobs: TrackedJob[] }) {
         disabled={item.designs.length === 0}
         onClick={() => setZoom(true)}
         aria-label={`Xem thiết kế ${item.title}`}
-        className="bg-muted relative size-20 shrink-0 overflow-hidden rounded-md border enabled:cursor-zoom-in"
+        className="bg-muted relative size-20 shrink-0 overflow-hidden border border-line enabled:cursor-zoom-in"
       >
         {cover && <Image src={cover} alt="" fill unoptimized sizes="80px" className="object-contain" />}
       </button>
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-medium">{item.title}</p>
-        {garment && <p className="text-muted-foreground text-xs">{garment}</p>}
-        <p className="text-muted-foreground text-xs">
+        <p className="font-semibold">{item.title}</p>
+        {garment && <p className="text-muted-foreground text-sm">{garment}</p>}
+        <p className="text-muted-foreground text-sm">
           SL {item.quantity} × {formatVND(item.unit_price)}
         </p>
         {jobs.length > 0 && (
           <ul className="mt-1.5 flex flex-wrap gap-1.5">
             {jobs.map((j) => (
-              <li key={j.id} className="rounded-full border px-2 py-0.5 text-xs">
+              <li key={j.id} className="border border-line px-2 py-0.5 text-sm">
                 {j.side ? `${sideLabel(j.side)}: ` : ""}
                 {jobLabel(j.status)}
               </li>
@@ -41,7 +41,7 @@ function OrderItem({ item, jobs }: { item: TrackedItem; jobs: TrackedJob[] }) {
           </ul>
         )}
       </div>
-      <p className="shrink-0 text-sm font-medium">{formatVND(item.unit_price * item.quantity)}</p>
+      <p className="shrink-0 text-sm font-semibold">{formatVND(item.unit_price * item.quantity)}</p>
       {item.designs.length > 0 && (
         <DesignLightbox
           title={item.title}

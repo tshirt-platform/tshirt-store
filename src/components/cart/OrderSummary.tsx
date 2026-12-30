@@ -10,8 +10,8 @@ interface Props {
 export function OrderSummary({ subtotal, count }: Props) {
   const empty = count === 0
   return (
-    <aside className="h-fit rounded-xl border p-5 lg:sticky lg:top-20">
-      <h2 className="font-semibold">Tóm tắt đơn hàng</h2>
+    <aside className="h-fit inked bg-white p-5 lg:sticky lg:top-24">
+      <h2 className="display text-3xl">Tóm tắt đơn hàng</h2>
       <dl className="mt-4 space-y-2 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Tạm tính ({count} sản phẩm)</dt>
@@ -21,7 +21,7 @@ export function OrderSummary({ subtotal, count }: Props) {
           <dt className="text-muted-foreground">Phí vận chuyển</dt>
           <dd className="text-muted-foreground">Tính khi thanh toán</dd>
         </div>
-        <div className="flex justify-between border-t pt-3 text-base font-semibold">
+        <div className="flex justify-between border-t border-line pt-3 text-base font-semibold">
           <dt>Tổng cộng</dt>
           <dd>{formatVND(subtotal)}</dd>
         </div>

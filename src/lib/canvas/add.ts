@@ -1,6 +1,7 @@
 import type { Canvas, FabricObject } from "fabric"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { withSvgSize } from "@/lib/design/svg-size"
+import { stackWords, WORDS_BOX } from "@/lib/design/words"
 import { inkOn, isLowContrast } from "@/lib/print/contrast"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { applyPrintClip } from "./constraints"
@@ -77,6 +78,16 @@ export async function addText(easel: Easel): Promise<void> {
     y: spot.y,
   }
   await place(easel, await makeText(line, easel.layout))
+}
+
+/** The sentence typed on the home page, where the home page showed it */
+export async function addSentence(easel: Easel, sentence: string): Promise<void> {
+  const text = stackWords(sentence)
+  if (!text) return
+  const { width, maxHeight, top } = WORDS_BOX
+  const own = await makeText({ text, font: "Áp phích", color: inkOn(easel.color).hex, width, maxHeight, y: 0 }, easel.layout)
+  own.set({ top: top + own.getScaledHeight() / 2 })
+  await place(easel, own)
 }
 
 /** A picture at a size it can be printed at, and small enough for the room there is */

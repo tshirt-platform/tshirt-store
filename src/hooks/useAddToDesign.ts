@@ -1,9 +1,9 @@
 "use client"
 
 import { toast } from "sonner"
-import { addFile, addTemplate, addText, type Easel } from "@/lib/canvas/add"
+import { addFile, addSentence, addTemplate, addText, type Easel } from "@/lib/canvas/add"
 import { TEXT_FIELD_ID } from "@/lib/canvas/interaction"
-import type { DesignTemplate } from "@/lib/canvas/templates"
+import { TEMPLATES, type DesignTemplate } from "@/lib/canvas/templates"
 import { friendlyError } from "@/lib/errors"
 import { useDesignStore } from "@/lib/store/design.store"
 
@@ -29,6 +29,20 @@ const actions = {
         if (field instanceof HTMLTextAreaElement) field.select()
       })
     }),
+}
+
+/** Starts with what a link brought along: ?text= from the home page, or ?template=. False when it brought nothing */
+export function startFromLink(): boolean {
+  const url = new URL(window.location.href)
+  const text = url.searchParams.get("text")?.trim()
+  const template = TEMPLATES.find((t) => t.id === url.searchParams.get("template"))
+  if (!text && !template) return false
+  // Once only: a reload should not add it again
+  url.searchParams.delete("text")
+  url.searchParams.delete("template")
+  window.history.replaceState(null, "", url)
+  void onEasel((easel) => (template ? addTemplate(easel, template) : addSentence(easel, text ?? "")))
+  return true
 }
 
 /** Everything that puts something new on the shirt */

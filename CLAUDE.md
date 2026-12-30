@@ -55,18 +55,17 @@ src/
 │   └── api/
 │       └── upload-design/route.ts        # Presigned URL generator
 ├── components/
+│   ├── home/                             # Landing page sections (3D shirt, templates, prices)
 │   ├── design-editor/                    # Core feature
 │   │   ├── DesignEditorRoot.tsx          # ErrorBoundary wrapper + lazy load
-│   │   ├── DesignCanvas.tsx              # Fabric.js canvas
-│   │   ├── ToolBar.tsx                   # Tool selection
-│   │   ├── LayerPanel.tsx                # Layer management
-│   │   ├── TextEditor.tsx                # Text tool options
-│   │   ├── ImageUploader.tsx             # Image upload + drag/drop
-│   │   ├── TemplateGallery.tsx           # Pre-made templates
-│   │   └── PreviewModal.tsx              # Design preview on mockup
+│   │   ├── DesignCanvas.tsx              # Fabric.js canvas on the shirt photo
+│   │   ├── TopBar.tsx, ToolRail.tsx, Dock.tsx, SidePanel.tsx
+│   │   ├── TemplateList.tsx, LayerList.tsx
+│   │   └── SelectionPanel.tsx, TextControls.tsx, SizeControls.tsx
+│   ├── preview/                          # Design on photos of people + 3D
 │   ├── product/
 │   ├── checkout/
-│   └── landing/
+│   └── landing/                          # Header, Footer
 ├── lib/
 │   ├── env.ts                            # Typed env vars (Zod + @t3-oss)
 │   ├── medusa.ts                         # Medusa SDK singleton

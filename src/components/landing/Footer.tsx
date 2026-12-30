@@ -1,104 +1,27 @@
 import Link from "next/link"
 
-const PRODUCT_LINKS = [
-  { href: "/products", label: "Áo thun" },
-  { href: "/products?type=polo", label: "Áo polo" },
-  { href: "/products?type=hoodie", label: "Hoodie" },
-]
-
-const SUPPORT_LINKS = [
-  { href: "#faq", label: "Câu hỏi thường gặp" },
-  { href: "#", label: "Liên hệ" },
-  { href: "#", label: "Hướng dẫn sáng tạo" },
-]
-
-const POLICY_LINKS = [
-  { href: "#", label: "Chính sách đổi trả" },
-  { href: "#", label: "Chính sách bảo mật" },
-  { href: "#", label: "Điều khoản sử dụng" },
+const LINKS = [
+  { href: "/products", label: "Chọn áo" },
+  { href: "/#mau", label: "Mẫu có sẵn" },
+  { href: "/#gia", label: "Giá dự kiến" },
+  { href: "/#faq", label: "Hỏi đáp" },
+  { href: "/orders", label: "Tra cứu đơn" },
 ]
 
 export function Footer() {
   return (
-    <footer className="border-t border-black/5 bg-white">
-      <div className="mx-auto max-w-7xl px-6 py-16">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Brand */}
-          <div>
-            <Link
-              href="/"
-              className="text-lg font-bold text-studio-charcoal"
-            >
-              TShirt Studio
-            </Link>
-            <p className="mt-3 text-sm leading-relaxed text-studio-charcoal/70">
-              Nơi mỗi chiếc áo là một tác phẩm nghệ thuật. Sáng tạo, in ấn,
-              giao hàng toàn quốc.
-            </p>
-          </div>
-
-          {/* Products */}
-          <div>
-            <h2 className="text-xs font-semibold tracking-wider text-studio-charcoal/70 uppercase">
-              Bộ sưu tập
-            </h2>
-            <ul className="mt-4 space-y-3">
-              {PRODUCT_LINKS.map((link) => (
-                <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-studio-charcoal/70 transition-colors hover:text-studio-charcoal"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Support */}
-          <div>
-            <h2 className="text-xs font-semibold tracking-wider text-studio-charcoal/70 uppercase">
-              Hỗ trợ
-            </h2>
-            <ul className="mt-4 space-y-3">
-              {SUPPORT_LINKS.map((link) => (
-                <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-studio-charcoal/70 transition-colors hover:text-studio-charcoal"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Policies */}
-          <div>
-            <h2 className="text-xs font-semibold tracking-wider text-studio-charcoal/70 uppercase">
-              Chính sách
-            </h2>
-            <ul className="mt-4 space-y-3">
-              {POLICY_LINKS.map((link) => (
-                <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-studio-charcoal/70 transition-colors hover:text-studio-charcoal"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <div className="mt-14 border-t border-black/5 pt-6 text-center text-xs text-studio-charcoal/70">
-          &copy; {new Date().getFullYear()} TShirt Studio. All rights reserved.
-        </div>
+    <footer className="border-t-[2.5px] border-ink bg-white px-4 py-8 lg:px-8">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <Link href="/" className="display text-3xl">TShirt Studio</Link>
+        <ul className="-mx-3 flex flex-wrap">
+          {LINKS.map(({ href, label }) => (
+            <li key={href}>
+              <Link href={href} className="inline-flex h-11 items-center px-3 font-semibold underline-offset-4 hover:underline">{label}</Link>
+            </li>
+          ))}
+        </ul>
       </div>
+      <p className="mt-4 text-sm text-ink-2">Đang chuẩn bị mở bán. Giá và quy trình in trên trang là dự kiến.</p>
     </footer>
   )
 }
