@@ -30,7 +30,11 @@ export function useSaveDesign() {
 
     const editing = garment.editLineItemId !== null
     if (!garment.size || (!garment.variantId && !editing)) {
-      toast.error("Chưa chọn màu và size. Hãy quay lại trang sản phẩm để chọn trước khi thêm vào giỏ hàng.")
+      toast.error(
+        garment.size && garment.variants.length > 0
+          ? `Áo này không có màu ${garment.color.name} size ${garment.size}. Hãy chọn màu khác.`
+          : "Chưa chọn màu và size. Hãy quay lại trang sản phẩm để chọn trước khi thêm vào giỏ hàng."
+      )
       return
     }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { medusa } from "@/lib/medusa"
 import { resolveGarment, type GarmentInput } from "@/lib/print/garment"
+import { toVariantChoices, type ProductOptions, type VariantChoice } from "@/lib/product/variants"
 import { DesignEditorLoader } from "./DesignEditorLoader"
 
 export const metadata: Metadata = {
@@ -13,18 +14,20 @@ type ProductInfo = {
   title: string
   handle: string | null
   metadata: Record<string, unknown> | null
+  variants: VariantChoice[]
 }
 
 // Unknown products (e.g. template links) still open the editor with default measurements
 async function getProductInfo(id: string): Promise<ProductInfo | null> {
   try {
     const { product } = await medusa.store.product.retrieve(id, {
-      fields: "id,title,handle,metadata",
+      fields: "id,title,handle,metadata,options.id,options.title,variants.id,*variants.options",
     })
     return {
       title: product.title,
       handle: product.handle ?? null,
       metadata: (product.metadata as Record<string, unknown> | null) ?? null,
+      variants: toVariantChoices(product as ProductOptions),
     }
   } catch {
     return null
@@ -44,6 +47,7 @@ export default async function DesignPage(props: {
     title: product?.title,
     handle: product?.handle,
     metadata: product?.metadata,
+    variants: product?.variants,
     search,
   })
 

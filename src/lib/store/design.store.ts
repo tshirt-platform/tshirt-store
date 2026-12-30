@@ -4,7 +4,7 @@ import type { Canvas } from "fabric"
 import { removePrintAreaOverlay } from "@/lib/canvas/constraints"
 import { applyScene, restoreCanvas, serializeCanvas } from "@/lib/canvas/scene"
 import type { EditorLayout } from "@/lib/print/editor-layout"
-import { layoutForGarment, type GarmentContext } from "@/lib/print/garment"
+import { layoutForGarment, withColor, type GarmentContext } from "@/lib/print/garment"
 
 const MAX_HISTORY = 30
 
@@ -79,7 +79,8 @@ export const useDesignStore = create<DesignStoreState>((set, get) => ({
   setColor: (color) => {
     const { canvas, garment, layout } = get()
     if (!garment) return
-    set({ garment: { ...garment, color } })
+    const next = withColor(garment, color)
+    set({ garment: next, variantId: next.variantId })
     if (canvas && layout) void applyScene(canvas, layout, color)
   },
 
