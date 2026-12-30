@@ -4,6 +4,7 @@ import { useEffect, useRef, useCallback } from "react"
 import { useDesignStore } from "@/lib/store/design.store"
 import { dpiLevel } from "@/lib/canvas/constraints"
 import { effectiveDpi, initialImageScale } from "@/lib/print/editor-layout"
+import { withSvgSize } from "@/lib/design/svg-size"
 import { DESIGN_EXPORT } from "@tshirt-platform/shared"
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -32,8 +33,13 @@ export default function ImageUploader() {
       }
 
       const fabric = await import("fabric")
-      const url = URL.createObjectURL(file)
-      const img = await fabric.FabricImage.fromURL(url)
+      const url = URL.createObjectURL(await withSvgSize(file))
+      const img = await fabric.FabricImage.fromURL(url).catch(() => null)
+      if (!img) {
+        URL.revokeObjectURL(url)
+        alert("Không đọc được ảnh này. Hãy thử lưu lại file hoặc dùng ảnh khác.")
+        return
+      }
 
       const imgW = img.width ?? 1
       const imgH = img.height ?? 1

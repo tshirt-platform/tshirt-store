@@ -11,7 +11,7 @@ import { requestPreview } from "@/lib/design/preview"
 import { collectSides, EMPTY_DESIGN_MESSAGE, warnAboutProblems } from "@/lib/design/collect"
 import { clearDraft } from "@/lib/design/draft"
 import { buildCartMetadata, type UploadedSide } from "@/lib/design/save"
-import { newDesignId, uploadDesignFile } from "@/lib/design/upload"
+import { newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
 import { friendlyError } from "@/lib/errors"
 import { layoutForGarment } from "@/lib/print/garment"
 
@@ -58,7 +58,7 @@ export function useSaveDesign() {
         const ref = { designId, side: side.side as DesignSide }
         const [pngUrl, jsonUrl, previewUrl] = await Promise.all([
           uploadDesignFile(side.png, { ...ref, kind: "png" }),
-          uploadDesignFile(new Blob([side.json], { type: "application/json" }), { ...ref, kind: "json" }),
+          uploadDesignScene(side.json, ref),
           uploadDesignFile(preview, { ...ref, kind: "jpg" }),
         ])
         uploaded.push({ side: side.side, pngUrl, jsonUrl, previewUrl })
