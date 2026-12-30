@@ -19,6 +19,7 @@ Next.js 16 App Router storefront where customers design custom T-shirts using a 
 | react-hook-form | 7.71 | Uncontrolled forms |
 | zod | 4.3 | `import { z } from 'zod'` (v4 stable) |
 | @hookform/resolvers | 5.2 | Bridge RHF + Zod |
+| three | 0.188 | Only through `import()` of `lib/workshop/player` (home page scene) |
 | motion | 12.x | `from "motion/react"` (NOT `framer-motion`) |
 | @t3-oss/env-nextjs | latest | Typed env vars |
 
@@ -73,6 +74,10 @@ src/
 │   │   ├── fabric-config.ts              # Canvas init config
 │   │   ├── export.ts                     # exportToPng + exportToJson
 │   │   └── constraints.ts               # Print area bounds
+│   ├── workshop/                         # 3D printing scene on the home page (three.js)
+│   │   ├── timeline.ts                   # Everything is a function of scene time
+│   │   ├── stations/, drop.ts, acting.ts # Machines, the ink drop, what it does
+│   │   └── player.ts                     # Scroll picks a step, the clock plays it
 │   └── store/
 │       └── design.store.ts              # Zustand design state
 └── types/

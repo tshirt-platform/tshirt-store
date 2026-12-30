@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { DEFAULT_GARMENT_COLORS, type GarmentColor } from "@tshirt-platform/shared"
@@ -8,6 +8,7 @@ import { ColorChoices } from "@/components/preview/ColorChoices"
 import { useWordsArtwork } from "@/hooks/useWordsArtwork"
 import { MAX_WORDS_LENGTH } from "@/lib/design/words"
 import type { CatalogItem } from "@/lib/product/catalog"
+import { useHomeShirt } from "@/lib/store/home-shirt.store"
 import { HeroShirt } from "./HeroShirt"
 import { OnPeople } from "./OnPeople"
 
@@ -21,6 +22,9 @@ export function TryWords({ shirt }: { shirt: CatalogItem | null }) {
   const [typed, setTyped] = useState(FIRST_WORDS)
   const [printed, setPrinted] = useState(FIRST_WORDS)
   const artwork = useWordsArtwork(printed, color)
+  useEffect(() => {
+    if (artwork) useHomeShirt.getState().wear(color, artwork)
+  }, [artwork, color])
   const query = new URLSearchParams({ color: color.name, text: printed })
   const href = shirt ? `/design/${shirt.id}?${query}` : "/products"
 

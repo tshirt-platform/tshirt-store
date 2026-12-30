@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Room for words beside a picture instead of under it; lib/workshop/camera.ts asks the same question */
+@custom-variant beside (@media (min-width: 640px) and (orientation: landscape));
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

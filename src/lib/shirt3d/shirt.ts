@@ -1,39 +1,13 @@
 import { MOCKUP_AREA, type DesignSide } from "@tshirt-platform/shared"
 import { prefersStillness } from "@/lib/animate"
 import { createProgram } from "@/lib/mockup/gl"
+import { loadShirtMesh, STRIDE } from "./mesh"
 import { FRAGMENT_SHADER, VERTEX_SHADER } from "./shader"
 
-const MESH_URL = "/mockup/shirt.bin"
-const STRIDE = 20
 const TEXTURE_SIZE = 1024
 /** Where the mockup area lies on the model's flat pattern, in cm from the top of the shoulder */
 const AREA_TOP_CM: Record<DesignSide, number> = { front: 12.5, back: 6.5 }
 const RADIANS_PER_WIDTH = 3.6
-
-interface Mesh {
-  vertices: ArrayBuffer
-  triangles: ArrayBuffer
-  count: number
-}
-
-let mesh: Promise<Mesh> | null = null
-/** Fetched on first use, then shared by every shirt on the page */
-function loadMesh(): Promise<Mesh> {
-  mesh ??= fetch(MESH_URL)
-    .then((res) => {
-      if (!res.ok) throw new Error("The 3D shirt is unavailable")
-      return res.arrayBuffer()
-    })
-    .then((file) => {
-      const [length, count] = new Uint32Array(file.slice(0, 8))
-      return { vertices: file.slice(8, 8 + length), triangles: file.slice(8 + length), count }
-    })
-    .catch((e: unknown) => {
-      mesh = null
-      throw e
-    })
-  return mesh
-}
 
 /** The shader works in gamma 2.2; black cloth still shows its folds */
 function clothColor(hex: string): number[] {
@@ -52,7 +26,7 @@ export interface Shirt3D {
 export async function mountShirt3D(canvas: HTMLCanvasElement, options: { hex: string; yaw: number; fit: number }): Promise<Shirt3D | null> {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true })
   if (!gl || !gl.getExtension("OES_standard_derivatives")) return null
-  const { vertices, triangles, count } = await loadMesh()
+  const { vertices, triangles, count } = await loadShirtMesh()
   const program = createProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER)
   gl.useProgram(program)
   gl.enable(gl.DEPTH_TEST)
