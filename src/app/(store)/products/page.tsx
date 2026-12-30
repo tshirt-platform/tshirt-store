@@ -40,7 +40,13 @@ async function getRegionId(): Promise<string> {
   return region.id
 }
 
-async function getProducts(type?: string) {
+/** The filter values are collection handles: tshirt, polo, hoodie */
+async function getCollectionId(handle: string): Promise<string | null> {
+  const { collections } = await medusa.store.collection.list({ handle, limit: 1 })
+  return collections[0]?.id ?? null
+}
+
+async function getProducts(type?: string): Promise<Product[]> {
   const regionId = await getRegionId()
   const query: Record<string, unknown> = {
     limit: 50,
@@ -49,7 +55,9 @@ async function getProducts(type?: string) {
   }
 
   if (type) {
-    query.tag = type
+    const collectionId = await getCollectionId(type)
+    if (!collectionId) return []
+    query.collection_id = collectionId
   }
 
   const { products } = await medusa.store.product.list(query)
