@@ -15,6 +15,17 @@ const STEPS = [
   { quality: 0.7, scale: 0.2 },
 ]
 
+/** Longest side of a drawing turned into pixels: 13 inches at 300 DPI, within the canvas limit of iOS Safari */
+const VECTOR_PIXELS = 4000
+
+/**
+ * How far to enlarge an image before encoding it. A photo has no more detail than its pixels, but
+ * the pixel size of an SVG says nothing: browsers give one without a size 150px.
+ */
+export function rasterScale(type: string, width: number, height: number): number {
+  return type.startsWith("image/svg") ? Math.max(1, VECTOR_PIXELS / Math.max(width, height)) : 1
+}
+
 export async function blobToDataUrl(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer())
   const chunks: string[] = []
@@ -42,12 +53,14 @@ export async function shrinkImage(url: string, type: string, maxBytes: number): 
 
   // WebP keeps transparency. A browser that cannot write it falls back to PNG on its own.
   const target = type === "image/jpeg" ? "image/jpeg" : "image/webp"
-  for (const { quality, scale } of STEPS) {
+  const base = rasterScale(type, img.naturalWidth, img.naturalHeight)
+  for (const step of STEPS) {
+    const scale = base * step.scale
     const el = document.createElement("canvas")
     el.width = Math.max(1, Math.round(img.naturalWidth * scale))
     el.height = Math.max(1, Math.round(img.naturalHeight * scale))
     el.getContext("2d")?.drawImage(img, 0, 0, el.width, el.height)
-    const blob = await encode(el, target, quality)
+    const blob = await encode(el, target, step.quality)
     if (blob && blob.size <= maxBytes) {
       return { blob, scaleX: el.width / img.naturalWidth, scaleY: el.height / img.naturalHeight }
     }

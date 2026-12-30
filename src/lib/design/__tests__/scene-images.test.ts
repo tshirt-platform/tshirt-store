@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
+import { rasterScale } from "../image-codec"
 import { embedSceneImages, restoreSceneImages } from "../scene-images"
 
 const blobUrl = (bytes: number, type = "image/png") =>
@@ -53,6 +54,12 @@ describe("scene images", () => {
     expect(objects[0]).toMatchObject({ width: 50, height: 40, cropX: 5, scaleX: 1, scaleY: 1, left: 7 })
     expect(objects[1]).toMatchObject({ width: 100, scaleX: 0.5 })
     expect(await size(objects[1].src)).toBe(5_000)
+  })
+
+  it("turns a drawing into pixels at print size, whatever size the file states", () => {
+    expect(150 * rasterScale("image/svg+xml", 150, 75)).toBe(4000)
+    expect(rasterScale("image/svg+xml", 6000, 3000)).toBe(1)
+    expect(rasterScale("image/png", 150, 75)).toBe(1)
   })
 
   it("explains a design that cannot be made to fit", async () => {
