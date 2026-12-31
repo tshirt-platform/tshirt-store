@@ -14,8 +14,13 @@ export interface TrackedItem {
   quantity: number
   unit_price: number
   thumbnail: string | null
-  designs: { side: "front" | "back"; image_url: string }[]
-  garment: { color_name?: string; size?: string } | null
+  designs: {
+    side: "front" | "back"
+    image_url: string
+    /** Size and place of the print on the garment; absent on old orders */
+    print?: { side: "front" | "back"; width_mm: number; height_mm: number; top_mm: number } | null
+  }[]
+  garment: { color_name?: string; color_hex?: string; size?: string } | null
 }
 
 export interface TrackedOrder {

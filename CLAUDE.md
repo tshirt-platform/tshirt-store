@@ -142,6 +142,12 @@ interface DesignState {
 ```
 Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
 
+### 3D Scenes (three.js)
+- `src/lib/workshop/` draws the home page process, `src/lib/workshop/order/` the order page. Import `three` only from
+  there, and load both with `import()` so that no other page downloads it
+- The order scene follows the real print job status; never show a step the order has not reached as done
+- Everything moves as a function of scene time, so a round can be tested without a browser
+
 ### Error Handling
 - Wrap design editor in `<ErrorBoundary>`
 - All API route inputs validated with Zod schema

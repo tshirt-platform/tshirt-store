@@ -6,6 +6,8 @@ export interface Progress {
   /** Index into PROGRESS_STEPS of the step the order is at */
   step: number
   cancelled: boolean
+  /** The proof is approved and the shirt is about to be printed */
+  approved?: boolean
   /** One line saying where the order is */
   headline: string
 }
@@ -27,7 +29,7 @@ export function deriveProgress(jobs: Pick<TrackedJob, "status">[]): Progress {
   if (all("delivered")) return { step: 3, cancelled: false, headline: "Đã giao hàng" }
   if (all("shipped", "delivered")) return { step: 2, cancelled: false, headline: "Đang giao hàng" }
   if (some("processing", "shipped", "delivered")) return { step: 1, cancelled: false, headline: "Đang in áo của bạn" }
-  if (some("proof_approved")) return { step: 0, cancelled: false, headline: "Đã duyệt bản in, chuẩn bị in" }
+  if (some("proof_approved")) return { step: 0, cancelled: false, approved: true, headline: "Đã duyệt bản in, chuẩn bị in" }
   return { step: 0, cancelled: false, headline: "Đang xử lý đơn hàng" }
 }
 
@@ -68,7 +70,9 @@ export function deliveryWindow(orderedAt: string): { from: Date; to: Date } {
 
 export const PAYMENT_METHOD_LABEL: Record<string, string> = { cod: "Thanh toán khi nhận hàng (COD)" }
 
-export function paymentStatusLabel(method: string, status: string): string {
+/** Cash changes hands with the parcel, so a delivered COD order is a paid one */
+export function paymentStatusLabel(method: string, status: string, delivered = false): string {
   if (status === "captured" || status === "completed") return "Đã thanh toán"
+  if (method === "cod" && delivered) return "Đã trả tiền khi nhận hàng"
   return method === "cod" ? "Thu tiền khi giao hàng" : "Chưa thanh toán"
 }

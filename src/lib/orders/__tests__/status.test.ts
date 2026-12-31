@@ -4,6 +4,11 @@ import { deliveryWindow, deriveProgress, jobLabel, paymentStatusLabel, trackingN
 const jobs = (...statuses: string[]) => statuses.map((status) => ({ status }))
 
 describe("deriveProgress", () => {
+  it("says when the proof is approved and nothing is printed yet", () => {
+    expect(deriveProgress(jobs("proof_approved", "pending")).approved).toBe(true)
+    expect(deriveProgress(jobs("pending")).approved).toBeUndefined()
+  })
+
   it("treats an order with no print jobs yet as just placed", () => {
     expect(deriveProgress([])).toMatchObject({ step: 0, cancelled: false })
   })
@@ -15,7 +20,7 @@ describe("deriveProgress", () => {
     [["shipped"], 2, "Đang giao hàng"],
     [["delivered"], 3, "Đã giao hàng"],
   ])("maps %j to step %i", (statuses, step, headline) => {
-    expect(deriveProgress(jobs(...statuses))).toEqual({ step, cancelled: false, headline })
+    expect(deriveProgress(jobs(...statuses))).toMatchObject({ step, cancelled: false, headline })
   })
 
   it("stays at printing until every side has shipped", () => {
@@ -48,6 +53,8 @@ describe("labels", () => {
 
   it("says cash is collected on delivery until it is paid", () => {
     expect(paymentStatusLabel("cod", "authorized")).toBe("Thu tiền khi giao hàng")
+    expect(paymentStatusLabel("cod", "authorized", true)).toBe("Đã trả tiền khi nhận hàng")
+    expect(paymentStatusLabel("vnpay", "not_paid", true)).toBe("Chưa thanh toán")
     expect(paymentStatusLabel("cod", "captured")).toBe("Đã thanh toán")
     expect(paymentStatusLabel("vnpay", "not_paid")).toBe("Chưa thanh toán")
   })
