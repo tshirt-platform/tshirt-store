@@ -1,26 +1,30 @@
-import type { DesignSide, ShirtType } from "@tshirt-platform/shared"
-import { inkOn } from "@/lib/print/contrast"
-import { FlatShirt } from "./FlatShirt"
+import type { DesignSide, GarmentMeasurements } from "@tshirt-platform/shared"
+import { garmentArt } from "@/lib/print/garment-art"
+import { FlatGarment } from "./FlatGarment"
 
 interface Props {
   title: string
-  shirtType: ShirtType
+  garment: GarmentMeasurements
   photo: string | null
-  color: { hex: string; is_dark: boolean }
+  hex: string
   side?: DesignSide
+  /** Lies on the cloth, under the folds */
+  children?: React.ReactNode
 }
 
-/** Its own photo, else the shirt in this colour. A polo or hoodie without a photo is not shown as a T-shirt */
-export function GarmentPicture({ title, shirtType, photo, color, side }: Props) {
+/** Its own photo, else the product lying flat in this colour, as large as the box around it allows */
+export function GarmentPicture({ title, garment, photo, hex, side = "front", children }: Props) {
   if (photo) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={photo} alt={title} className="size-full object-cover" />
   }
-  if (shirtType === "tshirt") return <FlatShirt hex={color.hex} side={side} className="w-full" />
+  const art = garmentArt(garment, side)
+  const ratio = art.width / art.height
   return (
-    <div className="grid size-full place-content-center gap-1 text-center transition-colors duration-300" style={{ backgroundColor: color.hex, color: inkOn(color).hex }}>
-      <span className="display text-7xl">{title}</span>
-      <span className="font-semibold">Chưa có ảnh</span>
+    <div className="grid size-full place-items-center" style={{ containerType: "size" }}>
+      <FlatGarment art={art} hex={hex} style={{ width: `min(100cqw, ${(100 * ratio).toFixed(2)}cqh)` }}>
+        {children}
+      </FlatGarment>
     </div>
   )
 }

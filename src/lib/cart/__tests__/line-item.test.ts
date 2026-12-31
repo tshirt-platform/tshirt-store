@@ -1,3 +1,4 @@
+import { DEFAULT_PRINT_CONFIG_META } from "@tshirt-platform/shared"
 import { describe, expect, it } from "vitest"
 import {
   cartSubtotal,
@@ -5,6 +6,8 @@ import {
   editDesignHref,
   itemCount,
   lineSubtotal,
+  lostColor,
+  lostSides,
   previewOf,
   readDesign,
   type CartLine,
@@ -105,5 +108,36 @@ describe("editDesignHref", () => {
 
   it("has no link when the product is unknown", () => {
     expect(editDesignHref(line({ product_id: null }))).toBeNull()
+  })
+})
+
+describe("lostSides", () => {
+  const design = (side: string) => ({ side, png_url: "a", json_url: "b" })
+  const line = (print?: unknown) => ({
+    id: "l", title: "x", quantity: 1, unit_price: 1,
+    metadata: { designs: [design("front"), design("back")] },
+    product: { metadata: { print_config: { ...DEFAULT_PRINT_CONFIG_META, ...(print ? { print } : {}) } } },
+  })
+  it("names the sides the product stopped printing", () => {
+    const frames = { front: { width_mm: 200, height_mm: 200, top_mm: 50, offset_x_mm: 0 } }
+    expect(lostSides(line({ method: "dtf", dpi: 300, min_image_dpi: 150, min_line_mm: 0.5, max_colors: null, frames }))).toEqual(["back"])
+    expect(lostSides(line())).toEqual([])
+    expect(lostSides({ ...line(), product: null })).toEqual([])
+  })
+})
+
+describe("lostColor", () => {
+  const garment = { size: "L", color_name: "Đen", color_hex: "#1A1A1A", needs_underbase: true, supplier_color_code: "BLK-01" }
+  const cream = { name: "Kem", hex: "#E6DCC6", is_dark: false, needs_underbase: false }
+
+  it("keeps the cloth that was ordered when the shop has renamed or dropped its colour", () => {
+    expect(lostColor({ designs: [], garment }, [cream])).toEqual({
+      name: "Đen", hex: "#1A1A1A", is_dark: true, needs_underbase: true, supplier_code: "BLK-01",
+    })
+  })
+
+  it("leaves a colour that is still there, or was never saved, to the product", () => {
+    expect(lostColor({ designs: [], garment }, [cream, { ...cream, name: "đen" }])).toBeNull()
+    expect(lostColor({ designs: [], garment: null }, [cream])).toBeNull()
   })
 })

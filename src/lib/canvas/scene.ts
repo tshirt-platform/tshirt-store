@@ -14,7 +14,7 @@ export const KEPT_PROPS = ["selectable", "evented", "label", "vector", ...STYLE_
 const DYE_MS = 260
 
 interface Worn extends GarmentPicture {
-  src: string
+  id: string
   hex: string
 }
 const worn = new WeakMap<Canvas, Worn>()
@@ -22,7 +22,7 @@ const worn = new WeakMap<Canvas, Worn>()
 /** Puts the garment under the design and its folds over it */
 async function dressCanvas(canvas: Canvas, layout: EditorLayout, color: GarmentColor): Promise<void> {
   const now = worn.get(canvas)
-  if (now?.src === layout.art.src && canvas.backgroundImage) {
+  if (now?.id === layout.art.garment.id && canvas.backgroundImage) {
     if (now.hex !== color.hex) dyeCanvas(canvas, color.hex, false)
     return
   }
@@ -34,8 +34,8 @@ async function dressCanvas(canvas: Canvas, layout: EditorLayout, color: GarmentC
       top: layout.art.top,
       originX: "left",
       originY: "top",
-      scaleX: layout.art.scale,
-      scaleY: layout.art.scale,
+      scaleX: layout.art.width / el.width,
+      scaleY: layout.art.height / el.height,
       selectable: false,
       evented: false,
       objectCaching: false,
@@ -43,7 +43,7 @@ async function dressCanvas(canvas: Canvas, layout: EditorLayout, color: GarmentC
   canvas.backgroundImage = place(picture.under)
   canvas.overlayImage = place(picture.over)
   canvas.controlsAboveOverlay = true
-  worn.set(canvas, { ...picture, src: layout.art.src, hex: color.hex })
+  worn.set(canvas, { ...picture, id: layout.art.garment.id, hex: color.hex })
 }
 
 /** Changes the cloth colour in place */

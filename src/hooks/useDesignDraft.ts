@@ -1,14 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useState } from "react"
 import { toast } from "sonner"
 import type { DesignSide } from "@tshirt-platform/shared"
 import { collectSides, EMPTY_DESIGN_MESSAGE, warnAboutProblems } from "@/lib/design/collect"
-import { clearDraft, readDraft, saveDraft } from "@/lib/design/draft"
-import { fetchDesignScene, newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
-import { startFromLink } from "@/hooks/useAddToDesign"
+import { saveDraft } from "@/lib/design/draft"
+import { newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
 import { friendlyError } from "@/lib/errors"
-import { isColorAvailable } from "@/lib/print/garment"
 import type { Snapshot } from "@/lib/store/design-history"
 import { useDesignStore } from "@/lib/store/design.store"
 
@@ -52,6 +50,7 @@ export function useSaveDraft() {
         color: useDesignStore.getState().garment?.color.name,
       })
       setSavedStep(history[historyIndex] ?? null)
+      if (remembered) useDesignStore.setState({ draftId: designId })
       toast.success(
         remembered ? "Đã lưu thiết kế. Bạn có thể quay lại chỉnh sửa sau." : "Đã lưu thiết kế lên máy chủ (trình duyệt không cho nhớ lại)."
       )
@@ -63,44 +62,4 @@ export function useSaveDraft() {
   }, [])
 
   return { saving, unsaved, save }
-}
-
-/** Opens the design last saved for this product, unless a link or the cart brought one along */
-export function useRestoreDraft(): void {
-  const canvas = useDesignStore((s) => s.canvas)
-  const productId = useDesignStore((s) => s.garment?.productId ?? null)
-  const editing = useDesignStore((s) => s.garment?.editLineItemId ?? null)
-  const done = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (!canvas || !productId || editing || done.current === productId) return
-    done.current = productId
-    if (startFromLink()) return
-    const draft = readDraft(productId)
-    if (!draft) return
-
-    void (async () => {
-      try {
-        const entries = await Promise.all(
-          draft.sides.map(async (s) => [s.side, await fetchDesignScene(s.jsonUrl)] as const)
-        )
-        const { garment, setColor } = useDesignStore.getState()
-        const color = garment?.config.colors.find((c) => c.name === draft.color)
-        if (garment && color && isColorAvailable(garment, color)) setColor(color)
-        await useDesignStore.getState().loadSides(Object.fromEntries(entries) as Partial<Record<DesignSide, string>>)
-        toast("Đã mở lại thiết kế bạn đã lưu", {
-          action: {
-            label: "Làm mới",
-            onClick: () => {
-              clearDraft(productId)
-              window.location.reload()
-            },
-          },
-        })
-      } catch {
-        // A draft that can no longer be read is dropped, so it does not fail on every visit
-        clearDraft(productId)
-      }
-    })()
-  }, [canvas, productId, editing])
 }

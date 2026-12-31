@@ -42,7 +42,7 @@ describe("hydrate", () => {
     const { useCartStore } = await fresh()
     await useCartStore.getState().hydrate()
 
-    expect(sdk.cart.create).toHaveBeenCalledWith({ region_id: "reg_1" })
+    expect(sdk.cart.create).toHaveBeenCalledWith({ region_id: "reg_1" }, expect.anything())
     expect(useCartStore.getState().status).toBe("ready")
     expect(storage.get("tshirt_cart_id")).toBe("cart_new")
   })
@@ -135,7 +135,7 @@ describe("mutations", () => {
       variant_id: "var_1",
       quantity: 100,
       metadata: { designs: [] },
-    })
+    }, expect.anything())
     expect(store.getState().cart?.items).toHaveLength(1)
   })
 
@@ -188,7 +188,7 @@ describe("mutations", () => {
     sdk.cart.updateLineItem.mockResolvedValue({ cart: cartOf("cart_1", [line("l1", 3)]) })
     await store.getState().replaceDesign("l1", { designs: ["new"] })
 
-    expect(sdk.cart.updateLineItem).toHaveBeenCalledWith("cart_1", "l1", { quantity: 3, metadata: { designs: ["new"] } })
+    expect(sdk.cart.updateLineItem).toHaveBeenCalledWith("cart_1", "l1", { quantity: 3, metadata: { designs: ["new"] } }, expect.anything())
   })
 
   it("will not replace a design on a line that is gone", async () => {

@@ -9,7 +9,7 @@ const DesignEditorRoot = dynamic(
     ssr: false,
     loading: () => (
       <p role="status" className="grid h-dvh place-items-center bg-stage font-semibold">
-        Đang trải áo ra bàn…
+        Đang trải vải ra bàn…
       </p>
     ),
   }

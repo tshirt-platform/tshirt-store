@@ -4,8 +4,12 @@ import { useEffect } from "react"
 import Link from "next/link"
 import { ArrowLeft, ArrowRight, Loader2, Redo2, Save, Undo2 } from "lucide-react"
 import { useSaveDraft } from "@/hooks/useDesignDraft"
+import { isSmallFrame } from "@/lib/canvas/camera"
 import type { GarmentContext } from "@/lib/print/garment"
+import { capital, nounOf, sizeText } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
+import { useEditorUi } from "@/lib/store/editor-ui.store"
+import { cn } from "@/lib/utils"
 
 const ICON = "grid size-11 place-items-center transition-colors hover:bg-sun disabled:opacity-30 disabled:hover:bg-transparent"
 
@@ -18,7 +22,9 @@ export default function TopBar({ garment, onPreview }: Props) {
   const { undo, redo, historyIndex } = useDesignStore()
   const steps = useDesignStore((s) => s.history.length)
   const exporting = useDesignStore((s) => s.exporting)
+  const { wholeShirt } = useEditorUi()
   const { saving, unsaved, save } = useSaveDraft()
+  const closeUp = useDesignStore((s) => s.layout !== null && isSmallFrame(s.layout)) && !wholeShirt
   const home = garment.editLineItemId ? "/cart" : `/products/${garment.productId}`
 
   useEffect(() => {
@@ -29,7 +35,11 @@ export default function TopBar({ garment, onPreview }: Props) {
   }, [unsaved])
 
   return (
-    <header className="absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-1 px-1 max-lg:border-b-[2.5px] max-lg:border-ink max-lg:bg-white lg:h-16 lg:px-3">
+    <header className={cn(
+        "absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-1 border-ink px-1 max-lg:border-b-[2.5px] max-lg:bg-white lg:h-16 lg:px-3",
+        // Close to a small frame there is cloth behind the bar, in any colour
+        closeUp && "lg:border-b-[2.5px] lg:bg-white"
+      )}>
       <Link
         href={home}
         aria-label={garment.editLineItemId ? "Về giỏ hàng" : "Về trang sản phẩm"}
@@ -41,13 +51,13 @@ export default function TopBar({ garment, onPreview }: Props) {
         <ArrowLeft className="size-5" aria-hidden />
       </Link>
       <div className="min-w-0 leading-tight">
-        <h1 className="truncate font-semibold max-lg:sr-only">{garment.productTitle ?? "Áo của bạn"}</h1>
+        <h1 className="truncate font-semibold max-lg:sr-only">{garment.productTitle ?? `${capital(nounOf(garment.shirtType))} của bạn`}</h1>
         <p className="truncate text-sm font-semibold lg:text-[13px] lg:font-normal lg:text-ink-2">
           {garment.color.name}
           {garment.size && (
             <>
-              , <span className="max-lg:sr-only">size </span>
-              {garment.size}
+              , <span className="lg:hidden">{garment.size}</span>
+              <span className="max-lg:hidden">{sizeText(garment.size)}</span>
             </>
           )}
         </p>
@@ -69,7 +79,7 @@ export default function TopBar({ garment, onPreview }: Props) {
         onClick={onPreview}
         className="ml-1 flex h-11 items-center gap-2 bg-ink pl-4 pr-3 font-semibold whitespace-nowrap text-white lg:shadow-[4px_4px_0_var(--pink)] transition-[translate,box-shadow] duration-100 active:translate-[2px] lg:active:shadow-[2px_2px_0_var(--pink)] max-lg:mr-1"
       >
-        Xem áo <ArrowRight className="size-5" aria-hidden />
+        Xem {nounOf(garment.shirtType)} <ArrowRight className="size-5" aria-hidden />
       </button>
     </header>
   )

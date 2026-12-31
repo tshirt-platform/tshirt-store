@@ -1,6 +1,7 @@
 import { toArtRect } from "@tshirt-platform/shared"
 import { describe, expect, it } from "vitest"
-import { layoutForGarment, resolveGarment } from "@/lib/print/garment"
+import { layoutForGarment } from "@/lib/print/garment"
+import { resolveGarment } from "@/lib/print/resolve-garment"
 import { getGarmentArt } from "@/lib/print/garment-art"
 import { printRectInArt } from "../flat-preview"
 import { buildCartMetadata, sideHasContent } from "../save"
@@ -40,6 +41,8 @@ describe("buildCartMetadata", () => {
       reference: "HPS",
       top_offset_mm: 120,
       horizontal_offset_mm: 0,
+      garment_type: "tshirt",
+      collar_drop_mm: 80,
     })
     expect(meta.designs[1].placement.top_offset_mm).toBe(65)
   })

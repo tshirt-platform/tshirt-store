@@ -49,6 +49,12 @@ export async function uploadDesignScene(json: string, request: { designId: strin
 
 const SCENE_URL = /\/designs\/([A-Za-z0-9-]{8,64})\/(front|back)\.json$/
 
+export class SceneUnavailable extends Error {
+  constructor(readonly status: number) {
+    super(`Không tải được thiết kế (${status})`)
+  }
+}
+
 /**
  * Loads a saved editor scene through the backend, so the bucket needs no CORS rules.
  * A scene URL that is not one of ours is fetched as it is.
@@ -58,6 +64,6 @@ export async function fetchDesignScene(jsonUrl: string): Promise<string> {
   const res = match
     ? await fetch(designFileUrl(match[1], match[2] as DesignSide, "json"), { headers: headers() })
     : await fetch(jsonUrl)
-  if (!res.ok) throw new Error(`Không tải được thiết kế (${res.status})`)
+  if (!res.ok) throw new SceneUnavailable(res.status)
   return restoreSceneImages(await res.text())
 }

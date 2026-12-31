@@ -3,10 +3,11 @@
 import { useEffect } from "react"
 import PreviewScreen from "@/components/preview/PreviewScreen"
 import { useDesignShortcuts } from "@/hooks/useDesignShortcuts"
-import { useRestoreDraft } from "@/hooks/useDesignDraft"
+import { useRestoreDraft } from "@/hooks/useRestoreDraft"
 import { useLoadSavedDesign } from "@/hooks/useLoadSavedDesign"
 import { usePreview } from "@/hooks/usePreview"
 import type { GarmentContext } from "@/lib/print/garment"
+import { nounOf } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { cn } from "@/lib/utils"
@@ -16,6 +17,7 @@ import { EditorErrorBoundary } from "./EditorErrorBoundary"
 import EditorNote from "./EditorNote"
 import EmptyHint from "./EmptyHint"
 import MiniShirt from "./MiniShirt"
+import { DraftCover, LineCover } from "./OpeningCover"
 import SelectionPanel from "./SelectionPanel"
 import SidePanel from "./SidePanel"
 import ToolRail from "./ToolRail"
@@ -34,7 +36,7 @@ function Workbench({ garment, onPreview }: { garment: GarmentContext; onPreview:
   return (
     <>
       <DesignCanvas />
-      <EmptyHint dark={garment.color.is_dark} />
+      <EmptyHint dark={garment.color.is_dark} noun={nounOf(garment.shirtType)} />
       {garment.shirtType === "tshirt" && <MiniShirt garment={garment} />}
       <TopBar garment={garment} onPreview={onPreview} />
       <EditorNote garment={garment} />
@@ -53,9 +55,10 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
   const { state: preview, open, close } = usePreview()
   const previewing = preview.phase !== "closed"
   const exporting = useDesignStore((s) => s.exporting)
-  useDesignShortcuts(!previewing && !exporting)
-  useLoadSavedDesign()
-  useRestoreDraft()
+  const { opening, failed, retry } = useLoadSavedDesign(garment.editLineItemId)
+  const draft = useRestoreDraft()
+  const covered = opening || draft.phase !== "idle"
+  useDesignShortcuts(!previewing && !exporting && !covered)
 
   useEffect(() => {
     setGarment(garment)
@@ -70,7 +73,7 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
             <PreviewScreen preview={preview.preview} garment={live} onBack={close} />
           ) : (
             <p role="status" className="grid h-dvh place-items-center bg-pink">
-              <span className="display text-5xl">Đang lên áo…</span>
+              <span className="display text-5xl">Đang lên hình…</span>
             </p>
           )}
         </div>
@@ -78,7 +81,7 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
       {/* Kept mounted while previewing, so the design is not lost */}
       <div
         // An edit made while the sides pass over the canvas would be lost
-        inert={exporting}
+        inert={exporting || covered}
         className={cn(
           "relative h-dvh overflow-hidden bg-[radial-gradient(ellipse_60%_62%_at_50%_44%,#f1f5f3,var(--stage)_78%)] select-none",
           previewing && "hidden"
@@ -86,6 +89,8 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
       >
         {live && <Workbench garment={live} onPreview={() => void open()} />}
       </div>
+      {opening && <LineCover failed={failed} onRetry={retry} />}
+      {!opening && draft.phase !== "idle" && <DraftCover phase={draft.phase} onRetry={draft.retry} onSkip={draft.skip} />}
     </EditorErrorBoundary>
   )
 }

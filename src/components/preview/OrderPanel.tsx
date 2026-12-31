@@ -1,26 +1,17 @@
 "use client"
 
 import { Minus, Plus } from "lucide-react"
-import { colorProblem, isSizeAvailable, type GarmentContext } from "@/lib/print/garment"
+import { isFlatPanel } from "@tshirt-platform/shared"
+import { colorProblem, isSizeAvailable, sidesOf, type GarmentContext } from "@/lib/print/garment"
 import type { SideExport } from "@/lib/design/save"
-import { SIDE_LABEL, SIDES } from "@/lib/design/preview-views"
-import { isLowContrast } from "@/lib/print/contrast"
+import { SIDE_LABEL } from "@/lib/design/preview-views"
+import { sideProblems } from "@/lib/design/side-problems"
+import { capital, nounOf } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
 import { cn } from "@/lib/utils"
 import { ColorChoices } from "./ColorChoices"
 
 const cm = (v: number) => v.toLocaleString("vi-VN", { maximumFractionDigits: 1 })
-
-/** The first thing about the design that would disappoint on the finished shirt */
-function problem(sides: SideExport[], garment: GarmentContext): string | null {
-  if (sides.some((s) => s.outOfBounds > 0)) return "Có phần nằm ngoài vùng in, sẽ bị cắt"
-  if (sides.some((s) => s.textColors.some((fill) => isLowContrast(fill, garment.color.hex)))) {
-    return `Chữ chìm vào áo ${garment.color.name.toLowerCase()}`
-  }
-  if (sides.some((s) => s.lostOnBand)) return "Có chữ chìm vào dải nền"
-  if (sides.some((s) => s.lowDpiImages > 0)) return "Có ảnh in ra sẽ không nét"
-  return null
-}
 
 const Row = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => (
   <section className="mt-7">
@@ -44,15 +35,18 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
   const locked = garment.editLineItemId !== null
   const chart = garment.config.size_chart
   const row = chart.find((r) => r.size === garment.size)
-  const warning = problem(sides, garment)
+  const [warning] = sideProblems(sides, garment)
+  const noun = nounOf(garment.shirtType)
+  const panel = isFlatPanel(garment.shirtType)
 
   return (
     <div className="px-4 pb-8 pt-6 lg:px-10 lg:pt-10">
-      <h1 className="display text-5xl lg:text-7xl">{garment.productTitle ?? "Áo của bạn"}</h1>
+      <h1 className="display text-5xl lg:text-7xl">{garment.productTitle ?? `${capital(noun)} của bạn`}</h1>
 
-      <Row title="Màu áo" note={garment.color.name}>
+      <Row title={`Màu ${noun}`} note={garment.color.name}>
         {!locked && (
           <ColorChoices
+            noun={noun}
             colors={garment.config.colors}
             selected={garment.color}
             unavailable={(c) => colorProblem(garment, c)}
@@ -64,7 +58,7 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
 
       <Row title="Size" note={locked ? (garment.size ?? undefined) : undefined}>
         {!locked && (
-          <div role="group" aria-label="Size áo" className="inked flex bg-white">
+          <div role="group" aria-label={`Size ${noun}`} className="inked flex bg-white">
             {chart.map(({ size }) => (
               <button
                 key={size}
@@ -80,7 +74,7 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
           </div>
         )}
         <p className="mt-2.5 text-[15px] text-ink-2">
-          {row ? `Ngang ngực ${cm(row.chest / 2)} cm, dài ${cm(row.length)} cm khi trải phẳng.` : "Chọn size để xem số đo."}
+          {row ? panel ? `Ngang ${cm(row.chest / 2)} cm, cao ${cm(row.length)} cm.` : `Ngang ngực ${cm(row.chest / 2)} cm, dài ${cm(row.length)} cm khi trải phẳng.` : "Chọn size để xem số đo."}
         </p>
       </Row>
 
@@ -88,11 +82,11 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
         <section className="mt-7 flex items-center justify-between">
           <h2 className="font-semibold">Số lượng</h2>
           <div role="group" aria-label="Số lượng" className="inked flex items-center bg-white">
-            <button type="button" aria-label="Bớt một áo" disabled={garment.quantity <= 1} onClick={() => setQuantity(garment.quantity - 1)} className="grid size-12 place-items-center hover:bg-sun disabled:opacity-30 disabled:hover:bg-transparent">
+            <button type="button" aria-label={`Bớt một ${noun}`} disabled={garment.quantity <= 1} onClick={() => setQuantity(garment.quantity - 1)} className="grid size-12 place-items-center hover:bg-sun disabled:opacity-30 disabled:hover:bg-transparent">
               <Minus className="size-5" aria-hidden />
             </button>
             <output aria-live="polite" className="min-w-9 text-center font-semibold tabular-nums">{garment.quantity}</output>
-            <button type="button" aria-label="Thêm một áo" disabled={garment.quantity >= 100} onClick={() => setQuantity(garment.quantity + 1)} className="grid size-12 place-items-center hover:bg-sun disabled:opacity-30">
+            <button type="button" aria-label={`Thêm một ${noun}`} disabled={garment.quantity >= 100} onClick={() => setQuantity(garment.quantity + 1)} className="grid size-12 place-items-center hover:bg-sun disabled:opacity-30">
               <Plus className="size-5" aria-hidden />
             </button>
           </div>
@@ -101,7 +95,7 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
 
       <Row title="Hình in">
         <dl className="grid gap-2">
-          {SIDES.map((side) => {
+          {sidesOf(garment).map((side) => {
             const size = sides.find((s) => s.side === side)?.printedCm
             return (
               <div key={side} className="flex justify-between gap-3">
@@ -119,7 +113,7 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
         )}
       </Row>
 
-      <p className="mt-7 text-sm text-ink-2">Ảnh minh họa. Áo và hình in thật có thể khác đôi chút về màu và vị trí.</p>
+      <p className="mt-7 text-sm text-ink-2">Ảnh minh họa. {capital(noun)} và hình in thật có thể khác đôi chút về màu và vị trí.</p>
     </div>
   )
 }

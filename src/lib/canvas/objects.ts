@@ -1,10 +1,11 @@
 import type { Canvas, FabricImage, FabricObject, FabricText } from "fabric"
-import { DESIGN_EXPORT, type GarmentColor } from "@tshirt-platform/shared"
+import type { GarmentColor } from "@tshirt-platform/shared"
 import { contrastRatio, inkOn, isLowContrast, MIN_TEXT_CONTRAST, normalizeHex } from "@/lib/print/contrast"
 import { effectiveDpi, type EditorLayout } from "@/lib/print/editor-layout"
+import { inkInfo, type InkInfo } from "./ink-check"
 import type { Lettering } from "./lettering"
 import type { LetteringStyle } from "./lettering-paint"
-import { isUserObject, isWithinPrintArea, MIN_PRINT_DPI } from "./constraints"
+import { isUserObject, isWithinPrintArea } from "./constraints"
 
 /** What the panels need to know about one object. A plain copy, renewed after every change */
 export interface ObjectInfo {
@@ -19,6 +20,8 @@ export interface ObjectInfo {
   outside: boolean
   /** Widest it can print and stay sharp, in cm; null when any size will do */
   sharpCm: number | null
+  /** Only for products with limits on colours and lines */
+  ink: InkInfo | null
   src: string | null
   text: { content: string; family: string; color: string | null; align: string; fades: boolean; style: LetteringStyle | null } | null
 }
@@ -61,6 +64,8 @@ export function mendInk(obj: FabricObject, color: GarmentColor): void {
   obj.set({ fill: isLettering(obj) && obj.band ? (onLightBand ? "#141414" : "#FFFFFF") : inkOn(color).hex })
 }
 
+const needsInkInfo = ({ limits }: EditorLayout) => limits.minLineMm !== null || limits.maxColors !== null
+
 export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: string): ObjectInfo {
   const cm = cmPerUnit(layout)
   const { label, vector } = obj as Custom
@@ -73,6 +78,7 @@ export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: st
     locked: !obj.selectable,
     outside: !isWithinPrintArea(obj, layout),
     sharpCm: null,
+    ink: needsInkInfo(layout) ? inkInfo(obj, cm * 10) : null,
     src: null,
     text: null,
   }
@@ -95,8 +101,8 @@ export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: st
     }
   }
   if (isImage(obj)) {
-    const dpi = effectiveDpi(obj.scaleX, layout, DESIGN_EXPORT.DPI)
-    const sharp = vector ? null : (base.widthCm * dpi) / MIN_PRINT_DPI
+    const dpi = effectiveDpi(obj.scaleX, layout)
+    const sharp = vector ? null : (base.widthCm * dpi) / layout.limits.minImageDpi
     return { ...base, kind: "image", label: label || "Ảnh", src: obj.getSrc(), sharpCm: sharp }
   }
   return { ...base, kind: "other", label: label || "Hình" }

@@ -1,6 +1,7 @@
 import type { Canvas } from "fabric"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { resolveGarment } from "@/lib/print/garment"
+import { resolveGarment } from "@/lib/print/resolve-garment"
+import { polo } from "@/lib/print/__tests__/fixture"
 import { useDesignStore } from "../design.store"
 
 /** A canvas reduced to the scene it shows */
@@ -170,5 +171,18 @@ describe("exporting", () => {
     expect(store().exporting).toBe(false)
     await store().undo()
     expect(store().backJson).not.toBe("back")
+  })
+})
+
+describe("a product printed on one side", () => {
+  it("has no other side to turn to, and drops what an old design had there", async () => {
+    const canvas = open()
+    store().setGarment(polo())
+    await store().setSide("back")
+    expect(store().side).toBe("front")
+    expect(await store().loadSides({ front: "f", back: "b" })).toEqual(["back"])
+    expect(store()).toMatchObject({ side: "front", frontJson: "f", backJson: null })
+    expect(await store().loadSides({ back: "b" })).toEqual(["back"])
+    expect(canvas.scene).toBe("f")
   })
 })

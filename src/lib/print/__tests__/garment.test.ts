@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { inferShirtType, layoutForGarment, resolveGarment } from "../garment"
+import { layoutForGarment } from "../garment"
+import { sizeText } from "../garment-words"
+import { resolveGarment } from "../resolve-garment"
 
 const metadata = {
   print_config: {
@@ -14,12 +16,41 @@ const metadata = {
   },
 }
 
-describe("inferShirtType", () => {
-  it("reads the product handle", () => {
-    expect(inferShirtType("hoodie")).toBe("hoodie")
-    expect(inferShirtType("polo-classic")).toBe("polo")
-    expect(inferShirtType("tshirt-basic")).toBe("tshirt")
-    expect(inferShirtType(null)).toBe("tshirt")
+describe("sizeText", () => {
+  it("does not say size twice", () => {
+    expect(sizeText("M")).toBe("size M")
+    expect(sizeText("Một cỡ")).toBe("một cỡ")
+  })
+})
+
+describe("what is chosen from the start", () => {
+  const one = { ...metadata.print_config, size_chart: [{ size: "Một cỡ", shoulder: 35, chest: 70, length: 40 }] }
+  const only = (color: string) => [{ id: "v1", color, size: "Một cỡ", price: 129000 }]
+  const colors = [
+    { name: "Trắng", hex: "#FFFFFF", is_dark: false, needs_underbase: false },
+    { name: "Kem", hex: "#E6DCC6", is_dark: false, needs_underbase: true },
+  ]
+  const resolve = (color: string, search = {}) =>
+    resolveGarment({ productId: "p", handle: "tote", metadata: { print_config: { ...one, shirt_type: "tote", colors } }, variants: only(color), search })
+
+  it("is a colour the product is sold in, white when there is a choice", () => {
+    expect(resolve("Kem")).toMatchObject({ color: { name: "Kem" }, size: "Một cỡ", variantId: "v1" })
+    expect(resolve("Trắng").color.name).toBe("Trắng")
+  })
+
+  it("is not a colour without a price", () => {
+    const variants = [...only("Trắng").map((v) => ({ ...v, price: null })), ...only("Kem")]
+    const print_config = { ...one, shirt_type: "tote", colors }
+    expect(resolveGarment({ productId: "p", metadata: { print_config }, variants }).color.name).toBe("Kem")
+  })
+
+  it("takes a size however it is written", () => {
+    expect(resolve("Kem", { size: " một CỠ " }).size).toBe("Một cỡ")
+  })
+
+  it("ignores a size nobody sells, except for one already in the cart", () => {
+    expect(resolve("Kem", { size: "XYZ" }).size).toBe("Một cỡ")
+    expect(resolve("Kem", { size: "XYZ", edit: "true", lineItemId: "li" }).size).toBe("XYZ")
   })
 })
 
@@ -129,8 +160,8 @@ describe("layoutForGarment", () => {
     const back = layoutForGarment(g, "back")
     expect(front.area.topOffsetMm).toBe(120)
     expect(back.area.topOffsetMm).toBe(65)
-    expect(front.art.src).toContain("front")
-    expect(back.art.src).toContain("back")
+    expect(front.art.garment.shadow).toContain("front")
+    expect(back.art.garment.shadow).toContain("back")
     expect(front.width).toBe(back.width)
     expect(front.height).toBeCloseTo(back.height, 6)
   })

@@ -1,5 +1,6 @@
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { contrastRatio, inkOn, MIN_TEXT_CONTRAST } from "@/lib/print/contrast"
+import { TALL } from "@/lib/design/words"
 import type { LetteringInks } from "./lettering-paint"
 
 /**
@@ -61,6 +62,17 @@ export function inksFor(line: TemplateLine, fabric: GarmentColor): LetteringInks
   const fill = showing(real(line.color), [band || outline || fabric.hex], MIN_TEXT_CONTRAST)
   const block = line.block && showing(real(line.block), [fabric.hex, outline || fill], VISIBLE)
   return { fill, outline, block: block ?? "", band: band ?? "" }
+}
+
+/** Templates are drawn for the top 800 x 800 units of a chest print */
+const DRAWN_HEIGHT = 800
+
+/** The lines of a template as they fit this frame: smaller on a wide one, and in the middle of it */
+export function fitLines(lines: TemplateLine[], { width, height }: { width: number; height: number }): TemplateLine[] {
+  if (height >= TALL * width) return lines
+  const k = Math.min(1, height / DRAWN_HEIGHT)
+  const down = (height - DRAWN_HEIGHT * k) / 2
+  return lines.map((l) => ({ ...l, width: l.width * k, y: l.y * k + down, ...(l.maxHeight ? { maxHeight: l.maxHeight * k } : {}) }))
 }
 
 /** A picture is placed no wider than it prints sharp, so small files make small prints */

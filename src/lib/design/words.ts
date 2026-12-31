@@ -2,8 +2,15 @@ import type { EditorLayout } from "@/lib/print/editor-layout"
 
 export const MAX_WORDS_LENGTH = 30
 
+/** A frame this much taller than wide is a chest print, which hangs from the top. Others are filled from their middle */
+export const TALL = 1.2
+
 /** Where a visitor's own words go on the chest, in scene units. The editor opens with the same */
-export const WORDS_BOX = { width: 620, maxHeight: 620, top: 60 }
+export function wordsBox({ width, height }: Pick<EditorLayout, "width" | "height">) {
+  const maxHeight = Math.min(620, height * 0.86)
+  const top = height >= TALL * width ? 60 : null
+  return { width: 620, maxHeight, topFor: (used: number) => top ?? (height - used) / 2 }
+}
 const LINE_HEIGHT = 1.05
 
 /** Breaks a sentence into short lines of about the same length, so it can be set big */
@@ -30,11 +37,13 @@ export function drawWords(text: string, ink: string, family: string, layout: Edi
   const setSize = (px: number) => (ctx.font = `850 ${px}px ${family}`)
   setSize(100)
   const widest = Math.max(...lines.map((l) => ctx.measureText(l).width))
-  const size = Math.min((WORDS_BOX.width / widest) * 100, WORDS_BOX.maxHeight / (lines.length * LINE_HEIGHT))
+  const box = wordsBox(layout)
+  const size = Math.min((box.width / widest) * 100, box.maxHeight / (lines.length * LINE_HEIGHT))
   setSize(size)
   ctx.fillStyle = ink
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
-  lines.forEach((line, i) => ctx.fillText(line, canvas.width / 2, WORDS_BOX.top + size * LINE_HEIGHT * (i + 0.5)))
+  const top = box.topFor(lines.length * size * LINE_HEIGHT)
+  lines.forEach((line, i) => ctx.fillText(line, canvas.width / 2, top + size * LINE_HEIGHT * (i + 0.5)))
   return canvas
 }

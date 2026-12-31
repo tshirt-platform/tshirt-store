@@ -20,7 +20,7 @@ export function StyleControls({ object }: { object: ObjectInfo }) {
       <label className="flex min-h-11 items-center justify-between text-[13px] text-ink-2">
         <span>
           <b className="block font-semibold text-ink">Vết xước kiểu áo cũ</b>
-          Được in thật lên áo
+          Được in thật lên vải
         </span>
         <input type="checkbox" checked={style.worn} onChange={(e) => set({ worn: e.target.checked }, true)} className="size-5 accent-ink" />
       </label>

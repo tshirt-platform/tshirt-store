@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     template: "%s | TShirt Custom",
   },
   description:
-    "Tự thiết kế áo thun, polo, hoodie ngay trên trình duyệt và xem thử trên người mặc trước khi đặt.",
+    "Tự thiết kế áo thun, polo, hoodie, túi vải ngay trên trình duyệt và xem thử trước khi đặt.",
 }
 
 export default function RootLayout({

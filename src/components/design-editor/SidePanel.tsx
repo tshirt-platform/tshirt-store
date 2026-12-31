@@ -10,7 +10,7 @@ import { useEditorUi } from "@/lib/store/editor-ui.store"
 import LayerList from "./LayerList"
 import TemplateList from "./TemplateList"
 
-const TITLE = { templates: "Mẫu có sẵn", layers: "Lớp", colors: "Màu áo" }
+const TITLE = { templates: "Mẫu có sẵn", layers: "Lớp", colors: "Màu vải" }
 
 /** Opens beside the shirt on a desktop and under it on a phone, never over it */
 export default function SidePanel({ garment }: { garment: GarmentContext }) {

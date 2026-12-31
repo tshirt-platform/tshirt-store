@@ -28,7 +28,7 @@ export function deriveProgress(jobs: Pick<TrackedJob, "status">[]): Progress {
 
   if (all("delivered")) return { step: 3, cancelled: false, headline: "Đã giao hàng" }
   if (all("shipped", "delivered")) return { step: 2, cancelled: false, headline: "Đang giao hàng" }
-  if (some("processing", "shipped", "delivered")) return { step: 1, cancelled: false, headline: "Đang in áo của bạn" }
+  if (some("processing", "shipped", "delivered")) return { step: 1, cancelled: false, headline: "Đang in đơn của bạn" }
   if (some("proof_approved")) return { step: 0, cancelled: false, approved: true, headline: "Đã duyệt bản in, chuẩn bị in" }
   return { step: 0, cancelled: false, headline: "Đang xử lý đơn hàng" }
 }

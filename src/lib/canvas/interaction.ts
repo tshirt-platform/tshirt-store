@@ -1,7 +1,7 @@
 import type * as Fabric from "fabric"
 import type { Canvas, FabricObject } from "fabric"
 import { useDesignStore } from "@/lib/store/design.store"
-import { applyPrintClip, isUserObject, SELECT } from "./constraints"
+import { applyPrintClip, isUserObject, scaleGuides, SELECT } from "./constraints"
 import { isText } from "./objects"
 
 const SNAP_PX = 6
@@ -46,6 +46,7 @@ export function listenToCanvas(canvas: Canvas): void {
     if (layout && !target.clipPath) void applyPrintClip(target, layout)
     refresh()
   })
+  canvas.on("before:render", () => scaleGuides(canvas))
   canvas.on("object:removed", refresh)
   canvas.on("selection:created", refresh)
   canvas.on("selection:updated", refresh)

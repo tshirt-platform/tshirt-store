@@ -21,7 +21,7 @@ export function TryWords({ shirt }: { shirt: CatalogItem | null }) {
   const [color, setColor] = useState<GarmentColor>(() => colors.find((c) => c.name === "Trắng") ?? colors[0])
   const [typed, setTyped] = useState(FIRST_WORDS)
   const [printed, setPrinted] = useState(FIRST_WORDS)
-  const artwork = useWordsArtwork(printed, color)
+  const artwork = useWordsArtwork(printed, color, shirt?.garment)
   useEffect(() => {
     if (artwork) useHomeShirt.getState().wear(color, artwork)
   }, [artwork, color])

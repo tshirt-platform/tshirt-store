@@ -4,6 +4,9 @@ import type { EditorLayout } from "@/lib/print/editor-layout"
 /** Same as --select in globals.css; canvas cannot read CSS variables */
 export const SELECT = "#d1106b"
 
+const STROKE = 1.5
+const DASH = [7, 6]
+
 type Flagged = FabricObject & {
   _isPrintOverlay?: boolean
   _isCentreLine?: boolean
@@ -63,8 +66,8 @@ export async function drawPrintAreaOverlay(
     height: layout.height,
     fill: "transparent",
     stroke,
-    strokeWidth: 1.5,
-    strokeDashArray: [7, 6],
+    strokeWidth: STROKE,
+    strokeDashArray: DASH,
     strokeUniform: true,
     opacity: 0.45,
     selectable: false,
@@ -78,7 +81,7 @@ export async function drawPrintAreaOverlay(
 
   const centre = new fabric.Line([layout.width / 2, 0, layout.width / 2, layout.height], {
     stroke: SELECT,
-    strokeWidth: 1.5,
+    strokeWidth: STROKE,
     strokeUniform: true,
     selectable: false,
     evented: false,
@@ -89,6 +92,15 @@ export async function drawPrintAreaOverlay(
   ;(centre as Flagged)._isPrintOverlay = true
   ;(centre as Flagged)._isCentreLine = true
   canvas.add(centre)
+}
+
+/** The frame stays a visible line when the camera is far away, as it is from a small frame on a big garment */
+export function scaleGuides(canvas: Canvas): void {
+  const grow = Math.max(1, 0.4 / canvas.getZoom())
+  for (const obj of canvas.getObjects().filter(isPrintOverlay)) {
+    if (obj.strokeWidth === STROKE * grow) continue
+    obj.set({ strokeWidth: STROKE * grow, ...(obj.strokeDashArray ? { strokeDashArray: DASH.map((d) => d * grow) } : {}) })
+  }
 }
 
 const guideColor = (onDark: boolean) => (onDark ? "#ffffff" : "#0a2a22")
@@ -126,15 +138,4 @@ export async function applyPrintClipAll(canvas: Canvas, layout: EditorLayout): P
     obj.clipPath = await printClip(layout)
   }
   canvas.renderAll()
-}
-
-/** Below this a print looks soft from arm's length */
-export const MIN_PRINT_DPI = 150
-
-export type DpiLevel = "excellent" | "good" | "low"
-
-export function dpiLevel(dpi: number): DpiLevel {
-  if (dpi >= 300) return "excellent"
-  if (dpi >= MIN_PRINT_DPI) return "good"
-  return "low"
 }

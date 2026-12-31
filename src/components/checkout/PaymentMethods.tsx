@@ -14,7 +14,7 @@ const OPTIONS: {
   icon: typeof Banknote
   soon?: boolean
 }[] = [
-  { id: "cod", title: "Thanh toán khi nhận hàng (COD)", hint: "Trả tiền mặt cho shipper khi nhận áo", icon: Banknote },
+  { id: "cod", title: "Thanh toán khi nhận hàng (COD)", hint: "Trả tiền mặt cho shipper khi nhận hàng", icon: Banknote },
   { id: "vnpay", title: "VNPay", hint: "Chuyển đến VNPay để thanh toán", icon: CreditCard, soon: true },
 ]
 

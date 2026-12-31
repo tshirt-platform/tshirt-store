@@ -3,7 +3,7 @@ const QUESTIONS = [
   ["Đã mua được chưa?", "Chưa. Xưởng in đang được chuẩn bị. Bạn thiết kế thử và lưu lại trước được, giá trên trang là giá dự kiến."],
   ["Không biết thiết kế thì sao?", "Gõ một câu là có áo. Hoặc lấy một mẫu có sẵn rồi thay chữ của bạn vào."],
   ["Gửi được ảnh loại nào?", "JPG, PNG hoặc SVG, tối đa 10 MB. Trình thiết kế cho biết ảnh của bạn in nét đến bao nhiêu cm."],
-  ["Hình in to cỡ nào?", "Tối đa 35 × 50 cm mỗi mặt, in được cả trước và sau."],
+  ["Hình in to cỡ nào?", "Mỗi sản phẩm có khung in riêng, vẽ sẵn trong trang thiết kế. Hình của bạn rộng, cao bao nhiêu cm thì hiện ở bước xem thử."],
   ["Lưu rồi sửa tiếp được không?", "Được. Bấm Lưu, lần sau mở lại cùng loại áo trên máy này là thấy. Áo trong giỏ cũng sửa được."],
 ] as const
 

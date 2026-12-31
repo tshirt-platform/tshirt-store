@@ -47,7 +47,7 @@ export function SizeControl({ object, max }: { object: ObjectInfo; max: number }
     <Slider
       label="Rộng"
       shown={`${formatCm(object.widthCm)} cm`}
-      min={1}
+      min={Math.min(1, max / 4)}
       max={max}
       step={0.1}
       value={Math.min(max, object.widthCm)}

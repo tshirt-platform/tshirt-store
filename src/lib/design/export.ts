@@ -1,5 +1,4 @@
 import type { Canvas } from "fabric"
-import { DESIGN_EXPORT } from "@tshirt-platform/shared"
 import { isUserObject } from "@/lib/canvas/constraints"
 import { serializeCanvas } from "@/lib/canvas/scene"
 import { exportRegion, type EditorLayout } from "@/lib/print/editor-layout"
@@ -17,18 +16,23 @@ function toBlob(el: HTMLCanvasElement): Promise<Blob> {
 }
 
 const STRIP_HEIGHT = 1024
+/** A strip is a canvas too: a wide frame at a high resolution gets lower ones */
+const STRIP_PIXELS = 4_300_000
+/** Pictures for the screen; a tall frame would otherwise ask for more than anyone sees */
+const SCREEN_PIXELS = 4_000_000
+export const stripHeight = (widthPx: number) => Math.max(16, Math.min(STRIP_HEIGHT, Math.floor(STRIP_PIXELS / widthPx)))
 /** Fabric truncates sizes; a hair more keeps 1023.9999 from losing a row */
 const EPSILON = 0.01
 
-/** The print file: exactly the print area in 300 DPI pixels, with the resolution written into it */
+/** The print file: exactly the print area in pixels of its own resolution, with the resolution written into it */
 function exportPrintFile(canvas: Canvas, layout: EditorLayout): Promise<Blob> {
   const { widthPx, heightPx } = layout.area
   const { multiplier } = layout
   return encodePng({
     width: widthPx,
     height: heightPx,
-    dpi: DESIGN_EXPORT.DPI,
-    stripHeight: STRIP_HEIGHT,
+    dpi: layout.area.dpi,
+    stripHeight: stripHeight(widthPx),
     readStrip: (top, rows) => {
       const strip = canvas.toCanvasElement(multiplier, {
         left: 0,
@@ -48,7 +52,7 @@ function exportPrintFile(canvas: Canvas, layout: EditorLayout): Promise<Blob> {
 
 /**
  * User content only, transparent; the garment drawing and print frame are left out. Without a
- * multiplier this is the 300 DPI print file, with one a smaller picture for the screen.
+ * multiplier this is the print file, with one a smaller picture for the screen.
  */
 export async function exportArtworkPng(canvas: Canvas, layout: EditorLayout, multiplier?: number): Promise<Blob> {
   const savedViewport = canvas.viewportTransform
@@ -59,13 +63,15 @@ export async function exportArtworkPng(canvas: Canvas, layout: EditorLayout, mul
   canvas.backgroundImage = canvas.overlayImage = undefined
   try {
     if (multiplier === undefined && canEncodeStrips()) return await withoutCaches(canvas, () => exportPrintFile(canvas, layout))
+    const shown = Math.sqrt(SCREEN_PIXELS / (layout.width * layout.height))
+    const scale = multiplier === undefined ? layout.multiplier : Math.min(multiplier, shown)
     const whole = async () =>
-      canvas.toCanvasElement(multiplier ?? layout.multiplier, { ...exportRegion(layout), filter: isUserObject })
+      canvas.toCanvasElement(scale, { ...exportRegion(layout), filter: isUserObject })
     const el = await (multiplier === undefined ? withoutCaches(canvas, whole) : whole())
     const blob = await toBlob(el)
     if (multiplier !== undefined) return blob
     const png = new Uint8Array(await blob.arrayBuffer())
-    return new Blob([setPngDpi(png, DESIGN_EXPORT.DPI)], { type: "image/png" })
+    return new Blob([setPngDpi(png, layout.area.dpi)], { type: "image/png" })
   } finally {
     Object.assign(canvas, { backgroundImage, overlayImage })
     canvas.viewportTransform = savedViewport

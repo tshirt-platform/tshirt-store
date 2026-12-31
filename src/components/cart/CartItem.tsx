@@ -5,10 +5,12 @@ import Link from "next/link"
 import { Loader2, Minus, Pencil, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatVND } from "@/lib/format"
+import { sizeText } from "@/lib/print/garment-words"
 import {
   clampQuantity,
   editDesignHref,
   lineSubtotal,
+  lostSides,
   previewOf,
   readDesign,
   sideLabel,
@@ -27,6 +29,7 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
   const [zoom, setZoom] = useState(false)
   const design = readDesign(line)
   const image = design ? previewOf(design.designs[0]) : (line.thumbnail ?? null)
+  const lost = lostSides(line).map((side) => sideLabel(side).toLowerCase())
   const editHref = design ? editDesignHref(line) : null
 
   return (
@@ -50,7 +53,7 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
             <h3 className="display text-3xl">{line.title}</h3>
             {design?.garment && (
               <p className="text-muted-foreground text-sm">
-                {design.garment.color_name} · size {design.garment.size}
+                {design.garment.color_name} · {sizeText(design.garment.size)}
               </p>
             )}
             {design && (
@@ -98,6 +101,12 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
             <div className="font-semibold">{formatVND(lineSubtotal(line))}</div>
           </div>
         </div>
+
+        {lost.length > 0 && (
+          <p role="alert" className="mt-2 bg-sun px-3 py-2 text-sm font-semibold">
+            Sản phẩm này không còn in {lost.join(" và ")}. Bạn chỉnh lại thiết kế trước khi đặt nhé.
+          </p>
+        )}
 
         {editHref && (
           <Link href={editHref} className="text-muted-foreground hover:text-foreground mt-1 inline-flex h-11 items-center gap-2 self-start font-semibold underline underline-offset-4 hover:underline">

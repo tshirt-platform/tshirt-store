@@ -7,10 +7,11 @@ import type { DesignSide } from "@tshirt-platform/shared"
 import { useCartStore } from "@/lib/cart/cart.store"
 import { useDesignStore } from "@/lib/store/design.store"
 import { collectSides, EMPTY_DESIGN_MESSAGE } from "@/lib/design/collect"
-import { clearDraft } from "@/lib/design/draft"
+import { clearDraft, readDraft } from "@/lib/design/draft"
 import { buildCartMetadata, type UploadedSide } from "@/lib/design/save"
 import { newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
 import { friendlyError } from "@/lib/errors"
+import { capital, nounOf, PRINT_BROKEN_MESSAGE, sizeText } from "@/lib/print/garment-words"
 
 /**
  * Exports every side at print size, uploads it and puts the design in the cart. Runs from the preview
@@ -25,11 +26,15 @@ export function useSaveDesign() {
     const { canvas, garment } = state
     if (!canvas || !garment) return
 
+    if (garment.printBroken) {
+      toast.error(PRINT_BROKEN_MESSAGE)
+      return
+    }
     const editing = garment.editLineItemId !== null
     if (!garment.size || (!garment.variantId && !editing)) {
       toast.error(
         garment.size && garment.variants.length > 0
-          ? `Áo này không có màu ${garment.color.name} size ${garment.size}. Hãy chọn màu khác.`
+          ? `${capital(nounOf(garment.shirtType))} này không có màu ${garment.color.name} ${sizeText(garment.size)}. Hãy chọn màu khác.`
           : "Chưa chọn màu và size. Hãy quay lại trang sản phẩm để chọn trước khi thêm vào giỏ hàng."
       )
       return
@@ -71,8 +76,10 @@ export function useSaveDesign() {
         })
         toast.success("Đã thêm vào giỏ hàng")
       }
-      clearDraft(garment.productId)
-      router.push("/cart")
+      // Another design saved for later stays; only the one that was just put in the cart is done with
+      if (state.draftId && readDraft(garment.productId)?.designId === state.draftId) clearDraft(garment.productId)
+      // Someone who has left meanwhile is not pulled away from what they do now
+      if (useDesignStore.getState().canvas === canvas) router.push("/cart")
     } catch (e) {
       toast.error(friendlyError(e, "Không thể lưu thiết kế"))
     } finally {

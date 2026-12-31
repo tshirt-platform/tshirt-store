@@ -21,8 +21,9 @@ export function printRect(print: Design["print"]) {
   if (!print) return { x: 0, y: 0, width: 1, height: 1 }
   const width = print.width_mm / MOCKUP_AREA.widthMm
   return {
-    x: (1 - width) / 2,
-    y: (print.top_mm - MOCKUP_AREA.topOffsetMm[print.side]) / MOCKUP_AREA.heightMm,
+    x: (1 - width) / 2 + (print.offset_x_mm ?? 0) / MOCKUP_AREA.widthMm,
+    // A bag is printed higher up than any shirt
+    y: Math.max(0, (print.top_mm - MOCKUP_AREA.topOffsetMm[print.side]) / MOCKUP_AREA.heightMm),
     width,
     height: print.height_mm / MOCKUP_AREA.heightMm,
   }

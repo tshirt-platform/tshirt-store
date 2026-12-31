@@ -1,18 +1,19 @@
 import type { Canvas, FabricImage } from "fabric"
 import {
-  DESIGN_EXPORT,
+  toGarmentMeasurements,
   toGarmentSnapshot,
   toPlacement,
   type CartLineItemMetadata,
   type DesignAsset,
   type DesignSide,
 } from "@tshirt-platform/shared"
-import { validateAllObjects, isUserObject, dpiLevel } from "@/lib/canvas/constraints"
-import { bareInk, isText, lostOnBand } from "@/lib/canvas/objects"
+import { validateAllObjects, isUserObject } from "@/lib/canvas/constraints"
+import { bareInk, describe, isText, lostOnBand, userObjects } from "@/lib/canvas/objects"
+import { distinctInks } from "@/lib/canvas/ink-shape"
 import { restoreCanvas } from "@/lib/canvas/scene"
 import { effectiveDpi, type EditorLayout } from "@/lib/print/editor-layout"
 import type { GarmentContext } from "@/lib/print/garment"
-import { layoutForGarment } from "@/lib/print/garment"
+import { layoutForGarment, sidesOf } from "@/lib/print/garment"
 import { exportArtworkPng } from "./export"
 
 export interface SideExport {
@@ -22,12 +23,15 @@ export interface SideExport {
   png: Blob
   /** Objects that stick out of the print area and will be cut off */
   outOfBounds: number
-  /** Raster images that will print below 150 DPI */
+  /** Raster images that will print too coarse */
   lowDpiImages: number
   /** Size of the inked part on the shirt, in centimetres */
   printedCm: { width: number; height: number }
   /** Colours of the text on this side, to warn when it would vanish on the fabric */
   textColors: string[]
+  /** How many inks it takes, and the thinnest line; for products with limits on them */
+  inks: number
+  thinnestMm: number | null
   /** Some words cannot be told from the band behind them */
   lostOnBand: boolean
 }
@@ -51,13 +55,19 @@ const textColors = (canvas: Canvas): string[] =>
     .flatMap((o) => (isText(o) && o.visible ? [bareInk(o)] : []))
     .filter((c) => c !== null)
 
+function inkNeeds(canvas: Canvas, layout: EditorLayout, hex: string): Pick<SideExport, "inks" | "thinnestMm"> {
+  const inks = userObjects(canvas).filter((o) => o.visible).flatMap((o) => describe(o, layout, hex).ink ?? [])
+  const lines = inks.flatMap((i) => i.thinnestMm ?? [])
+  return { inks: distinctInks(inks.flatMap((i) => i.colors)).length, thinnestMm: lines.length > 0 ? Math.min(...lines) : null }
+}
+
 function countLowDpiImages(canvas: Canvas, layout: EditorLayout): number {
   return canvas
     .getObjects()
     .filter(isUserObject)
     .filter((o): o is FabricImage => o.type === "image")
     .filter((img) => img.visible && !(img as FabricImage & { vector?: boolean }).vector)
-    .filter((img) => dpiLevel(effectiveDpi(img.scaleX ?? 1, layout, DESIGN_EXPORT.DPI)) === "low").length
+    .filter((img) => effectiveDpi(img.scaleX ?? 1, layout) < layout.limits.minImageDpi).length
 }
 
 /** True when a serialized canvas holds at least one object that will print */
@@ -86,7 +96,7 @@ export async function exportSides(
   const currentLayout = layoutForGarment(garment, current.side)
 
   try {
-    for (const side of ["front", "back"] as const) {
+    for (const side of sidesOf(garment)) {
       const json = side === current.side ? current.json : stored[side]
       if (!json || !sideHasContent(json)) continue
 
@@ -101,6 +111,7 @@ export async function exportSides(
         lowDpiImages: countLowDpiImages(canvas, layout),
         printedCm: printedCm(canvas, layout),
         textColors: textColors(canvas),
+        ...inkNeeds(canvas, layout, garment.color.hex),
         lostOnBand: canvas.getObjects().some((o) => isUserObject(o) && o.visible && isText(o) && lostOnBand(o)),
       })
     }
@@ -129,7 +140,7 @@ export function buildCartMetadata(
     png_url: u.pngUrl,
     json_url: u.jsonUrl,
     preview_url: u.previewUrl,
-    placement: toPlacement(layoutForGarment(garment, u.side).area),
+    placement: toPlacement(layoutForGarment(garment, u.side).area, toGarmentMeasurements(garment.config)),
   }))
 
   return {

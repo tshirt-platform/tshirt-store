@@ -4,7 +4,7 @@ import { medusa } from "@/lib/medusa"
 import { getRegionId } from "@/lib/product/region"
 import { realPhoto } from "@/lib/product/catalog"
 import { toVariantChoices } from "@/lib/product/variants"
-import { resolveGarment } from "@/lib/print/garment"
+import { resolveGarment } from "@/lib/print/resolve-garment"
 import { ProductBuilder } from "@/components/product/ProductBuilder"
 import { productJsonLd, serializeJsonLd } from "@/lib/seo"
 

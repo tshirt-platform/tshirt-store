@@ -10,7 +10,7 @@ import { fetchMockups } from "@/lib/mockup/api"
 import { placeArtwork, type PlacedArtwork } from "@/lib/mockup/artwork"
 import { MockupRenderer } from "@/lib/mockup/renderer"
 import type { MockupsBySide } from "@/lib/mockup/types"
-import { layoutForGarment } from "@/lib/print/garment"
+import { layoutForGarment, sidesOf } from "@/lib/print/garment"
 import { useDesignStore } from "@/lib/store/design.store"
 
 /** Editor units to pixels for the preview's artwork; the print file has its own */
@@ -51,8 +51,9 @@ export function usePreview() {
         return
       }
       setState({ phase: "loading" })
+      const printed = sidesOf(garment)
       const place = (side: DesignSide) =>
-        placeArtwork(sides.find((s) => s.side === side)?.png ?? null, layoutForGarment(garment, side))
+        placeArtwork(sides.find((s) => s.side === side)?.png ?? null, printed.includes(side) ? layoutForGarment(garment, side) : null)
       const [mockups, front, back] = await Promise.all([fetchMockups(garment.config.mockups), place("front"), place("back")])
 
       renderer.current?.dispose()

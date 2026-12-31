@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 const LINKS = [
-  { href: "/products", label: "Chọn áo" },
+  { href: "/products", label: "Sản phẩm" },
   { href: "/#mau", label: "Mẫu có sẵn" },
   { href: "/#gia", label: "Giá dự kiến" },
   { href: "/#faq", label: "Hỏi đáp" },

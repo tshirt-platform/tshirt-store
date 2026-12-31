@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { colorProblem, isColorAvailable, isSizeAvailable, resolveGarment, unitPrice, withColor, withSize } from "@/lib/print/garment"
+import { colorProblem, isColorAvailable, isSizeAvailable, unitPrice, withColor, withSize } from "@/lib/print/garment"
+import { resolveGarment } from "@/lib/print/resolve-garment"
 import { useDesignStore } from "@/lib/store/design.store"
 import { findVariant, toVariantChoices } from "../variants"
 

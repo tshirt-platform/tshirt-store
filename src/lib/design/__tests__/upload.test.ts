@@ -73,6 +73,6 @@ describe("fetchDesignScene", () => {
 
   it("fails loudly when the scene is gone", async () => {
     fetchMock.mockResolvedValue(reply(404, { message: "Not found" }))
-    await expect(fetchDesignScene(`http://x/designs/${ID}/front.json`)).rejects.toThrow("404")
+    await expect(fetchDesignScene(`http://x/designs/${ID}/front.json`)).rejects.toMatchObject({ status: 404 })
   })
 })
