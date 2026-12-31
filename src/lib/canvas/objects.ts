@@ -1,7 +1,9 @@
-import type { Canvas, FabricImage, FabricObject, IText } from "fabric"
-import { DESIGN_EXPORT } from "@tshirt-platform/shared"
-import { isLowContrast, normalizeHex } from "@/lib/print/contrast"
+import type { Canvas, FabricImage, FabricObject, FabricText } from "fabric"
+import { DESIGN_EXPORT, type GarmentColor } from "@tshirt-platform/shared"
+import { contrastRatio, inkOn, isLowContrast, MIN_TEXT_CONTRAST, normalizeHex } from "@/lib/print/contrast"
 import { effectiveDpi, type EditorLayout } from "@/lib/print/editor-layout"
+import type { Lettering } from "./lettering"
+import type { LetteringStyle } from "./lettering-paint"
 import { isUserObject, isWithinPrintArea, MIN_PRINT_DPI } from "./constraints"
 
 /** What the panels need to know about one object. A plain copy, renewed after every change */
@@ -18,7 +20,7 @@ export interface ObjectInfo {
   /** Widest it can print and stay sharp, in cm; null when any size will do */
   sharpCm: number | null
   src: string | null
-  text: { content: string; family: string; color: string | null; align: string; fades: boolean } | null
+  text: { content: string; family: string; color: string | null; align: string; fades: boolean; style: LetteringStyle | null } | null
 }
 
 type Custom = FabricObject & { label?: string; vector?: boolean }
@@ -32,10 +34,32 @@ export function idOf(obj: object): number {
   return lastId
 }
 
-export const isText = (obj: FabricObject): obj is IText => "text" in obj
+export const isText = (obj: FabricObject): obj is FabricText => "text" in obj
+/** Text from before letterings existed has no styles to change */
+export const isLettering = (obj: FabricObject): obj is Lettering => obj.type === "lettering"
 export const isImage = (obj: FabricObject): obj is FabricImage => obj.type === "image"
 
 const cmPerUnit = (layout: EditorLayout) => layout.area.widthMm / layout.width / 10
+
+/** The colour that has to show up against the cloth by itself; null when a band or an outline carries the words */
+export function bareInk(obj: FabricText): string | null {
+  const fill = normalizeHex(obj.fill)
+  if (!fill || !isLettering(obj)) return fill
+  const rim = normalizeHex(obj.outline)
+  return obj.band || (rim && contrastRatio(fill, rim) >= MIN_TEXT_CONTRAST) ? null : fill
+}
+
+/** Words in nearly the colour of the band behind them, on any garment */
+export const lostOnBand = (obj: FabricText): boolean => isLettering(obj) && obj.band !== "" && isLowContrast(obj.fill, obj.band)
+
+const fades = (obj: FabricText, garmentHex: string): boolean =>
+  lostOnBand(obj) || isLowContrast(bareInk(obj), garmentHex)
+
+/** Gives words that cannot be read the ink that can */
+export function mendInk(obj: FabricObject, color: GarmentColor): void {
+  const onLightBand = isLettering(obj) && obj.band && contrastRatio(obj.band, "#141414") >= MIN_TEXT_CONTRAST
+  obj.set({ fill: isLettering(obj) && obj.band ? (onLightBand ? "#141414" : "#FFFFFF") : inkOn(color).hex })
+}
 
 export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: string): ObjectInfo {
   const cm = cmPerUnit(layout)
@@ -63,7 +87,10 @@ export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: st
         family: obj.fontFamily,
         color: normalizeHex(obj.fill),
         align: obj.textAlign,
-        fades: isLowContrast(obj.fill, garmentHex),
+        fades: fades(obj, garmentHex),
+        style: isLettering(obj)
+          ? { curve: obj.curve, spacing: obj.charSpacing, outline: obj.outline, block: obj.block, band: obj.band, worn: obj.worn }
+          : null,
       },
     }
   }
@@ -82,7 +109,7 @@ export const findObject = (canvas: Canvas, id: number): FabricObject | undefined
 
 /** Words are typed in the panel, which also works with a phone keyboard. Fabric's own typing would bypass it */
 export function typedInPanel(obj: FabricObject): void {
-  if (isText(obj)) obj.editable = false
+  if (isText(obj) && "editable" in obj) obj.editable = false
 }
 
 /** Sizes an object without undoing a stretch it was saved with */
@@ -111,14 +138,18 @@ export function setWidthCm(obj: FabricObject, widthCm: number, layout: EditorLay
 export const setAngle = (obj: FabricObject, angle: number) =>
   aroundCentre(obj, () => obj.set({ angle: Math.abs(angle) < 3 ? 0 : angle }))
 
-export const setTextProps = (obj: IText, props: Partial<Pick<IText, "text" | "fill" | "textAlign">>) =>
+export const setTextProps = (obj: FabricText, props: Partial<Pick<FabricText, "text" | "fill" | "textAlign">>) =>
   aroundCentre(obj, () => {
     obj.set(props)
     obj.initDimensions()
   })
 
+/** Changes how a lettering is drawn. Its letters keep their size, whatever is put around them */
+export const setStyle = (obj: Lettering, { spacing, ...style }: Partial<LetteringStyle>) =>
+  aroundCentre(obj, () => obj.set({ ...style, ...(spacing === undefined ? {} : { charSpacing: spacing }) }))
+
 /** Another font at the same printed width, so the design keeps its proportions */
-export function setFont(obj: IText, family: string, weight: number): void {
+export function setFont(obj: FabricText, family: string, weight: number): void {
   aroundCentre(obj, () => {
     const width = obj.getScaledWidth()
     obj.set({ fontFamily: family, fontWeight: weight, fontStyle: "normal" })

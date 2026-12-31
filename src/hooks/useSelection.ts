@@ -1,10 +1,10 @@
 "use client"
 
 import type { FabricObject } from "fabric"
-import { bringInside, changed, findObject, setWidthCm, shiftObject, typedInPanel } from "@/lib/canvas/objects"
+import { bringInside, changed, findObject, mendInk, setWidthCm, shiftObject, typedInPanel } from "@/lib/canvas/objects"
+import { STYLE_PROPS } from "@/lib/canvas/lettering-paint"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import type { Problem } from "@/lib/design/problems"
-import { inkOn } from "@/lib/print/contrast"
 import { useDesignStore } from "@/lib/store/design.store"
 
 /** Changes one object by id. `done: false` is for the steps in between, while a slider is dragged */
@@ -31,7 +31,7 @@ export async function duplicateObject(id: number): Promise<void> {
   const { canvas } = useDesignStore.getState()
   const obj = canvas && findObject(canvas, id)
   if (!canvas || !obj) return
-  const copy = await obj.clone(["label", "vector"])
+  const copy = await obj.clone(["label", "vector", ...STYLE_PROPS])
   typedInPanel(copy)
   copy.set({ left: copy.left + 40, top: copy.top + 40 })
   canvas.add(copy)
@@ -63,7 +63,7 @@ export function repair(problem: Problem): void {
     const sharpCm = objects.find((o) => o.id === id)?.sharpCm
     editObject(id, (obj, layout) => {
       if (problem.kind === "outside") bringInside(obj, layout)
-      else if (problem.kind === "fades") obj.set({ fill: inkOn(garment.color).hex })
+      else if (problem.kind === "fades") mendInk(obj, garment.color)
       else if (sharpCm) setWidthCm(obj, sharpCm, layout)
     })
   }

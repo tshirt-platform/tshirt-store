@@ -17,6 +17,7 @@ function problem(sides: SideExport[], garment: GarmentContext): string | null {
   if (sides.some((s) => s.textColors.some((fill) => isLowContrast(fill, garment.color.hex)))) {
     return `Chữ chìm vào áo ${garment.color.name.toLowerCase()}`
   }
+  if (sides.some((s) => s.lostOnBand)) return "Có chữ chìm vào dải nền"
   if (sides.some((s) => s.lowDpiImages > 0)) return "Có ảnh in ra sẽ không nét"
   return null
 }

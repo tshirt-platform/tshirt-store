@@ -15,7 +15,8 @@ interface SliderProps {
   onChange: (value: number) => void
 }
 
-function Slider({ label, shown, value, onChange, ...range }: SliderProps) {
+/** One undo step for a whole drag */
+export function Slider({ label, shown, value, onChange, ...range }: SliderProps) {
   const finish = () => {
     // One undo step for the whole drag, not one per pixel
     const { selectedId } = useDesignStore.getState()

@@ -21,6 +21,10 @@ export function firstProblem(objects: ObjectInfo[], color: GarmentColor): Proble
   if (outside.length > 0) {
     return { kind: "outside", ids: outside.map((o) => o.id), message: "Có phần nằm ngoài vùng in", repair: "Đưa vào trong" }
   }
+  const onBand = seen.filter((o) => o.text?.fades && o.text.style?.band)
+  if (onBand.length > 0) {
+    return { kind: "fades", ids: onBand.map((o) => o.id), message: "Chữ chìm vào dải nền", repair: "Đổi màu chữ" }
+  }
   const faded = seen.filter((o) => o.text?.fades)
   if (faded.length > 0) {
     const message = `Chữ chìm vào áo ${color.name.toLowerCase()}`
