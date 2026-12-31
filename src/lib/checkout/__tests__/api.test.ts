@@ -119,7 +119,7 @@ describe("placeOrder", () => {
   it("starts the session with the provider of the way to pay, and sends no amount along", async () => {
     const placed = await placeOrder({ ...input, payment: { id: "deposit", provider_id: "pp_sepay_deposit", percent: 50 } })
     expect(sdk.payment.initiatePaymentSession).toHaveBeenCalledWith({ id: "cart_1" }, { provider_id: "pp_sepay_deposit" })
-    expect(placed.payment).toBe("deposit")
+    expect(placed).toMatchObject({ payment: "deposit", transferFirst: 212000 })
   })
 
   it("does not send an empty note", async () => {
@@ -141,22 +141,22 @@ describe("placeOrder", () => {
 
 describe("summarizeOrder", () => {
   it("falls back to the form's ward and province when the order has no address", () => {
-    const s = summarizeOrder({ ...order, shipping_address: null }, "Phường X", "Tỉnh Y", "cod")
+    const s = summarizeOrder({ ...order, shipping_address: null }, "Phường X", "Tỉnh Y", COD)
     expect(s.address).toBeNull()
-    const t = summarizeOrder({ ...order, shipping_address: { first_name: "A", address_1: "1 Phố" } }, "Phường X", "Tỉnh Y", "cod")
+    const t = summarizeOrder({ ...order, shipping_address: { first_name: "A", address_1: "1 Phố" } }, "Phường X", "Tỉnh Y", COD)
     expect(t.address).toMatchObject({ ward: "Phường X", province: "Tỉnh Y" })
   })
 })
 
 describe("remembered order", () => {
   it("is only recalled for the same order id", () => {
-    rememberOrder(summarizeOrder(order, "", "", "cod"))
+    rememberOrder(summarizeOrder(order, "", "", COD))
     expect(recallOrder("order_1")?.total).toBe(423000)
     expect(recallOrder("order_2")).toBeNull()
   })
 
   it("lets the customer open order tracking without typing the email again", () => {
-    rememberOrder(summarizeOrder(order, "", "", "cod"))
+    rememberOrder(summarizeOrder(order, "", "", COD))
     expect(recallLookup("order_1")).toBe("a@example.com")
   })
 })

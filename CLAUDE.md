@@ -142,6 +142,11 @@ interface DesignState {
 ```
 Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
 
+### Paying
+- `src/lib/payments/` holds the ways to pay (`/store/payment-options`) and the transfer of one order. Amounts at checkout are
+  a preview with the server's rounding (`depositOf`); the payment page shows only what the server says
+- A transfer is paid after the order exists, on `/orders/[id]/payment`, which asks every few seconds until the money is there
+
 ### 3D Scenes (three.js)
 - `src/lib/workshop/` draws the home page process, `src/lib/workshop/order/` the order page. Import `three` only from
   there, and load both with `import()` so that no other page downloads it

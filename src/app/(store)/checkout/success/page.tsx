@@ -98,6 +98,18 @@ function SuccessContent() {
             <dt>{byTransfer ? "Tổng cộng" : "Tổng cộng (thu khi nhận hàng)"}</dt>
             <dd>{formatVND(order.total)}</dd>
           </div>
+          {byTransfer && (
+            <>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Chuyển khoản trước khi in</dt>
+                <dd>{formatVND(order.transferFirst)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Trả khi nhận hàng</dt>
+                <dd>{formatVND(order.total - order.transferFirst)}</dd>
+              </div>
+            </>
+          )}
         </dl>
         {order.address && (
           <div className="border-t border-line pt-4">

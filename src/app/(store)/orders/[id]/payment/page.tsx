@@ -24,6 +24,7 @@ function lead(p: TransferPayment): string {
       : `Đơn #${p.display_id} đã huỷ, bạn không cần chuyển khoản nữa.`
   }
   const later = p.on_delivery > 0 ? `, ${formatVND(p.on_delivery)} còn lại trả khi nhận áo` : ""
+  if (p.status === "partial") return `Đơn #${p.display_id} cần đủ ${formatVND(p.due)}${p.plan === "deposit" ? " tiền cọc" : ""} thì cửa hàng mới bắt đầu in${later}.`
   return `Đơn #${p.display_id} đã được ghi nhận. Bạn chuyển ${formatVND(p.due)}${p.plan === "deposit" ? " tiền cọc" : ""} để cửa hàng bắt đầu in${later}.`
 }
 

@@ -1,5 +1,6 @@
 import { medusa } from "@/lib/medusa"
 import { rememberLookup } from "@/lib/orders/api"
+import { splitTotal } from "@/lib/payments/amounts"
 import type { PayMethod, PaymentOption } from "@/lib/payments/api"
 import type { CheckoutFormValues } from "./schema"
 
@@ -19,6 +20,8 @@ export interface PlacedOrder {
   shippingTotal: number
   total: number
   payment: PayMethod
+  /** What is transferred first; the rest is paid on delivery */
+  transferFirst: number
   address: {
     name: string
     phone: string
@@ -95,7 +98,7 @@ interface RawShippingOption {
   type?: { description?: string | null } | null
 }
 
-export function summarizeOrder(order: CompletedOrder, wardName: string, provinceName: string, payment: PayMethod): PlacedOrder {
+export function summarizeOrder(order: CompletedOrder, wardName: string, provinceName: string, payment: PaymentOption): PlacedOrder {
   const a = order.shipping_address
   return {
     id: order.id,
@@ -105,7 +108,8 @@ export function summarizeOrder(order: CompletedOrder, wardName: string, province
     subtotal: order.item_subtotal ?? order.subtotal ?? 0,
     shippingTotal: order.shipping_total ?? 0,
     total: order.total,
-    payment,
+    payment: payment.id,
+    transferFirst: splitTotal(payment, order.total).now,
     address: a
       ? {
           name: [a.first_name, a.last_name].filter(Boolean).join(" "),
@@ -148,7 +152,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
   if (result.type !== "order") {
     throw new Error(result.error?.message ?? "Không hoàn tất được đơn hàng")
   }
-  return summarizeOrder(result.order as unknown as CompletedOrder, wardName, provinceName, payment.id)
+  return summarizeOrder(result.order as unknown as CompletedOrder, wardName, provinceName, payment)
 }
 
 const LAST_ORDER_KEY = "tshirt_last_order"
