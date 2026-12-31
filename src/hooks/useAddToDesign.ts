@@ -44,8 +44,8 @@ export function startFromLink(): boolean {
   url.searchParams.delete("template")
   window.history.replaceState(null, "", url)
   if (!text && !template) {
-    // An old link: the shop has put the template away since. The editor opens as it always does
-    toast("Mẫu này không còn nữa. Bạn vẫn có thể tự thiết kế hoặc chọn mẫu khác.")
+    // An old link: the shop has put the template away, or no longer offers it for this product
+    toast("Không mở được mẫu trong đường link này. Bạn vẫn có thể tự thiết kế hoặc chọn mẫu khác.")
     return false
   }
   void onEasel((easel) => (template ? addTemplate(easel, template) : addSentence(easel, text ?? "")))

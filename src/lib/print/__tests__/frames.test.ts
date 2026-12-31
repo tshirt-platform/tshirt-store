@@ -1,7 +1,8 @@
 import { DEFAULT_PRINT_CONFIG_META, toArtRect } from "@tshirt-platform/shared"
 import { describe, expect, it } from "vitest"
 import { isSmallFrame, viewportFor } from "@/lib/canvas/camera"
-import { fitLines, TEMPLATES } from "@/lib/canvas/templates"
+import { fitLines } from "@/lib/canvas/templates"
+import { STARTER_LINES } from "@/lib/canvas/__tests__/starter-lines"
 import { stripHeight } from "@/lib/design/export"
 import { printRectInArt } from "@/lib/design/flat-preview"
 import { buildCartMetadata } from "@/lib/design/save"
@@ -70,7 +71,7 @@ describe("the view", () => {
 })
 
 describe("fitting into a frame", () => {
-  const lines = TEMPLATES.flatMap((t) => (t.kind === "text" ? t.lines : []))
+  const lines = STARTER_LINES
 
   it("leaves templates alone on a chest print and shrinks them into a wide strip", () => {
     expect(fitLines(lines, { width: 800, height: 1143 })).toBe(lines)

@@ -22,6 +22,8 @@ export const lineSchema: z.ZodType<TemplateLine> = z.object({
 })
 export const linesSchema = z.array(lineSchema).max(8)
 
+const version = z.string().regex(/^[\w-]{1,64}$/)
+
 const base = {
   id: z.string().regex(/^[\w-]{1,64}$/),
   name: z.string().min(1),
@@ -29,7 +31,7 @@ const base = {
 }
 const templateSchema = z.discriminatedUnion("kind", [
   z.object({ ...base, kind: z.literal("text"), lines: linesSchema.min(1) }),
-  z.object({ ...base, kind: z.literal("picture"), picture: z.object({ version: z.string().regex(/^[\w-]{1,64}$/) }) }),
+  z.object({ ...base, kind: z.literal("picture"), picture: z.object({ version }), thumb_version: version.nullish() }),
 ])
 
 /** Reads the backend's answer. A template this version cannot draw is left out, the others stay */
@@ -39,9 +41,9 @@ export function readTemplates(body: unknown): DesignTemplate[] {
     const parsed = templateSchema.safeParse(raw)
     if (!parsed.success) return []
     if (parsed.data.kind === "text") return [parsed.data]
-    const { id, name, cloth, picture } = parsed.data
+    const { id, name, cloth, picture, thumb_version } = parsed.data
     // Through this site, so that a canvas may read them whatever the bucket allows
-    const at = (file: string) => `/api/design-templates/${id}/${file}?v=${picture.version}`
-    return [{ id, name, cloth, kind: "picture", src: at("picture"), thumb: at("thumb") }]
+    const at = (file: string, v: string) => `/api/design-templates/${id}/${file}?v=${v}`
+    return [{ id, name, cloth, kind: "picture", src: at("picture", picture.version), thumb: at("thumb", thumb_version ?? picture.version) }]
   })
 }
