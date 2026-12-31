@@ -32,7 +32,8 @@ export function OnPeople({ ids, artwork, hex, href }: Props) {
     const seen = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "600px" })
     seen.observe(box.current)
     return () => seen.disconnect()
-  }, [])
+    // There is no box to watch until the shirt has arrived
+  }, [offered])
 
   useEffect(() => {
     if (!near) return
