@@ -80,6 +80,46 @@ describe("hydrate", () => {
   })
 })
 
+describe("a cart that has become an order", () => {
+  const ordered = (id: string) => ({ cart: { ...cartOf(id), completed_at: "2026-12-31" } })
+
+  it("is kept in mind until its order was shown, next to a new cart", async () => {
+    storage.set("tshirt_cart_id", "cart_old")
+    sdk.cart.retrieve.mockResolvedValue(ordered("cart_old"))
+    sdk.cart.create.mockResolvedValue({ cart: cartOf("cart_new") })
+    const { useCartStore } = await fresh()
+    await useCartStore.getState().hydrate()
+    expect(useCartStore.getState().placedCartId).toBe("cart_old")
+
+    useCartStore.getState().clear("cart_old")
+    expect(useCartStore.getState()).toMatchObject({ placedCartId: null, cart: { id: "cart_new" } })
+    expect([...storage]).toEqual([["tshirt_cart_id", "cart_new"]])
+  })
+
+  it("takes a new design into a new cart when another tab placed the order", async () => {
+    storage.set("tshirt_cart_id", "cart_1")
+    sdk.cart.retrieve.mockResolvedValueOnce({ cart: cartOf("cart_1", [line("l1")]) }).mockResolvedValue(ordered("cart_1"))
+    sdk.cart.create.mockResolvedValue({ cart: cartOf("cart_new") })
+    sdk.cart.createLineItem.mockRejectedValueOnce(new Error("already completed")).mockResolvedValue({ cart: cartOf("cart_new", [line("l2")]) })
+    const { useCartStore } = await fresh()
+    await useCartStore.getState().hydrate()
+    await useCartStore.getState().addDesign({ variantId: "v", quantity: 1, metadata: {} })
+    expect(sdk.cart.createLineItem.mock.calls.map((c) => c[0])).toEqual(["cart_1", "cart_new"])
+    expect(useCartStore.getState()).toMatchObject({ placedCartId: "cart_1", cart: { id: "cart_new" } })
+  })
+
+  it("says so in Vietnamese when one of its lines is changed", async () => {
+    storage.set("tshirt_cart_id", "cart_1")
+    sdk.cart.retrieve.mockResolvedValueOnce({ cart: cartOf("cart_1", [line("l1")]) }).mockResolvedValue(ordered("cart_1"))
+    sdk.cart.create.mockResolvedValue({ cart: cartOf("cart_new") })
+    sdk.cart.updateLineItem.mockRejectedValue(new Error("already completed"))
+    const { useCartStore } = await fresh()
+    await useCartStore.getState().hydrate()
+    await expect(useCartStore.getState().setQuantity("l1", 3)).rejects.toThrow("đã được đặt thành đơn")
+    expect(useCartStore.getState()).toMatchObject({ placedCartId: "cart_1", cart: { id: "cart_new" }, busyLineId: null })
+  })
+})
+
 describe("selectors", () => {
   it("return the same array while the cart is empty, so React can tell nothing changed", async () => {
     const { useCartStore, selectItems } = await fresh()
@@ -205,7 +245,7 @@ describe("clear", () => {
     const { useCartStore } = await fresh()
     await useCartStore.getState().hydrate()
 
-    useCartStore.getState().clear()
+    useCartStore.getState().clear("cart_1")
 
     expect(useCartStore.getState().cart).toBeNull()
     expect(useCartStore.getState().status).toBe("idle")

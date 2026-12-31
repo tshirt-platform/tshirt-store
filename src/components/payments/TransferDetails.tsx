@@ -23,10 +23,7 @@ export function TransferDetails({ payment }: { payment: TransferPayment }) {
       )}
       <section className="inked grid gap-6 bg-white p-5 md:grid-cols-[18rem_1fr] md:p-6" aria-label="Thông tin chuyển khoản">
         <div className="flex flex-col items-center gap-3">
-          <QrPicture url={transfer.qr_url} />
-          <p className="text-muted-foreground text-center text-sm md:hidden">
-            Lưu ảnh (hoặc nhấn giữ ảnh), rồi trong app ngân hàng chọn quét QR từ thư viện ảnh.
-          </p>
+          <QrPicture url={transfer.qr_url} orderId={payment.order_id} />
         </div>
         <div>
           <dl>

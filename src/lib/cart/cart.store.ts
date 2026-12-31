@@ -8,6 +8,8 @@ interface CartState {
   /** Line being changed, so its row can show a spinner */
   busyLineId: string | null
   error: string | null
+  /** A cart that turned out to be an order the customer has not seen yet */
+  placedCartId: string | null
   hydrate: () => Promise<void>
   /** Loads the cart only if this visitor already has one (header badge) */
   restore: () => Promise<void>
@@ -19,8 +21,8 @@ interface CartState {
   setQuantity: (lineId: string, quantity: number) => Promise<void>
   replaceDesign: (lineId: string, metadata: Record<string, unknown>) => Promise<void>
   remove: (lineId: string) => Promise<void>
-  /** Forgets the cart once it has become an order */
-  clear: () => void
+  /** Forgets a cart once its order is on screen */
+  clear: (cartId: string) => void
 }
 
 const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
@@ -40,6 +42,13 @@ export const useCartStore = create<CartState>((set, get) => {
     try {
       set({ cart: await run(previous.id, previous), busyLineId: null })
     } catch (e) {
+      if (await api.isPlaced(previous.id)) {
+        // Ordered from another tab, or the answer to the order got lost
+        set({ cart: null, busyLineId: null })
+        await get().hydrate()
+        if (lineId === null && get().cart) return mutate(null, null, run)
+        throw new Error("Giỏ hàng này đã được đặt thành đơn")
+      }
       set({ cart: previous, busyLineId: null, error: message(e, "Không cập nhật được giỏ hàng") })
       throw e
     }
@@ -50,11 +59,13 @@ export const useCartStore = create<CartState>((set, get) => {
     status: "idle",
     busyLineId: null,
     error: null,
+    placedCartId: null,
 
     hydrate: async () => {
       set({ status: "loading", error: null })
       try {
-        set({ cart: await api.loadOrCreateCart(), status: "ready" })
+        const cart = await api.loadOrCreateCart()
+        set({ cart, status: "ready", placedCartId: api.readPlacedCartId() })
       } catch (e) {
         set({ status: "error", error: message(e, "Không tải được giỏ hàng") })
       }
@@ -92,9 +103,12 @@ export const useCartStore = create<CartState>((set, get) => {
         (id) => api.removeLine(id, lineId)
       ),
 
-    clear: () => {
-      api.storeCartId(null)
-      set({ cart: null, status: "idle", busyLineId: null, error: null })
+    clear: (cartId) => {
+      api.forgetCart(cartId)
+      set((s) => ({
+        placedCartId: s.placedCartId === cartId ? null : s.placedCartId,
+        ...(s.cart?.id === cartId ? { cart: null, status: "idle", busyLineId: null, error: null } : {}),
+      }))
     },
   }
 })

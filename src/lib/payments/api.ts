@@ -50,4 +50,16 @@ export async function fetchTransferPayment(orderId: string): Promise<TransferPay
   return status === 404 ? null : (body.payment ?? null)
 }
 
+/** The QR picture as a file for the phone's share sheet; null when it cannot be had */
+export async function fetchQrFile(orderId: string): Promise<File | null> {
+  try {
+    const res = await fetch(`${env.NEXT_PUBLIC_MEDUSA_URL}/store/transfer-payments/${encodeURIComponent(orderId)}/qr`, {
+      headers: { "x-publishable-api-key": env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY },
+    })
+    return res.ok ? new File([await res.blob()], "ma-qr-chuyen-khoan.png", { type: "image/png" }) : null
+  } catch {
+    return null
+  }
+}
+
 export const paymentPath = (orderId: string) => `/orders/${encodeURIComponent(orderId)}/payment`

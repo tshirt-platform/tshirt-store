@@ -14,6 +14,7 @@ const HEADING: Record<TransferPayment["status"], string> = {
 }
 
 function lead(p: TransferPayment): string {
+  if (p.status === "paid" && p.total === 0) return `Đơn #${p.display_id} không phải trả tiền. Cửa hàng sẽ bắt đầu in.`
   if (p.status === "paid") {
     const later = p.on_delivery > 0 ? `Khi nhận áo bạn trả nốt ${formatVND(p.on_delivery)}.` : "Khi nhận áo bạn không phải trả gì nữa."
     return `Cửa hàng đã nhận ${formatVND(p.received)} cho đơn #${p.display_id} và sẽ bắt đầu in. ${later}`
@@ -51,7 +52,7 @@ export default function TransferPage({ params }: { params: Promise<{ id: string 
         {payment.status === "paid" && (
           <span className="flex size-14 items-center justify-center rounded-full bg-leaf text-white"><Check className="size-7" aria-hidden /></span>
         )}
-        <h1 className="display text-6xl lg:text-8xl">{HEADING[payment.status]}</h1>
+        <h1 className="display text-6xl lg:text-8xl">{payment.status === "paid" && payment.total === 0 ? "Đã nhận đơn" : HEADING[payment.status]}</h1>
         <p className="max-w-2xl">{lead(payment)}</p>
         {payment.status === "paid" && payment.to_return > 0 && (
           <p className="max-w-2xl border-[2.5px] border-ink bg-sun p-3">

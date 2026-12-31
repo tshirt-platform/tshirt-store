@@ -1,7 +1,7 @@
 import { medusa } from "@/lib/medusa"
-import { rememberLookup } from "@/lib/orders/api"
+import { isNetworkError } from "@/lib/errors"
 import { splitTotal } from "@/lib/payments/amounts"
-import type { PayMethod, PaymentOption } from "@/lib/payments/api"
+import { fetchTransferPayment, paymentPath, type PayMethod, type PaymentOption } from "@/lib/payments/api"
 import type { CheckoutFormValues } from "./schema"
 
 export interface ShippingChoice {
@@ -98,7 +98,9 @@ interface RawShippingOption {
   type?: { description?: string | null } | null
 }
 
-export function summarizeOrder(order: CompletedOrder, wardName: string, provinceName: string, payment: PaymentOption): PlacedOrder {
+type Paid = Pick<PlacedOrder, "payment" | "transferFirst">
+
+export function summarizeOrder(order: CompletedOrder, wardName: string, provinceName: string, paid: Paid): PlacedOrder {
   const a = order.shipping_address
   return {
     id: order.id,
@@ -107,9 +109,8 @@ export function summarizeOrder(order: CompletedOrder, wardName: string, province
     currency: order.currency_code,
     subtotal: order.item_subtotal ?? order.subtotal ?? 0,
     shippingTotal: order.shipping_total ?? 0,
-    total: order.total,
-    payment: payment.id,
-    transferFirst: splitTotal(payment, order.total).now,
+    total: Math.round(order.total),
+    ...paid,
     address: a
       ? {
           name: [a.first_name, a.last_name].filter(Boolean).join(" "),
@@ -134,57 +135,62 @@ export function summarizeOrder(order: CompletedOrder, wardName: string, province
  * Throws with a message the customer can read.
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
+  try {
+    return await order(input)
+  } catch (e) {
+    // The order may exist all the same: its answer got lost, or another tab placed it
+    const placed = await findPlacedOrder(input.cartId).catch((again: unknown) => {
+      throw isNetworkError(e) ? e : again
+    })
+    if (placed) return placed
+    throw e
+  }
+}
+
+async function order(input: PlaceOrderInput): Promise<PlacedOrder> {
   const { cartId, form, provinceName, wardName, shippingOptionId, payment } = input
   const address = toShippingAddress(form, provinceName, wardName)
+  // The server refuses the order when the deposit is no longer the one the customer was shown
+  const metadata = {
+    ...(form.note ? { note: form.note } : {}),
+    ...(payment.id === "deposit" ? { deposit_percent: payment.percent } : {}),
+  }
 
   await medusa.store.cart.update(cartId, {
     email: form.email.trim(),
     shipping_address: address,
     billing_address: address,
-    ...(form.note ? { metadata: { note: form.note } } : {}),
+    ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
   })
   await medusa.store.cart.addShippingMethod(cartId, { option_id: shippingOptionId })
 
   const { cart } = await medusa.store.cart.retrieve(cartId)
   await medusa.store.payment.initiatePaymentSession(cart, { provider_id: payment.provider_id })
 
+  const completed = await completeCart(cartId)
+  return summarizeOrder(completed, wardName, provinceName, {
+    payment: payment.id, transferFirst: splitTotal(payment, completed.total).now,
+  })
+}
+
+/** Completing a cart again returns the order it became */
+async function completeCart(cartId: string): Promise<CompletedOrder> {
   const result = await medusa.store.cart.complete(cartId)
   if (result.type !== "order") {
     throw new Error(result.error?.message ?? "Không hoàn tất được đơn hàng")
   }
-  return summarizeOrder(result.order as unknown as CompletedOrder, wardName, provinceName, payment)
+  return result.order as unknown as CompletedOrder
 }
 
-const LAST_ORDER_KEY = "tshirt_last_order"
-
-/** The store API only shows an order to a signed-in customer, so the success page reads the order it was just given */
-export function rememberOrder(order: PlacedOrder): void {
-  try {
-    window.sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order))
-  } catch {
-    // the page then shows the order number alone
-  }
-  // The customer who just ordered can open tracking without typing the email again
-  if (order.email) rememberLookup(order.id, order.email)
+/** The order a cart has already become, paid the way it was placed; null while the cart is still open */
+export async function findPlacedOrder(cartId: string): Promise<PlacedOrder | null> {
+  const { cart } = await medusa.store.cart.retrieve(cartId)
+  if (!(cart as { completed_at?: string | null }).completed_at) return null
+  const completed = await completeCart(cartId)
+  const transfer = await fetchTransferPayment(completed.id)
+  return summarizeOrder(completed, "", "", { payment: transfer?.plan ?? "cod", transferFirst: transfer?.due ?? 0 })
 }
 
-/** The stored order as text: a string is a stable snapshot for useSyncExternalStore, a parsed object is not */
-export function readRememberedOrder(): string | null {
-  try {
-    return window.sessionStorage.getItem(LAST_ORDER_KEY)
-  } catch {
-    return null
-  }
-}
-
-export function parseRememberedOrder(raw: string | null, id: string): PlacedOrder | null {
-  if (!raw) return null
-  try {
-    const order = JSON.parse(raw) as PlacedOrder
-    return order.id === id ? order : null
-  } catch {
-    return null
-  }
-}
-
-export const recallOrder = (id: string): PlacedOrder | null => parseRememberedOrder(readRememberedOrder(), id)
+/** Where to go once an order exists: to the transfer, unless there is nothing to transfer */
+export const afterOrderPath = (placed: Pick<PlacedOrder, "id" | "transferFirst">): string =>
+  placed.transferFirst > 0 ? paymentPath(placed.id) : `/checkout/success?orderId=${encodeURIComponent(placed.id)}`

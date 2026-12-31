@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
@@ -11,17 +11,12 @@ import { PaymentMethods } from "@/components/checkout/PaymentMethods"
 import { ShippingChoices } from "@/components/checkout/ShippingChoices"
 import { useCartStore, selectItems } from "@/lib/cart/cart.store"
 import { cartSubtotal } from "@/lib/cart/line-item"
-import {
-  listShippingChoices,
-  placeOrder,
-  rememberOrder,
-  type ShippingChoice,
-} from "@/lib/checkout/api"
+import { listShippingChoices, placeOrder, type ShippingChoice } from "@/lib/checkout/api"
 import type { CheckoutFormValues } from "@/lib/checkout/schema"
 import { friendlyError } from "@/lib/errors"
 import { splitTotal } from "@/lib/payments/amounts"
-import { paymentPath } from "@/lib/payments/api"
 import { usePaymentOptions } from "@/hooks/usePaymentOptions"
+import { usePlacedOrder } from "@/hooks/usePlacedOrder"
 
 const FORM_ID = "checkout-form"
 
@@ -29,7 +24,9 @@ export default function CheckoutPage() {
   const router = useRouter()
   const status = useCartStore((s) => s.status)
   const cartId = useCartStore((s) => s.cart?.id ?? null)
+  const placedCartId = useCartStore((s) => s.placedCartId)
   const items = useCartStore(selectItems)
+  const { show, open } = usePlacedOrder()
 
   const [choices, setChoices] = useState<ShippingChoice[] | null>(null)
   const [choiceError, setChoiceError] = useState<string | null>(null)
@@ -38,14 +35,21 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false)
   // Once the order exists the cart is emptied; that must not bounce the customer back to /cart
   const [placed, setPlaced] = useState(false)
+  const opening = useRef(false)
 
   useEffect(() => {
     void useCartStore.getState().hydrate()
   }, [])
 
   useEffect(() => {
-    if (status === "ready" && items.length === 0 && !placed) router.replace("/cart")
-  }, [status, items.length, placed, router])
+    if (status !== "ready" || items.length > 0 || placed || opening.current) return
+    if (!placedCartId) return router.replace("/cart")
+    // The order went through but its answer got lost, and the customer came back or reloaded the page
+    opening.current = true
+    void open(placedCartId).then((shown) => {
+      if (!shown) router.replace("/cart")
+    })
+  }, [status, items.length, placed, placedCartId, open, router])
 
   useEffect(() => {
     if (!cartId) return
@@ -70,13 +74,11 @@ export default function CheckoutPage() {
     try {
       const order = await placeOrder({ cartId, form, shippingOptionId: shippingId, payment: pay.chosen, ...names })
       setPlaced(true)
-      rememberOrder(order)
-      useCartStore.getState().clear()
-      router.push(order.payment === "cod" ? `/checkout/success?orderId=${encodeURIComponent(order.id)}` : paymentPath(order.id))
+      show(cartId, order)
     } catch (e) {
       toast.error(friendlyError(e, "Không đặt được hàng, vui lòng thử lại"))
       setSubmitting(false)
-      // The shop may just have switched this way to pay off
+      // The shop may just have switched this way to pay off, or changed the deposit
       pay.reload()
     }
   }

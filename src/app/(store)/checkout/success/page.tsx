@@ -9,7 +9,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { formatVND } from "@/lib/format"
 import { paymentPath } from "@/lib/payments/api"
-import { parseRememberedOrder, readRememberedOrder } from "@/lib/checkout/api"
+import { parseRememberedOrder, readRememberedOrder } from "@/lib/checkout/remembered"
 
 const subscribe = () => () => {}
 
@@ -36,7 +36,8 @@ function SuccessContent() {
     )
   }
 
-  const byTransfer = order.payment === "deposit" || order.payment === "full"
+  const free = order.total === 0
+  const byTransfer = !free && order.payment !== "cod"
   const shown = order.displayId ? `#${order.displayId}` : orderId
 
   async function copy() {
@@ -63,7 +64,7 @@ function SuccessContent() {
         <p className="text-muted-foreground mt-1 text-sm">
           {byTransfer
             ? "Đơn đã được ghi lại. Cửa hàng bắt đầu in khi nhận được chuyển khoản."
-            : "Cảm ơn bạn. Đơn đã được ghi lại, giữ mã đơn để theo dõi."}
+            : `Cảm ơn bạn. Đơn đã được ghi lại${free ? " và bạn không phải trả gì" : ""}, giữ mã đơn để theo dõi.`}
         </p>
         <button
           type="button"
@@ -95,7 +96,7 @@ function SuccessContent() {
             <dd>{formatVND(order.shippingTotal)}</dd>
           </div>
           <div className="flex justify-between text-base font-semibold">
-            <dt>{byTransfer ? "Tổng cộng" : "Tổng cộng (thu khi nhận hàng)"}</dt>
+            <dt>{byTransfer || free ? "Tổng cộng" : "Tổng cộng (thu khi nhận hàng)"}</dt>
             <dd>{formatVND(order.total)}</dd>
           </div>
           {byTransfer && (

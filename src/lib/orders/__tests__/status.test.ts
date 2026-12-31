@@ -44,10 +44,15 @@ describe("deriveProgress", () => {
   })
 })
 
+it("believes a cancelled order over its prints", () => {
+  expect(deriveProgress(jobs("pending"), true, true)).toMatchObject({ cancelled: true, headline: "Đơn hàng đã bị huỷ" })
+  expect(paymentLines({ method: "cod", status: "canceled" }, false, true)).toEqual(["Đơn đã huỷ, không cần trả tiền"])
+})
+
 describe("an order paid by transfer", () => {
   const vnd = (s: string) => s.replace(/\s/g, " ")
-  const lines = (over: object, delivered = false) =>
-    paymentLines({ method: "deposit", status: "authorized", transfer: { waiting: false, due: 112000, received: 0, missing: 0, on_delivery: 112000, to_return: 0, ...over } }, delivered).map(vnd)
+  const lines = (over: object, delivered = false, canceled = false) =>
+    paymentLines({ method: "deposit", status: "authorized", transfer: { waiting: false, due: 112000, received: 0, missing: 0, on_delivery: 112000, to_return: 0, ...over } }, delivered, canceled).map(vnd)
 
   it("waits before the first step, but never hides where the shirts really are", () => {
     expect(deriveProgress(jobs("pending"), true)).toMatchObject({ step: 0, headline: "Chờ bạn chuyển khoản" })
@@ -61,7 +66,8 @@ describe("an order paid by transfer", () => {
     expect(lines({ received: 112000 })).toEqual(["Đã nhận 112.000 ₫ chuyển khoản", "Trả 112.000 ₫ khi nhận hàng"])
     expect(lines({ received: 112000 }, true)[1]).toBe("Đã trả 112.000 ₫ khi nhận hàng")
     expect(lines({ received: 250000, on_delivery: 0, to_return: 26000 })).toEqual(["Đã nhận 250.000 ₫ chuyển khoản", "Cửa hàng sẽ trả lại bạn 26.000 ₫"])
-    expect(lines({ on_delivery: 0 })).toEqual(["Đơn đã huỷ, không cần chuyển khoản"])
+    expect(lines({ on_delivery: 0 }, false, true)).toEqual(["Đơn đã huỷ, không cần chuyển khoản"])
+    expect(lines({ on_delivery: 0 })).toEqual(["Đơn này không phải trả tiền"])
   })
 })
 

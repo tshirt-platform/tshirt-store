@@ -50,7 +50,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
     )
   }
 
-  const progress = deriveProgress(order.jobs, order.payment.transfer?.waiting)
+  const progress = deriveProgress(order.jobs, order.payment.transfer?.waiting, order.canceled)
   const tracking = trackingNumbers(order.jobs)
   const address = order.shipping_address
   const payNow = order.payment.transfer?.waiting === true && !progress.cancelled
@@ -96,6 +96,12 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
               <dt className="text-muted-foreground">Phí vận chuyển</dt>
               <dd>{formatVND(order.shipping_total)}</dd>
             </div>
+            {(order.adjustment ?? 0) !== 0 && (
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Giảm giá và điều chỉnh</dt>
+                <dd>{formatVND(order.adjustment ?? 0)}</dd>
+              </div>
+            )}
             <div className="flex justify-between text-base font-semibold">
               <dt>Tổng cộng</dt>
               <dd>{formatVND(order.total)}</dd>
@@ -121,7 +127,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
             <h2 className="mb-2 display text-3xl">Thanh toán</h2>
             <p className="text-muted-foreground">
               {PAYMENT_METHOD_LABEL[order.payment.method] ?? order.payment.method}
-              {paymentLines(order.payment, progress.step === 3).map((line) => <span key={line} className="block">{line}</span>)}
+              {paymentLines(order.payment, progress.step === 3, progress.cancelled).map((line) => <span key={line} className="block">{line}</span>)}
             </p>
           </section>
         </div>

@@ -13,12 +13,15 @@ export interface Progress {
   headline: string
 }
 
+const CANCELLED: Progress = { step: 0, cancelled: true, headline: "Đơn hàng đã bị huỷ" }
+
 /**
  * Where an order stands, from the state of its print jobs. Cancelled jobs are ignored
  * while others are live, and only when every job is cancelled is the order cancelled.
  * An order with no jobs yet has just been placed, and one whose transfer is missing is not printed until it arrives.
  */
-export function deriveProgress(jobs: Pick<TrackedJob, "status">[], waitingForMoney = false): Progress {
+export function deriveProgress(jobs: Pick<TrackedJob, "status">[], waitingForMoney = false, canceled = false): Progress {
+  if (canceled) return CANCELLED
   const progress = progressOf(jobs)
   const held = waitingForMoney && progress.step === 0 && !progress.cancelled
   return held ? { step: 0, cancelled: false, headline: "Chờ bạn chuyển khoản" } : progress
@@ -28,7 +31,7 @@ function progressOf(jobs: Pick<TrackedJob, "status">[]): Progress {
   if (jobs.length === 0) return { step: 0, cancelled: false, headline: "Đơn hàng đã được ghi nhận" }
 
   const live = jobs.filter((j) => j.status !== "cancelled")
-  if (live.length === 0) return { step: 0, cancelled: true, headline: "Đơn hàng đã bị huỷ" }
+  if (live.length === 0) return CANCELLED
 
   const all = (...statuses: string[]) => live.every((j) => statuses.includes(j.status))
   const some = (...statuses: string[]) => live.some((j) => statuses.includes(j.status))
@@ -82,8 +85,9 @@ export const PAYMENT_METHOD_LABEL: Record<string, string> = {
 }
 
 /** What was paid by transfer and what is still to pay, one thing per line */
-export function paymentLines(payment: TrackedOrder["payment"], delivered = false): string[] {
+export function paymentLines(payment: TrackedOrder["payment"], delivered = false, canceled = false): string[] {
   const t = payment.transfer
+  if (!t && canceled) return ["Đơn đã huỷ, không cần trả tiền"]
   if (!t) return [paymentStatusLabel(payment.method, payment.status, delivered)]
   const back = t.to_return > 0 ? [`Cửa hàng sẽ trả lại bạn ${formatVND(t.to_return)}`] : []
   if (t.waiting) {
@@ -91,7 +95,7 @@ export function paymentLines(payment: TrackedOrder["payment"], delivered = false
       ? [`Đã nhận ${formatVND(t.received)}, còn thiếu ${formatVND(t.missing)}`]
       : [`Cần chuyển ${formatVND(t.due)} để bắt đầu in`]
   }
-  if (t.received === 0) return ["Đơn đã huỷ, không cần chuyển khoản"]
+  if (t.received === 0) return [canceled ? "Đơn đã huỷ, không cần chuyển khoản" : "Đơn này không phải trả tiền"]
   const rest = t.on_delivery > 0 ? [`${delivered ? "Đã trả" : "Trả"} ${formatVND(t.on_delivery)} khi nhận hàng`] : []
   return [`Đã nhận ${formatVND(t.received)} chuyển khoản`, ...rest, ...back]
 }

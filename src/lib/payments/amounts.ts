@@ -9,7 +9,9 @@ export function depositOf(total: number, percent: number): number {
 }
 
 /** What is transferred before printing, and what is handed to the courier */
-export function splitTotal(option: PaymentOption, total: number): { now: number; later: number } {
+export function splitTotal(option: PaymentOption, exact: number): { now: number; later: number } {
+  // Nobody can transfer part of a dong, so the server rounds a discounted total too
+  const total = Math.round(exact)
   if (option.id === "cod") return { now: 0, later: total }
   const now = option.id === "full" ? total : depositOf(total, option.percent ?? 50)
   return { now, later: total - now }

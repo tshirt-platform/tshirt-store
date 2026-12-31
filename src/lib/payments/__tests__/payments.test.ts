@@ -24,6 +24,8 @@ describe("amounts shown at checkout", () => {
     expect(splitTotal(option("cod"), 224500)).toEqual({ now: 0, later: 224500 })
     expect(splitTotal(option("full"), 224500)).toEqual({ now: 224500, later: 0 })
     expect(splitTotal(option("deposit"), 224500)).toEqual({ now: 67000, later: 157500 })
+    // A discount may leave half a dong
+    expect(splitTotal(option("full"), 158363.5)).toEqual({ now: 158364, later: 0 })
   })
 })
 
