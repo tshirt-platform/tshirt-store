@@ -26,14 +26,23 @@ export interface TrackedItem {
 export interface TrackedOrder {
   id: string
   display_id: number
+  /** The order itself was cancelled, or every print of it */
+  canceled?: boolean
   created_at: string
   currency_code: string
   items: TrackedItem[]
   subtotal: number
   shipping_total: number
+  /** Discounts, taxes and returns: what the total differs from the lines */
+  adjustment?: number
   total: number
   shipping_address: { name: string; phone: string; line: string; ward: string; province: string } | null
-  payment: { method: string; status: string }
+  payment: {
+    method: string
+    status: string
+    /** Only for an order paid by transfer */
+    transfer?: { waiting: boolean; due: number; received: number; missing: number; on_delivery: number; to_return: number } | null
+  }
   note: string | null
   jobs: TrackedJob[]
 }

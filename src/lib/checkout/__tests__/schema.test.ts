@@ -8,7 +8,6 @@ const valid = {
   provinceCode: "1",
   wardCode: "4",
   addressLine: "12 Phố Huế",
-  paymentMethod: "cod" as const,
 }
 
 describe("phoneSchema", () => {
@@ -50,8 +49,7 @@ describe("checkoutFormSchema", () => {
     }
   })
 
-  it("rejects an unknown payment method and an over-long note", () => {
-    expect(checkoutFormSchema.safeParse({ ...valid, paymentMethod: "paypal" }).success).toBe(false)
+  it("rejects an over-long note", () => {
     expect(checkoutFormSchema.safeParse({ ...valid, note: "x".repeat(501) }).success).toBe(false)
   })
 })

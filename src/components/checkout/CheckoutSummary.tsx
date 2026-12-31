@@ -14,6 +14,8 @@ interface Props {
   /** null until the customer has a shipping option to price */
   shipping: number | null
   formId: string
+  /** What is transferred first and what is paid on delivery; null until a way to pay is chosen */
+  split: { now: number; later: number } | null
   submitting: boolean
   canSubmit: boolean
 }
@@ -28,7 +30,7 @@ function Thumb({ line }: { line: CartLine }) {
   )
 }
 
-export function CheckoutSummary({ items, subtotal, shipping, formId, submitting, canSubmit }: Props) {
+export function CheckoutSummary({ items, subtotal, shipping, formId, split, submitting, canSubmit }: Props) {
   // On a phone the list is folded away so the form comes first; from lg up it is always shown
   const [open, setOpen] = useState(false)
   const total = subtotal + (shipping ?? 0)
@@ -81,12 +83,28 @@ export function CheckoutSummary({ items, subtotal, shipping, formId, submitting,
           <dt>Tổng cộng</dt>
           <dd>{formatVND(total)}</dd>
         </div>
+        {split && split.now > 0 && (
+          <>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Chuyển khoản sau khi đặt</dt>
+              <dd className="font-semibold">{formatVND(split.now)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Trả khi nhận hàng</dt>
+              <dd className="font-semibold">{formatVND(split.later)}</dd>
+            </div>
+          </>
+        )}
       </dl>
 
       <Button type="submit" form={formId} size="lg" className="mt-5 w-full" disabled={!canSubmit || submitting}>
         {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Đặt hàng"}
       </Button>
-      <p className="text-muted-foreground mt-2 text-center text-sm">Thanh toán tiền mặt khi nhận hàng</p>
+      {split && (
+        <p className="text-muted-foreground mt-2 text-center text-sm">
+          {split.now > 0 ? "Mã QR chuyển khoản hiện ra ngay sau khi đặt" : "Thanh toán tiền mặt khi nhận hàng"}
+        </p>
+      )}
     </aside>
   )
 }

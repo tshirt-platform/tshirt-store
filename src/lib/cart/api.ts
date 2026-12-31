@@ -31,9 +31,53 @@ export function storeCartId(id: string | null): void {
   }
 }
 
+const PLACED_KEY = "tshirt_placed_cart"
+
+/** A cart that became an order while this browser never got the answer: the customer has yet to see that order */
+export function readPlacedCartId(): string | null {
+  try {
+    return window.localStorage.getItem(PLACED_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** The order of this cart is on screen: neither the cart nor the reminder is needed any more */
+export function forgetCart(id: string): void {
+  try {
+    for (const key of [CART_KEY, PLACED_KEY]) {
+      // Another tab may have started a new cart in the meantime
+      if (window.localStorage.getItem(key) === id) window.localStorage.removeItem(key)
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function markPlaced(id: string): void {
+  forgetCart(id)
+  try {
+    window.localStorage.setItem(PLACED_KEY, id)
+  } catch {
+    // ignore
+  }
+}
+
 const asCart = (c: unknown): Cart => {
   const cart = c as Cart
   return { ...cart, items: cart.items ?? [] }
+}
+
+/** Whether the cart has become an order. Not known counts as no */
+export async function isPlaced(id: string): Promise<boolean> {
+  try {
+    const { cart } = await medusa.store.cart.retrieve(id)
+    if (!(cart as unknown as Cart).completed_at) return false
+    markPlaced(id)
+    return true
+  } catch {
+    return false
+  }
 }
 
 /** The stored cart if it is still open; never creates one, so browsing does not litter carts */
@@ -42,10 +86,13 @@ export async function loadExistingCart(): Promise<Cart | null> {
   if (!id) return null
   try {
     const { cart } = await medusa.store.cart.retrieve(id, WITH_PRODUCT)
-    return cart && !cart.completed_at ? asCart(cart) : null
+    if (!cart) return null
+    if (!(cart as unknown as Cart).completed_at) return asCart(cart)
+    markPlaced(id)
   } catch {
-    return null
+    // unknown or expired cart
   }
+  return null
 }
 
 async function createCart(): Promise<Cart> {
@@ -58,16 +105,7 @@ async function createCart(): Promise<Cart> {
 
 /** The visitor's open cart, or a new one when there is none, it is gone, or it was already ordered */
 export async function loadOrCreateCart(): Promise<Cart> {
-  const id = readStoredCartId()
-  if (id) {
-    try {
-      const { cart } = await medusa.store.cart.retrieve(id, WITH_PRODUCT)
-      if (cart && !cart.completed_at) return asCart(cart)
-    } catch {
-      // unknown or expired cart: start over
-    }
-  }
-  return createCart()
+  return (await loadExistingCart()) ?? createCart()
 }
 
 export async function addLine(

@@ -19,12 +19,12 @@ vi.stubGlobal("window", {
 })
 
 import { recallLookup } from "@/lib/orders/api"
+import { recallOrder, rememberOrder } from "../remembered"
 import {
-  COD_PROVIDER_ID,
+  afterOrderPath,
+  findPlacedOrder,
   listShippingChoices,
-  placeCodOrder,
-  recallOrder,
-  rememberOrder,
+  placeOrder,
   summarizeOrder,
   toShippingAddress,
   type CompletedOrder,
@@ -37,8 +37,12 @@ const form = {
   provinceCode: "1",
   wardCode: "4",
   addressLine: " 12 Phố Huế ",
-  paymentMethod: "cod" as const,
 }
+
+const COD = { id: "cod" as const, provider_id: "pp_system_default", percent: null }
+const CASH = { payment: "cod" as const, transferFirst: 0 }
+const fetchMock = vi.fn()
+vi.stubGlobal("fetch", fetchMock)
 
 const order: CompletedOrder = {
   id: "order_1",
@@ -94,11 +98,11 @@ describe("toShippingAddress", () => {
   })
 })
 
-describe("placeCodOrder", () => {
-  const input = { cartId: "cart_1", form, provinceName: "Thành phố Hà Nội", wardName: "Phường Ba Đình", shippingOptionId: "so_1" }
+describe("placeOrder", () => {
+  const input = { cartId: "cart_1", form, provinceName: "Thành phố Hà Nội", wardName: "Phường Ba Đình", shippingOptionId: "so_1", payment: COD }
 
   it("runs the steps in order and returns the order", async () => {
-    const placed = await placeCodOrder({ ...input, form: { ...form, note: "Giao buổi sáng" } })
+    const placed = await placeOrder({ ...input, form: { ...form, note: "Giao buổi sáng" } })
 
     const calls = [
       sdk.cart.update,
@@ -112,45 +116,90 @@ describe("placeCodOrder", () => {
     expect(update[1].email).toBe("a@example.com")
     expect(update[1].metadata).toEqual({ note: "Giao buổi sáng" })
     expect(sdk.cart.addShippingMethod).toHaveBeenCalledWith("cart_1", { option_id: "so_1" })
-    expect(sdk.payment.initiatePaymentSession).toHaveBeenCalledWith({ id: "cart_1" }, { provider_id: COD_PROVIDER_ID })
+    expect(sdk.payment.initiatePaymentSession).toHaveBeenCalledWith({ id: "cart_1" }, { provider_id: "pp_system_default" })
     expect(placed).toMatchObject({ id: "order_1", displayId: 7, total: 423000, shippingTotal: 25000 })
   })
 
+  it("starts the session with the provider of the way to pay, and sends no amount along", async () => {
+    const placed = await placeOrder({ ...input, payment: { id: "deposit", provider_id: "pp_sepay_deposit", percent: 50 } })
+    expect(sdk.payment.initiatePaymentSession).toHaveBeenCalledWith({ id: "cart_1" }, { provider_id: "pp_sepay_deposit" })
+    expect(placed).toMatchObject({ payment: "deposit", transferFirst: 212000 })
+  })
+
+  it("tells the server which deposit the customer was shown", async () => {
+    await placeOrder({ ...input, form: { ...form, note: "Gọi trước" }, payment: { id: "deposit", provider_id: "pp_sepay_deposit", percent: 30 } })
+    expect(sdk.cart.update.mock.calls[0][1].metadata).toEqual({ note: "Gọi trước", deposit_percent: 30 })
+  })
+
+  it("shows the order that exists when its answer had got lost, paid the way it was placed", async () => {
+    sdk.cart.update.mockRejectedValue(new Error("Cart cart_1 is already completed."))
+    sdk.cart.retrieve.mockResolvedValue({ cart: { id: "cart_1", completed_at: "2026-12-31" } })
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ payment: { plan: "deposit", due: 212000 } })))
+    expect(await placeOrder(input)).toMatchObject({ id: "order_1", payment: "deposit", transferFirst: 212000 })
+    expect(sdk.payment.initiatePaymentSession).not.toHaveBeenCalled()
+  })
+
+  it("does so at once when only the last answer was lost", async () => {
+    sdk.cart.complete.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    sdk.cart.retrieve.mockResolvedValueOnce({ cart: { id: "cart_1" } }).mockResolvedValue({ cart: { id: "cart_1", completed_at: "2026-12-31" } })
+    fetchMock.mockResolvedValue(new Response("{}", { status: 404 }))
+    expect(await placeOrder(input)).toMatchObject({ id: "order_1", payment: "cod", transferFirst: 0 })
+  })
+
+  it("keeps the first reason when the network is gone altogether", async () => {
+    const gone = new TypeError("Failed to fetch")
+    sdk.cart.update.mockRejectedValue(gone)
+    sdk.cart.retrieve.mockRejectedValue(new Error("another"))
+    await expect(placeOrder(input)).rejects.toBe(gone)
+  })
+
   it("does not send an empty note", async () => {
-    await placeCodOrder(input)
+    await placeOrder(input)
     expect(sdk.cart.update.mock.calls[0][1]).not.toHaveProperty("metadata")
   })
 
   it("stops before completing when a step fails", async () => {
     sdk.cart.addShippingMethod.mockRejectedValue(new Error("no shipping"))
-    await expect(placeCodOrder(input)).rejects.toThrow("no shipping")
+    await expect(placeOrder(input)).rejects.toThrow("no shipping")
     expect(sdk.cart.complete).not.toHaveBeenCalled()
   })
 
   it("surfaces Medusa's reason when the cart does not become an order", async () => {
     sdk.cart.complete.mockResolvedValue({ type: "cart", error: { message: "Hết hàng" } })
-    await expect(placeCodOrder(input)).rejects.toThrow("Hết hàng")
+    await expect(placeOrder(input)).rejects.toThrow("Hết hàng")
+  })
+})
+
+describe("after the order", () => {
+  it("finds nothing for a cart that is still open", async () => {
+    expect(await findPlacedOrder("cart_1")).toBeNull()
+    expect(sdk.cart.complete).not.toHaveBeenCalled()
+  })
+
+  it("goes to the transfer only when there is something to transfer", () => {
+    expect(afterOrderPath({ id: "order_1", transferFirst: 1000 })).toBe("/orders/order_1/payment")
+    expect(afterOrderPath({ id: "order_1", transferFirst: 0 })).toBe("/checkout/success?orderId=order_1")
   })
 })
 
 describe("summarizeOrder", () => {
   it("falls back to the form's ward and province when the order has no address", () => {
-    const s = summarizeOrder({ ...order, shipping_address: null }, "Phường X", "Tỉnh Y")
+    const s = summarizeOrder({ ...order, shipping_address: null }, "Phường X", "Tỉnh Y", CASH)
     expect(s.address).toBeNull()
-    const t = summarizeOrder({ ...order, shipping_address: { first_name: "A", address_1: "1 Phố" } }, "Phường X", "Tỉnh Y")
+    const t = summarizeOrder({ ...order, shipping_address: { first_name: "A", address_1: "1 Phố" } }, "Phường X", "Tỉnh Y", CASH)
     expect(t.address).toMatchObject({ ward: "Phường X", province: "Tỉnh Y" })
   })
 })
 
 describe("remembered order", () => {
   it("is only recalled for the same order id", () => {
-    rememberOrder(summarizeOrder(order, "", ""))
+    rememberOrder(summarizeOrder(order, "", "", CASH))
     expect(recallOrder("order_1")?.total).toBe(423000)
     expect(recallOrder("order_2")).toBeNull()
   })
 
   it("lets the customer open order tracking without typing the email again", () => {
-    rememberOrder(summarizeOrder(order, "", ""))
+    rememberOrder(summarizeOrder(order, "", "", CASH))
     expect(recallLookup("order_1")).toBe("a@example.com")
   })
 })

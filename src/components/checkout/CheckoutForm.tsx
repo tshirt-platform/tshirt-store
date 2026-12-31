@@ -9,7 +9,6 @@ import { fetchProvinces, fetchWards, type AddressOption } from "@/lib/checkout/a
 import { checkoutFormSchema, type CheckoutFormValues } from "@/lib/checkout/schema"
 import { Field } from "./Field"
 import { NativeSelect } from "./NativeSelect"
-import { PaymentMethods } from "./PaymentMethods"
 
 export interface SubmittedAddress {
   provinceName: string
@@ -43,7 +42,6 @@ export function CheckoutForm({ id, disabled, onSubmit }: Props) {
       wardCode: "",
       addressLine: "",
       note: "",
-      paymentMethod: "cod",
     },
   })
 
@@ -154,15 +152,6 @@ export function CheckoutForm({ id, disabled, onSubmit }: Props) {
         <Field id="note" label="Ghi chú" optional error={errors.note?.message}>
           <Textarea id="note" rows={2} placeholder="Ví dụ: giao giờ hành chính" aria-invalid={invalid("note")} {...register("note")} />
         </Field>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="display text-3xl">Thanh toán</h2>
-        <Controller
-          control={control}
-          name="paymentMethod"
-          render={({ field }) => <PaymentMethods value={field.value} onChange={field.onChange} />}
-        />
       </section>
       </fieldset>
     </form>

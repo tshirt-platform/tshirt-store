@@ -7,6 +7,7 @@ import { CartItem } from "@/components/cart/CartItem"
 import { CartSkeleton } from "@/components/cart/CartSkeleton"
 import { EmptyCart } from "@/components/cart/EmptyCart"
 import { OrderSummary } from "@/components/cart/OrderSummary"
+import { PlacedOrderNotice } from "@/components/cart/PlacedOrderNotice"
 import { useCartStore, selectItems, selectCount } from "@/lib/cart/cart.store"
 import { cartSubtotal } from "@/lib/cart/line-item"
 import { friendlyError } from "@/lib/errors"
@@ -30,6 +31,8 @@ export default function CartPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
       <h1 className="mb-6 display text-6xl lg:text-8xl">Giỏ hàng</h1>
+
+      <PlacedOrderNotice />
 
       {(status === "idle" || status === "loading") && items.length === 0 && <CartSkeleton />}
 

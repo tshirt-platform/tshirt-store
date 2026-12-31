@@ -8,7 +8,8 @@ import { Check, Copy } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { formatVND } from "@/lib/format"
-import { parseRememberedOrder, readRememberedOrder } from "@/lib/checkout/api"
+import { paymentPath } from "@/lib/payments/api"
+import { parseRememberedOrder, readRememberedOrder } from "@/lib/checkout/remembered"
 
 const subscribe = () => () => {}
 
@@ -35,6 +36,9 @@ function SuccessContent() {
     )
   }
 
+  const free = order.total === 0
+  const adjustment = Math.round(order.total - order.subtotal - order.shippingTotal)
+  const byTransfer = !free && order.payment !== "cod"
   const shown = order.displayId ? `#${order.displayId}` : orderId
 
   async function copy() {
@@ -59,7 +63,9 @@ function SuccessContent() {
         </motion.div>
         <h1 className="mt-4 display text-6xl lg:text-8xl">Đã nhận đơn</h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          Cảm ơn bạn. Đơn đã được ghi lại, giữ mã đơn để theo dõi.
+          {byTransfer
+            ? "Đơn đã được ghi lại. Cửa hàng bắt đầu in khi nhận được chuyển khoản."
+            : `Cảm ơn bạn. Đơn đã được ghi lại${free ? " và bạn không phải trả gì" : ""}, giữ mã đơn để theo dõi.`}
         </p>
         <button
           type="button"
@@ -90,10 +96,28 @@ function SuccessContent() {
             <dt className="text-muted-foreground">Phí vận chuyển</dt>
             <dd>{formatVND(order.shippingTotal)}</dd>
           </div>
+          {adjustment !== 0 && (
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Giảm giá và điều chỉnh</dt>
+              <dd>{formatVND(adjustment)}</dd>
+            </div>
+          )}
           <div className="flex justify-between text-base font-semibold">
-            <dt>Tổng cộng (thu khi nhận hàng)</dt>
+            <dt>{byTransfer || free ? "Tổng cộng" : "Tổng cộng (thu khi nhận hàng)"}</dt>
             <dd>{formatVND(order.total)}</dd>
           </div>
+          {byTransfer && (
+            <>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Chuyển khoản trước khi in</dt>
+                <dd>{formatVND(order.transferFirst)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Trả khi nhận hàng</dt>
+                <dd>{formatVND(order.total - order.transferFirst)}</dd>
+              </div>
+            </>
+          )}
         </dl>
         {order.address && (
           <div className="border-t border-line pt-4">
@@ -108,7 +132,10 @@ function SuccessContent() {
       </div>
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Button asChild><Link href={`/orders/${encodeURIComponent(orderId)}`}>Theo dõi đơn hàng</Link></Button>
+        {byTransfer && <Button asChild><Link href={paymentPath(orderId)}>Xem thông tin chuyển khoản</Link></Button>}
+        <Button asChild variant={byTransfer ? "outline" : "default"}>
+          <Link href={`/orders/${encodeURIComponent(orderId)}`}>Theo dõi đơn hàng</Link>
+        </Button>
         <Button asChild variant="outline"><Link href="/products">Thiết kế thêm</Link></Button>
       </div>
     </div>
