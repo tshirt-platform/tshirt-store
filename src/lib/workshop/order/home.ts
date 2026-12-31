@@ -19,7 +19,7 @@ function standing(p: Stand): Pose {
 /** At the customer's door: the order is worn at once */
 export function createHome(home: THREE.Object3D) {
   const print = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })
-  let customer = new Drop(home, { skin: CYAN, shirt: WHITE, shoes: ORANGE, print })
+  let customer = new Drop(home, { skin: CYAN, shirt: WHITE, shoes: ORANGE })
   const courier = new Drop(home, { skin: PINK, shirt: WHITE, shoes: SUN })
   courier.head.add(createHelmet(SUN))
 
@@ -33,13 +33,16 @@ export function createHome(home: THREE.Object3D) {
   home.add(at(house(SUN, PINK, 3.1), 0.9, 0, -2), at(house(WHITE, INK, 2.5), -2.7, 0, -2.3), at(house(ORANGE, LEAF, 2.8), 4.4, 0, -2.4), at(box(1.3, 0.09, 0.8, WHITE, 0.02), 0.22, 0.03, -1.1), pot(-0.72), pot(1.22), parcel, ...confetti)
 
   return {
-    wear(hex: string, art: HTMLCanvasElement) {
-      print.map?.dispose()
-      print.map = new THREE.CanvasTexture(art)
-      print.map.colorSpace = THREE.SRGBColorSpace
-      print.needsUpdate = true
+    /** `art` is what shows on the chest; null when there is nothing on the front */
+    wear(hex: string, art: HTMLCanvasElement | null) {
+      if (art) {
+        print.map?.dispose()
+        print.map = new THREE.CanvasTexture(art)
+        print.map.colorSpace = THREE.SRGBColorSpace
+        print.needsUpdate = true
+      }
       customer.remove()
-      customer = new Drop(home, { skin: CYAN, shirt: hex, shoes: ORANGE, print })
+      customer = new Drop(home, { skin: CYAN, shirt: hex, shoes: ORANGE, ...(art ? { print } : {}) })
     },
     update(seconds: number, gaze: Gaze) {
       const beat = seconds % 6

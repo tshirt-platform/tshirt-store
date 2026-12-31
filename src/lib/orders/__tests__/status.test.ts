@@ -4,6 +4,11 @@ import { deliveryWindow, deriveProgress, jobLabel, paymentStatusLabel, trackingN
 const jobs = (...statuses: string[]) => statuses.map((status) => ({ status }))
 
 describe("deriveProgress", () => {
+  it("says when the proof is approved and nothing is printed yet", () => {
+    expect(deriveProgress(jobs("proof_approved", "pending")).approved).toBe(true)
+    expect(deriveProgress(jobs("pending")).approved).toBeUndefined()
+  })
+
   it("treats an order with no print jobs yet as just placed", () => {
     expect(deriveProgress([])).toMatchObject({ step: 0, cancelled: false })
   })

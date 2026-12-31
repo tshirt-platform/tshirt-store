@@ -19,9 +19,14 @@ const SKY = { shop: PAPER, street: CYAN, home: SUN }
 /** Cloth and mark of the shirts that belong to other orders */
 const OTHERS = [[WHITE, PINK], [SUN, "#0a2a22"], [PINK, WHITE], [ORANGE, WHITE], [WHITE, LEAF]]
 
+export interface OrderedShirt extends Outfit {
+  /** Printed on the back only */
+  onBack: boolean
+}
+
 export interface OrderScene {
   /** The shirts of this order; one that is not in the works yet is only seen on the screen */
-  wear(outfits: Outfit[]): void
+  wear(shirts: OrderedShirt[]): void
   show(view: View): void
   draw(seconds: number, shot: Shot, gaze: Gaze): void
   destroy(): void
@@ -56,7 +61,7 @@ export async function createOrderScene(holder: HTMLElement): Promise<OrderScene>
   const sky = new THREE.Color()
   const others = OTHERS.map(([hex, ink], i) => ({ cloth: hex, dark: false, art: mark(ink, i) }))
   const underbase = new Map(POSTS.map((p) => [p, false]))
-  let outfits: Outfit[] = []
+  let outfits: OrderedShirt[] = []
   let view: View = { place: "shop", posts: ["file"] }
 
   function dress(): void {
@@ -72,7 +77,7 @@ export async function createOrderScene(holder: HTMLElement): Promise<OrderScene>
     wear(next) {
       outfits = next
       dress()
-      if (next[0]) home.wear(next[0].cloth, next[0].art)
+      if (next[0]) home.wear(next[0].cloth, next[0].onBack ? null : next[0].art)
     },
     show(next) {
       view = next

@@ -1,12 +1,13 @@
 import type { Gaze } from "../acting"
 import type { Shot } from "../camera"
-import type { Outfit } from "../scene"
 import { holdInShop, shotFor, type View } from "./plan"
-import { createOrderScene } from "./scene"
+import { createOrderScene, type OrderedShirt } from "./scene"
 
 export interface OrderPlayer {
-  wear(outfits: Outfit[]): void
+  wear(shirts: OrderedShirt[]): void
   show(view: View): void
+  /** Holds everyone still; the camera can still be moved */
+  pause(on: boolean): void
   destroy(): void
 }
 
@@ -22,6 +23,7 @@ export async function playOrder(holder: HTMLElement, first: View, cut: (change: 
   let [since, seconds, last, frame] = [0, 0, 0, 0]
   // The visit starts at the first machine and walks up to the one that matters
   let shot: Shot = { x: first.place === "shop" ? 0.28 : 0, closer: 0, higher: 0 }
+  let paused = false
   let dragged: number | null = null
   let press: { id: number; x: number; from: number; moving: boolean } | null = null
   const mouse: Gaze = { x: 0, y: 0 }
@@ -31,8 +33,10 @@ export async function playOrder(holder: HTMLElement, first: View, cut: (change: 
   function tick(ms: number): void {
     const dt = Math.min(0.05, (ms - last) / 1000)
     last = ms
-    seconds += dt
-    since += dt
+    if (!paused) {
+      seconds += dt
+      since += dt
+    }
     const goal = dragged === null ? shotFor(shown, since) : { ...shotFor(shown, since), x: dragged }
     const near = 1 - Math.exp(-dt * (press?.moving ? 12 : 1.9))
     const slow = 1 - Math.exp(-dt * 1.9)
@@ -61,6 +65,8 @@ export async function playOrder(holder: HTMLElement, first: View, cut: (change: 
       mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1
       mouse.y = ((e.clientY - r.top) / r.height) * 2 - 1
     }
+    // The button was let go outside, before the press had become a drag
+    if (e.buttons === 0) press = null
     if (!press || press.id !== e.pointerId) return
     const by = e.clientX - press.x
     if (!press.moving && Math.abs(by) < SLACK) return
@@ -78,6 +84,7 @@ export async function playOrder(holder: HTMLElement, first: View, cut: (change: 
 
   return {
     wear: scene.wear,
+    pause: (on) => void (paused = on),
     show(next) {
       const from = view.place
       view = next

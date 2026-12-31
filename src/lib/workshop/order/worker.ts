@@ -5,7 +5,7 @@ import { group } from "../shapes"
 import { moveShirt } from "../shirt-path"
 import { createHelmet } from "../stage"
 import type { Tee } from "../tee"
-import { ease, frameAt, type Frame } from "../timeline"
+import { ease, frameAt, TOP, type Frame } from "../timeline"
 import { momentOf, swapped, type Post } from "./plan"
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k
@@ -29,6 +29,12 @@ export function blendPose(from: Pose, to: Pose, k: number): Pose {
     }),
     hands: to.hands.map((h, i) => from.hands[i].clone().lerp(h, k)),
   }
+}
+
+/** Up on a step, with the hands kept above the edge of the bed: from the floor the arms would come through it */
+function overTheBed(pose: Pose): void {
+  pose.y += 0.2
+  for (const hand of pose.hands) hand.y = Math.max(hand.y, TOP + 0.3)
 }
 
 export interface Machine {
@@ -57,6 +63,8 @@ export class Worker {
     if (this.tee && mesh) {
       moveShirt(mesh, frame)
       // Out of the tunnel, along the belt
+      // A new shirt is laid on from above
+      if ((this.post === "press" || this.post === "printer") && into < 1) mesh.position.y += 0.35 * (1 - there)
       if (this.post === "dryer") mesh.position.x -= 1.15 * (1 - ease(into, [[0, 0], [1.6, 1]]))
       else mesh.scale.multiplyScalar(Math.max(0.001, there))
       if (this.post === "dryer") mesh.scale.multiplyScalar(ease(into, [[6.38, 1], [6.6, 0.001]]))
@@ -68,6 +76,7 @@ export class Worker {
     const nowhere = () => new THREE.Vector3()
     const grips: Grips = { shirt: mesh ?? this.set, pressHandle: nowhere, printButton: nowhere, boxSide: nowhere, ...this.machine.grips }
     const pose = act(frame, gaze, grips)
+    if (this.post === "press") overTheBed(pose)
     if (into < this.round.into) this.round.from = this.round.last
     const shown = this.round.from ? blendPose(this.round.from, pose, settled(into)) : pose
     this.round = { into, from: this.round.from, last: shown }

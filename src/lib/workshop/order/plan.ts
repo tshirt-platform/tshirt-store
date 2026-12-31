@@ -47,7 +47,7 @@ export function viewFor(step: number, approved: boolean): View {
 
 const SHOTS: Record<Post, Omit<Shot, "x">> = {
   file: { closer: 0, higher: 0 },
-  press: { closer: 0.4, higher: 0.4 },
+  press: { closer: 0.1, higher: 0.5 },
   printer: { closer: 0.7, higher: 0.6 },
   dryer: { closer: 0.2, higher: 0.2 },
   packing: { closer: 0.5, higher: 1 },

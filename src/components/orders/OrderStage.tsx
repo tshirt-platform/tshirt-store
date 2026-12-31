@@ -1,8 +1,9 @@
 "use client"
 
 import { useRef, useState } from "react"
+import { Pause, Play } from "lucide-react"
 import { useOrderScene } from "@/hooks/useOrderScene"
-import type { TrackedItem } from "@/lib/orders/api"
+import type { Bought } from "@/lib/orders/artwork"
 import { PROGRESS_STEPS, type Progress } from "@/lib/orders/status"
 import { cn } from "@/lib/utils"
 import { ProgressTracker } from "./ProgressTracker"
@@ -10,7 +11,7 @@ import { ProgressTracker } from "./ProgressTracker"
 interface Props {
   title: string
   progress: Progress
-  items: TrackedItem[]
+  items: Bought[]
   tracking: string[]
 }
 
@@ -18,10 +19,12 @@ interface Props {
 export function OrderStage({ title, progress, items, tracking }: Props) {
   const holder = useRef<HTMLDivElement>(null)
   const wipe = useRef<HTMLDivElement>(null)
-  const [picked, setPicked] = useState<number | null>(null)
-  const step = picked ?? progress.step
+  const [paused, setPaused] = useState(false)
+  // A look at another step ends when the order itself moves on
+  const [picked, setPicked] = useState<{ step: number; from: number } | null>(null)
+  const step = picked?.from === progress.step ? picked.step : progress.step
   const approved = progress.approved === true || progress.step > 0
-  const state = useOrderScene({ holder, wipe, items, step, approved: step === progress.step && approved })
+  const state = useOrderScene({ holder, wipe, items, step, approved: step === progress.step && approved, paused })
 
   if (state === "unavailable") {
     return (
@@ -55,14 +58,19 @@ export function OrderStage({ title, progress, items, tracking }: Props) {
       </div>
 
       <div className="absolute inset-x-0 bottom-0 z-20">
-        <p className="pointer-events-none w-fit bg-white px-3 py-1 text-sm lg:ml-8">Cảnh minh họa theo trạng thái đơn.{step < 2 && " Kéo ngang để đi quanh xưởng."}</p>
+        <div className="pointer-events-none flex items-end justify-between gap-3 lg:px-8">
+          <p className="bg-white px-3 py-1 text-sm">Cảnh minh họa theo trạng thái đơn.{step < 2 && " Kéo ngang để đi quanh xưởng."}</p>
+          <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? "Chạy tiếp cảnh" : "Tạm dừng cảnh"} className="pointer-events-auto grid size-11 shrink-0 place-items-center bg-white hover:bg-sun">
+            {paused ? <Play className="size-5" aria-hidden /> : <Pause className="size-5" aria-hidden />}
+          </button>
+        </div>
         <ol className="grid grid-cols-4 border-t-[2.5px] border-ink bg-white">
           {PROGRESS_STEPS.map((name, i) => (
             <li key={name} className="border-ink not-first:border-l-[2.5px]" aria-current={i === progress.step ? "step" : undefined}>
               <button
                 type="button"
                 aria-pressed={i === step}
-                onClick={() => setPicked(i === progress.step ? null : i)}
+                onClick={() => setPicked({ step: i, from: progress.step })}
                 className={cn(
                   "relative flex h-14 w-full items-center justify-center gap-2 px-1 text-sm leading-tight font-semibold hover:bg-sun lg:text-base",
                   i > progress.step && "text-ink-2",

@@ -1,12 +1,14 @@
 import { MOCKUP_AREA, isDarkCloth } from "@tshirt-platform/shared"
-import type { TrackedItem } from "./api"
-import type { Outfit } from "@/lib/workshop/scene"
+import type { OrderedShirt } from "@/lib/workshop/order/scene"
+import type { TrackedItem, TrackedJob } from "./api"
 
 const DESIGN_URL = /\/designs\/([A-Za-z0-9-]{8,64})\/(front|back)\.(?:jpg|png)$/
 const [WIDTH, HEIGHT] = [700, Math.round((700 * MOCKUP_AREA.heightMm) / MOCKUP_AREA.widthMm)]
+/** There are five machines to show them at */
+const MOST = 5
 
 type Design = TrackedItem["designs"][number]
-type Bought = Pick<TrackedItem, "designs" | "garment">
+export type Bought = Pick<TrackedItem, "designs" | "garment">
 
 /** Our own small copy of a print file. Null for a picture that is not one of our designs */
 export function artworkUrl(imageUrl: string): string | null {
@@ -26,24 +28,47 @@ export function printRect(print: Design["print"]) {
   }
 }
 
-async function outfitOf({ designs, garment }: Bought): Promise<Outfit | null> {
-  const design = designs.find((d) => d.side === "front") ?? designs[0]
-  const url = design && artworkUrl(design.image_url)
-  const hex = garment?.color_hex
-  if (!url || !hex || !/^#[0-9a-f]{6}$/i.test(hex)) return null
-  const res = await fetch(url)
-  if (!res.ok) return null
-  const picture = await createImageBitmap(await res.blob())
-  const art = document.createElement("canvas")
-  ;[art.width, art.height] = [WIDTH, HEIGHT]
-  const { x, y, width, height } = printRect(design.print)
-  art.getContext("2d")?.drawImage(picture, x * WIDTH, y * HEIGHT, width * WIDTH, height * HEIGHT)
-  picture.close()
-  return { cloth: hex, dark: isDarkCloth(hex), art }
+/** What the shop is making: without the sides whose printing was cancelled, and the shirts left with none */
+export function boughtOf(items: TrackedItem[], jobs: TrackedJob[]): Bought[] {
+  return items.flatMap(({ id, designs, garment }) => {
+    const own = jobs.filter((j) => j.order_item_id === id)
+    if (own.length > 0 && own.every((j) => j.status === "cancelled")) return []
+    const dropped = own.filter((j) => j.status === "cancelled").map((j) => j.side)
+    return [{ garment, designs: designs.filter((d) => !dropped.includes(d.side)) }]
+  })
 }
 
-/** The shirts of an order as they come out of the works. One that cannot be read is left out */
-export async function loadOutfits(items: Bought[]): Promise<Outfit[]> {
-  const made = await Promise.all(items.slice(0, 5).map((item) => outfitOf(item).catch(() => null)))
-  return made.filter((o): o is Outfit => o !== null)
+const designOf = ({ designs }: Bought) => designs.find((d) => d.side === "front") ?? designs[0]
+
+function sheet(): HTMLCanvasElement {
+  const canvas = document.createElement("canvas")
+  ;[canvas.width, canvas.height] = [WIDTH, HEIGHT]
+  return canvas
 }
+
+/** The shirt in its own colour, with nothing on it yet. An unknown colour is shown as white */
+function blank(item: Bought): OrderedShirt {
+  const hex = item.garment?.color_hex
+  const cloth = hex && /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#ffffff"
+  return { cloth, dark: isDarkCloth(cloth), art: sheet(), onBack: designOf(item)?.side === "back" }
+}
+
+async function printed(item: Bought): Promise<OrderedShirt> {
+  const shirt = blank(item)
+  const design = designOf(item)
+  const url = design && artworkUrl(design.image_url)
+  const res = url ? await fetch(url) : null
+  if (!res?.ok) return shirt
+  const picture = await createImageBitmap(await res.blob())
+  const { x, y, width, height } = printRect(design.print)
+  shirt.art.getContext("2d")?.drawImage(picture, x * WIDTH, y * HEIGHT, width * WIDTH, height * HEIGHT)
+  picture.close()
+  return shirt
+}
+
+/** The order's shirts, unprinted: known at once, and all there is when a print cannot be read */
+export const blankShirts = (items: Bought[]): OrderedShirt[] => items.slice(0, MOST).map(blank)
+
+/** The same shirts with their prints on */
+export const printedShirts = (items: Bought[]): Promise<OrderedShirt[]> =>
+  Promise.all(items.slice(0, MOST).map((item) => printed(item).catch(() => blank(item))))
