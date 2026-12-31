@@ -1,13 +1,12 @@
 "use client"
 
-import { sizeLabel } from "@/lib/product/size-label"
 import { useEffect } from "react"
 import Link from "next/link"
 import { ArrowLeft, ArrowRight, Loader2, Redo2, Save, Undo2 } from "lucide-react"
 import { useSaveDraft } from "@/hooks/useDesignDraft"
 import { isSmallFrame } from "@/lib/canvas/camera"
 import type { GarmentContext } from "@/lib/print/garment"
-import { capital, nounOf } from "@/lib/print/garment-words"
+import { capital, nounOf, sizeText } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { cn } from "@/lib/utils"
@@ -57,8 +56,8 @@ export default function TopBar({ garment, onPreview }: Props) {
           {garment.color.name}
           {garment.size && (
             <>
-              , {sizeLabel(garment.size) !== garment.size && <span className="max-lg:sr-only">size </span>}
-              {garment.size}
+              , <span className="lg:hidden">{garment.size}</span>
+              <span className="max-lg:hidden">{sizeText(garment.size)}</span>
             </>
           )}
         </p>

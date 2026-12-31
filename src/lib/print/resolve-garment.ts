@@ -38,10 +38,13 @@ export function inferShirtType(handle: string | null | undefined): ShirtType {
   const h = (handle ?? "").toLowerCase()
   if (h.includes("hoodie")) return "hoodie"
   if (h.includes("polo")) return "polo"
-  if (/long-?sleeve|tay-dai/.test(h)) return "longsleeve"
+  if (/long-?sleeve|dai-tay|tay-dai/.test(h)) return "longsleeve"
   if (/tote|(^|-)tui(-|$)/.test(h)) return "tote"
   return "tshirt"
 }
+
+/** Nothing to choose when everything comes in one size */
+const onlySize = ({ size_chart }: PrintConfigMeta): string | null => (size_chart.length === 1 ? size_chart[0].size : null)
 
 function parseQuantity(raw: string | null): number {
   const n = raw ? parseInt(raw, 10) : NaN
@@ -92,7 +95,7 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
     configError,
     printBroken: configError !== null && hasFrames(raw),
     color,
-    size: first(input.search?.size),
+    size: first(input.search?.size) ?? onlySize(config),
     variantId: first(input.search?.variantId),
     variants: input.variants ?? [],
     quantity: parseQuantity(first(input.search?.qty)),

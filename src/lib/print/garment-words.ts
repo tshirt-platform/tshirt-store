@@ -9,12 +9,15 @@ export function nounOf(type: ShirtType): string {
 /** Its own frames could not be read, so nothing designed now would come out where it was drawn */
 export const PRINT_BROKEN_MESSAGE = "Sản phẩm này đang chỉnh lại vùng in, tạm chưa đặt được"
 
+/** "size M", but "một cỡ" for what comes in one size only */
+export const sizeText = (size: string): string => (/cỡ|size/i.test(size) ? size.charAt(0).toLowerCase() + size.slice(1) : `size ${size}`)
+
 export const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 
 /** Kinds of products in the order the shop shows them, as the filter names them */
 export const TYPE_LABEL: Record<ShirtType, string> = {
   tshirt: "Áo thun",
-  longsleeve: "Áo tay dài",
+  longsleeve: "Áo dài tay",
   polo: "Áo polo",
   hoodie: "Hoodie",
   tote: "Túi vải",

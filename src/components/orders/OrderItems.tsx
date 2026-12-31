@@ -1,6 +1,5 @@
 "use client"
 
-import { sizeLabel } from "@/lib/product/size-label"
 import { useState } from "react"
 import Image from "next/image"
 import { DesignLightbox } from "@/components/cart/DesignLightbox"
@@ -8,11 +7,12 @@ import { formatVND } from "@/lib/format"
 import { sideLabel } from "@/lib/cart/line-item"
 import type { TrackedItem, TrackedJob } from "@/lib/orders/api"
 import { jobLabel } from "@/lib/orders/status"
+import { sizeText } from "@/lib/print/garment-words"
 
 function OrderItem({ item, jobs }: { item: TrackedItem; jobs: TrackedJob[] }) {
   const [zoom, setZoom] = useState(false)
   const cover = item.designs[0]?.image_url ?? item.thumbnail
-  const garment = [item.garment?.color_name, item.garment?.size && sizeLabel(item.garment.size)].filter(Boolean).join(" · ")
+  const garment = [item.garment?.color_name, item.garment?.size && sizeText(item.garment.size)].filter(Boolean).join(" · ")
 
   return (
     <li className="flex gap-3 py-4 first:pt-0 last:pb-0">
