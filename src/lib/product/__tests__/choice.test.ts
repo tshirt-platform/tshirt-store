@@ -2,7 +2,7 @@ import { DEFAULT_PRINT_CONFIG_META } from "@tshirt-platform/shared"
 import { describe, expect, it } from "vitest"
 import { colorProblem, sizeProblem, withColor, withSize } from "@/lib/print/garment"
 import { resolveGarment } from "@/lib/print/resolve-garment"
-import { closedReason, madeColors, priceOf, recolored } from "../choice"
+import { closedReason, designColors, madeColorNamed, madeColors, priceOf, recolored } from "../choice"
 import { offeredSizes, whyNot, type VariantChoice } from "../variants"
 
 const v = (color: string | null, size: string | null, price: number | null = 100, soldOut = false): VariantChoice => ({ id: `${color}-${size}`, color, size, price, soldOut })
@@ -48,7 +48,21 @@ describe("what cannot be ordered", () => {
 describe("madeColors", () => {
   it("leaves out colours no variant has", () => {
     expect(madeColors(shirt).map((c) => c.name).sort()).toEqual(["Trắng", "Đen"].sort())
-    expect(madeColors(garment([v(null, "S")]))).toHaveLength(DEFAULT_PRINT_CONFIG_META.colors.length)
+  })
+
+  it("takes the shop's own list when variants name none, and never invents one", () => {
+    const bare = garment([v(null, "S")])
+    expect(madeColors(bare)).toEqual([])
+    expect(madeColors({ ...bare, usesDefaultConfig: false })).toHaveLength(DEFAULT_PRINT_CONFIG_META.colors.length)
+    expect(closedReason(bare)).toBeNull()
+    expect(designColors(bare)).toEqual([bare.color])
+  })
+
+  it("decides what an address may ask for", () => {
+    const none = DEFAULT_PRINT_CONFIG_META.colors.find((c) => !["Trắng", "Đen"].includes(c.name))!
+    expect(madeColorNamed(shirt, "đen")?.name).toBe("Đen")
+    expect(madeColorNamed(shirt, none.name)).toBeNull()
+    expect(garment([v("Đen", "S")], none.name).color.name).toBe("Đen")
   })
 })
 

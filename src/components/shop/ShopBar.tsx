@@ -18,7 +18,7 @@ function chipsOf(query: ShopQuery): { key: string; label: string; without: Parti
     ...types.map((t) => ({ key: t, label: TYPE_LABEL[t], without: { types: types.filter((v) => v !== t) } })),
     ...colors.map((c) => ({ key: `c-${c}`, label: `Màu ${c}`, without: { colors: colors.filter((v) => v !== c) } })),
     ...sizes.map((s) => ({ key: `s-${s}`, label: /cỡ|size/i.test(s) ? s : `Size ${s}`, without: { sizes: sizes.filter((v) => v !== s) } })),
-    ...prices.map((p) => ({ key: `p-${p.from}`, label: priceRangeText(p), without: { prices: prices.filter((v) => v !== p) } })),
+    ...prices.map((p) => ({ key: `p-${p.from}-${p.to}`, label: priceRangeText(p), without: { prices: prices.filter((v) => v !== p) } })),
   ]
 }
 

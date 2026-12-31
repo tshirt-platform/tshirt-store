@@ -3,9 +3,12 @@ import { printableSides, toGarmentMeasurements, type DesignSide, type GarmentCol
 import { sizesOf } from "@/lib/print/garment"
 import { TYPE_LABEL } from "@/lib/print/garment-words"
 import { resolveGarment } from "@/lib/print/resolve-garment"
-import { allProducts } from "./fetch"
+import { madeColors, pricedVariants } from "./choice"
+import { allProducts, inTime } from "./fetch"
 import { getRegionId } from "./region"
-import { normalize, toVariantChoices, VARIANT_FIELDS, whyNot, type ProductOptions, type VariantChoice } from "./variants"
+import { remembered } from "./remember"
+import { madeSizes } from "./sizes"
+import { toVariantChoices, VARIANT_FIELDS, whyNot, type ProductOptions, type VariantChoice } from "./variants"
 
 /** What a card in the shop window shows */
 export interface CardProduct {
@@ -15,7 +18,7 @@ export interface CardProduct {
   garment: GarmentMeasurements & { shirtType: ShirtType }
   /** Its own photo, when it has one */
   photo: string | null
-  /** Lowest price of a variant */
+  /** Lowest price of a variant that can be ordered */
   price: number
   /** Some variants cost more */
   priceVaries: boolean
@@ -53,13 +56,11 @@ export const realPhoto = (url: string | null | undefined): string | null =>
 export function toCatalogItem(product: RawProduct): CatalogItem | null {
   const variants = toVariantChoices(product as ProductOptions)
   const offers = variants.filter((v) => v.price !== null)
-  const prices = offers.flatMap((v) => v.price ?? [])
+  const prices = pricedVariants(offers).flatMap((v) => v.price ?? [])
   if (prices.length === 0) return null
 
   // The same reading of the product as its own page and the editor
   const garment = resolveGarment({ productId: product.id, title: product.title, handle: product.handle, metadata: product.metadata, variants })
-  const sold = product.options?.find((o) => normalize(o.title ?? "") === "color")?.values?.map((v) => normalize(v.value))
-  const { colors, mockups } = garment.config
   return {
     id: product.id,
     title: product.title,
@@ -69,11 +70,12 @@ export function toCatalogItem(product: RawProduct): CatalogItem | null {
     photo: realPhoto(product.thumbnail),
     price: Math.min(...prices),
     priceVaries: Math.max(...prices) > Math.min(...prices),
-    colors: sold ? colors.filter((c) => sold.includes(normalize(c.name))) : colors,
-    sizes: sizesOf(garment),
-    sides: garment.printBroken ? [] : printableSides(garment.config),
+    colors: madeColors(garment),
+    sizes: madeSizes(sizesOf(garment), variants),
+    // Where a product without a print setup is printed is not known, only where a design is tried
+    sides: garment.usesDefaultConfig ? [] : printableSides(garment.config),
     soldOut: offers.every((v) => whyNot(v) !== null),
-    mockups,
+    mockups: garment.config.mockups,
     offers,
   }
 }
@@ -83,12 +85,27 @@ export function cardOf({ id, title, garment, photo, price, priceVaries, colors, 
   return { id, title, garment, photo, price, priceVaries, colors, sizes, sides, soldOut }
 }
 
+const fetchCatalog = (): Promise<CatalogItem[]> =>
+  // One limit for all of it: the region, then the list
+  inTime(
+    (async () => {
+      const fields = `id,title,handle,description,thumbnail,created_at,metadata,options.values.value,${VARIANT_FIELDS}`
+      const products = await allProducts<RawProduct>({ region_id: await getRegionId(), fields })
+      return products.flatMap((p) => toCatalogItem(p) ?? []).sort((a, b) => a.price - b.price)
+    })()
+  )
+
+const recent = remembered(fetchCatalog, 60_000)
+
 /** Everything for sale, cheapest first. Asked for once per page, however many parts of it want to know */
 export const getCatalog = cache(async (): Promise<CatalogItem[]> => {
-  const fields = `id,title,handle,description,thumbnail,created_at,metadata,options.values.value,${VARIANT_FIELDS}`
-  const products = await allProducts<RawProduct>({ region_id: await getRegionId(), fields })
-  return products.flatMap((p) => toCatalogItem(p) ?? []).sort((a, b) => a.price - b.price)
+  const catalog = await fetchCatalog()
+  recent.keep(catalog)
+  return catalog
 })
+
+/** The same, up to a minute old: for pages that only show a few of them beside something else */
+export const recentCatalog = (): Promise<CatalogItem[]> => recent.get()
 
 /** The kinds of products in it, in the order the shop shows them */
 export const typesIn = (catalog: CatalogItem[]): ShirtType[] =>

@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { findGarmentColor, type GarmentColor } from "@tshirt-platform/shared"
+import type { GarmentColor } from "@tshirt-platform/shared"
 import { sizeProblem, sizesOf, withColor, withSize, type GarmentContext } from "@/lib/print/garment"
-import { recolored } from "@/lib/product/choice"
+import { madeColorNamed, recolored } from "@/lib/product/choice"
 import { normalize } from "@/lib/product/variants"
 
 function remember(garment: GarmentContext): void {
@@ -23,16 +23,19 @@ export function useProductChoice(start: GarmentContext) {
   const askedSize = params.get("size")
 
   const garment = useMemo(() => {
-    const colored = withColor(start, findGarmentColor(askedColor, start.config.colors) ?? start.color)
+    const colored = withColor(start, madeColorNamed(start, askedColor) ?? start.color)
     const size = askedSize && sizesOf(colored).find((s) => normalize(s) === normalize(askedSize))
     return size && sizeProblem(colored, size) === null ? withSize(colored, size) : colored
   }, [start, askedColor, askedSize])
 
+  // From an old link, or one written by hand
+  const missing = askedColor && !madeColorNamed(start, askedColor) ? `Sản phẩm này không làm màu ${askedColor.slice(0, 40)}.` : null
+
   return {
     garment,
-    /** What happened to the size when the colour changed */
-    note,
-    colorAsked: askedColor !== null,
+    /** What happened to the size when the colour changed, or why the colour asked for is not on show */
+    note: note ?? missing,
+    colorAsked: askedColor !== null && missing === null,
     pickColor: (color: GarmentColor) => {
       const next = recolored(garment, color)
       setNote(next.note)

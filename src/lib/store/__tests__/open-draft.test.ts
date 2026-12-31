@@ -77,6 +77,50 @@ describe("opening a saved design", () => {
   })
 })
 
+describe("an editor that was left", () => {
+  const hang = () => vi.mocked(restoreCanvas).mockImplementation(() => new Promise<void>(() => undefined))
+  const next = () => {
+    const blank = { scene: "", getObjects: () => [], getActiveObjects: () => [], discardActiveObject: () => {}, remove: () => {} }
+    store().setCanvas(null)
+    store().setGarment(resolveGarment({ productId: "p", search: { color: "Trắng" } }))
+    store().setCanvas(blank as unknown as Canvas)
+    store().saveSnapshot()
+  }
+
+  it("does not hold up the next one with what hangs in it", async () => {
+    hang()
+    void store().loadSides({ front: "old" })
+    await Promise.resolve()
+    next()
+    vi.mocked(restoreCanvas).mockImplementation(async (c, json) => void ((c as unknown as FakeCanvas).scene = json))
+    await store().loadSides({ front: "new" })
+    expect(store().frontJson).toBe("new")
+    await store().startAfresh()
+    expect(store().frontJson).toBe("")
+  })
+
+  it("never draws what was still waiting there on the next one", async () => {
+    let free = () => {}
+    vi.mocked(restoreCanvas).mockImplementation(() => new Promise<void>((r) => (free = r)))
+    void store().loadSides({ front: "old" })
+    const waiting = store().loadSides({ front: "older" })
+    await Promise.resolve()
+    next()
+    free()
+    expect(await waiting).toEqual([])
+    expect(store()).toMatchObject({ frontJson: "", exporting: false })
+  })
+
+  it("can be called off while still waiting for its turn", async () => {
+    hang()
+    void store().loadSides({ front: "a" })
+    const work = new AbortController()
+    const waiting = store().loadSides({ front: "b" }, { signal: work.signal })
+    work.abort()
+    await expect(waiting).rejects.toThrow()
+  })
+})
+
 describe("starting afresh", () => {
   it("clears both sides, lets go of the draft, and can be undone", async () => {
     await store().loadSides({ front: "f", back: "b" })

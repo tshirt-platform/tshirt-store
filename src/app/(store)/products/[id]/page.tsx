@@ -1,14 +1,14 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ClothFacts, OrderFacts, PrintFacts } from "@/components/product/ProductFacts"
-import { ProductGrid } from "@/components/product/ProductGrid"
 import { ProductView } from "@/components/product/ProductView"
+import { RelatedProducts } from "@/components/product/RelatedProducts"
 import { TemplateSlot } from "@/components/product/TemplateSlot"
 import { TYPE_LABEL } from "@/lib/print/garment-words"
-import { getCatalog, relatedTo } from "@/lib/product/catalog"
 import { clothFacts, garmentOf, getProduct, photosOf } from "@/lib/product/detail"
-import { closedReason, madeColors } from "@/lib/product/choice"
+import { closedReason, madeColors, pricedVariants } from "@/lib/product/choice"
 import { absoluteUrl, breadcrumbJsonLd, productJsonLd, serializeJsonLd, sharePicturePath } from "@/lib/seo"
 
 type Props = {
@@ -39,23 +39,20 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 }
 
-const RELATED = 4
-
 export default async function ProductDetailPage(props: Props) {
   const { id } = await props.params
-  // The page is whole without the others, so their failure is not its own
-  const [product, catalog] = await Promise.all([getProduct(id), getCatalog().catch(() => [])])
+  const product = await getProduct(id)
   if (!product) notFound()
 
   const garment = garmentOf(product)
   const photos = photosOf(product)
-  const related = relatedTo(product.id, garment.shirtType, catalog, RELATED)
   const kind = { name: garment.shirtType === "other" ? "Sản phẩm khác" : TYPE_LABEL[garment.shirtType], path: `/products?type=${garment.shirtType}` }
   const facts = clothFacts(product)
   const structured = [
     productJsonLd({
       ...product,
       thumbnail: null,
+      variants: pricedVariants(garment.variants).map((v) => ({ calculated_price: { calculated_amount: v.price } })),
       images: (photos.length > 0 ? photos : [absoluteUrl(sharePicturePath(product.id))]).map((url) => ({ url })),
       material: facts.material.join(". "),
       colors: madeColors(garment).map((c) => c.name),
@@ -80,12 +77,9 @@ export default async function ProductDetailPage(props: Props) {
         <PrintFacts garment={garment} />
         <TemplateSlot productId={product.id} />
         <OrderFacts />
-        {related.length > 0 && (
-          <section aria-labelledby="related" className="border-ink px-4 pt-12 pb-14 max-lg:border-t-[2.5px] lg:px-8 lg:py-20">
-            <h2 id="related" className="display text-5xl lg:text-7xl">Xem thêm</h2>
-            <ProductGrid items={related} heading="h3" className="mt-7 md:grid-cols-4 lg:mt-10" />
-          </section>
-        )}
+        <Suspense>
+          <RelatedProducts id={product.id} type={garment.shirtType} />
+        </Suspense>
       </ProductView>
     </>
   )

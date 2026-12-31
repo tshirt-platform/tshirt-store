@@ -10,6 +10,7 @@ import {
   type GarmentColor,
   type PrintConfigMeta,
 } from "@tshirt-platform/shared"
+import { madeColors } from "@/lib/product/choice"
 import { findVariant, normalize, offeredSizes, whyNot, type VariantChoice } from "@/lib/product/variants"
 import { clampQuantity, withColor, type GarmentContext } from "./garment"
 
@@ -85,7 +86,10 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
 
   const variants = input.variants ?? []
   const editing = first(input.search?.edit) === "true"
-  const color = findGarmentColor(first(input.search?.color), config.colors) ?? defaultColor(config, variants)
+  const usesDefaultConfig = parsed === null
+  // A colour it is not made in cannot be ordered. A cart line keeps its own, whatever became of that
+  const choice = editing || variants.length === 0 ? config.colors : madeColors({ config, variants, usesDefaultConfig })
+  const color = findGarmentColor(first(input.search?.color), choice) ?? defaultColor(config, variants)
   const size = first(input.search?.size)
 
   const garment: GarmentContext = {
@@ -93,7 +97,7 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
     productTitle: input.title ?? null,
     shirtType,
     config,
-    usesDefaultConfig: parsed === null,
+    usesDefaultConfig,
     configError,
     printBroken: configError !== null && hasFrames(raw),
     color,

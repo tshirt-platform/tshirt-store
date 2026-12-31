@@ -6,7 +6,8 @@ import { mixed, type CatalogItem } from "@/lib/product/catalog"
 const SHOWN = 4
 
 /** A few of the products, each of another kind, and the way to all of them */
-export function ShopWindow({ catalog }: { catalog: CatalogItem[] }) {
+export async function ShopWindow({ coming }: { coming: Promise<CatalogItem[]> }) {
+  const catalog = await coming
   const items = mixed(catalog, SHOWN)
   if (items.length === 0) return null
   return (

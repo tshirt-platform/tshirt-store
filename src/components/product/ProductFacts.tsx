@@ -23,9 +23,9 @@ export function ClothFacts({ material, care }: { material: string[]; care: strin
   )
 }
 
-/** How large, and in what way. A product without a print setup only has the size */
+/** How large, and in what way. Of a product without a print setup nothing is known, so nothing is said */
 export function PrintFacts({ garment }: { garment: GarmentContext }) {
-  if (garment.printBroken) return null
+  if (garment.usesDefaultConfig) return null
   const { print } = garment.config
   const words = print && methodWords(print, PRINT_METHODS[print.method].lightClothOnly)
   return (
@@ -59,7 +59,7 @@ export function OrderFacts() {
     <Section id="giao-hang" title="Giao hàng, trả tiền">
       <dl className="grid gap-6">
         {[
-          ["Phí giao", "Tính theo nơi nhận. Bạn thấy phí ở bước thanh toán, trước khi bấm đặt."],
+          ["Giao hàng", "Bạn chọn cách giao ở bước thanh toán. Phí của từng cách ghi ngay ở đó, trước khi bấm đặt."],
           ["Trả tiền", "Trả khi nhận hàng được. Các cách trả khác, nếu có, cũng hiện ở bước thanh toán."],
           ["Thời gian", "Cửa hàng đang chuẩn bị mở bán, giá trên trang là dự kiến. Ngày giao sẽ công bố khi mở bán."],
         ].map(([name, text]) => (

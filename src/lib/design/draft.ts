@@ -43,7 +43,9 @@ export function saveDraft(productId: string, draft: DesignDraft): boolean {
   }
 }
 
-export function clearDraft(productId: string): void {
+/** Forgets this design, if it is still the one that is saved: another tab may have put a newer one there */
+export function clearDraft(productId: string, designId: string): void {
+  if (readDraft(productId)?.designId !== designId) return
   try {
     window.localStorage.removeItem(key(productId))
   } catch {

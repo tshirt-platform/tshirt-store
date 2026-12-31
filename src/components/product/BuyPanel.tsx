@@ -8,7 +8,7 @@ import { formatVND } from "@/lib/format"
 import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { colorProblem, sidesOf, sizeProblem, sizesOf, type GarmentContext } from "@/lib/print/garment"
 import { nounOf, sizeText } from "@/lib/print/garment-words"
-import { closedReason, madeColors, priceOf } from "@/lib/product/choice"
+import { closedReason, colorsUnknown, madeColors, priceOf } from "@/lib/product/choice"
 import { designHref } from "@/lib/product/hrefs"
 import { cn } from "@/lib/utils"
 import { printSizeText } from "./PrintFrame"
@@ -44,7 +44,7 @@ function InShort({ garment }: { garment: GarmentContext }) {
   const alike = sides.length > 1 && sides.every((s) => s.size === sides[0].size)
   const printed = alike ? `cả hai mặt, tới ${sides[0].size}` : sides.map((s) => `${s.name} tới ${s.size}`).join(", ")
   const facts = [
-    ["#cach-in", "Hình in", printed],
+    ...(garment.usesDefaultConfig ? [] : [["#cach-in", "Hình in", printed]]),
     ["#giao-hang", "Trả tiền", "trả khi nhận hàng được"],
   ]
   return (
@@ -111,7 +111,7 @@ export function BuyPanel({ garment, title, description, note, onColor, onSize }:
       </h2>
       <div role="group" aria-label={`Size ${noun}`} className={cn("grid gap-2", sizes.length > 1 ? "grid-cols-[repeat(auto-fill,minmax(3.9rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))]" : "w-fit")}>
         {sizes.map((size) => {
-          const problem = colors.length > 0 ? sizeProblem(garment, size) : "chưa có màu"
+          const problem = colorsUnknown(garment) ? "chưa có màu" : sizeProblem(garment, size)
           return (
             <button
               key={size}

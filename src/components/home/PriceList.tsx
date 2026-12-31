@@ -20,7 +20,9 @@ export function priceRows(catalog: CatalogItem[]): Row[] {
     return catalog.map((p) => ({ href: `/products/${p.id}`, name: p.title, price: p.price, from: p.priceVaries }))
   }
   return typesIn(catalog).map((type) => {
-    const kind = catalog.filter((p) => p.garment.shirtType === type)
+    const all = catalog.filter((p) => p.garment.shirtType === type)
+    const open = all.filter((p) => !p.soldOut)
+    const kind = open.length > 0 ? open : all
     const price = Math.min(...kind.map((p) => p.price))
     return {
       href: `/products?type=${type}`,
@@ -31,7 +33,8 @@ export function priceRows(catalog: CatalogItem[]): Row[] {
   })
 }
 
-export function PriceList({ catalog }: { catalog: CatalogItem[] }) {
+export async function PriceList({ coming }: { coming: Promise<CatalogItem[]> }) {
+  const catalog = await coming
   if (catalog.length === 0) return null
   return (
     <section id="gia" aria-labelledby="prices" className="bg-sun px-4 py-20 lg:px-8 lg:py-32">

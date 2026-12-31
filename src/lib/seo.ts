@@ -19,9 +19,9 @@ interface ProductForSchema {
   variants?: { calculated_price?: { calculated_amount?: number | null } | null }[] | null
 }
 
-/** The product lying flat on the shop's yellow, for links shared in a chat. In this colour, or the one its page starts with */
+/** The product lying flat on the shop's yellow, for links shared in a chat. Outside /api/, which robots.txt closes to those who fetch it. In this colour, or the one its page starts with */
 export const sharePicturePath = (productId: string, color?: string): string =>
-  `/api/share-picture/${encodeURIComponent(productId)}${color ? `?${new URLSearchParams({ color })}` : ""}`
+  `/share-picture/${encodeURIComponent(productId)}${color ? `?${new URLSearchParams({ color })}` : ""}`
 
 /** The way back to the shop, as search results show it */
 export const breadcrumbJsonLd = (steps: { name: string; path: string }[]) => ({

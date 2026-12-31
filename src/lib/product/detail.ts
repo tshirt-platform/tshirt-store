@@ -23,8 +23,8 @@ const isMissing = (e: unknown): boolean => typeof e === "object" && e !== null &
 export const getProduct = cache(async (id: string): Promise<RawDetail | null> => {
   const fields = `id,title,handle,description,thumbnail,material,metadata,images.url,${VARIANT_FIELDS}`
   try {
-    const { product } = await inTime(medusa.store.product.retrieve(id, { region_id: await getRegionId(), fields }))
-    return product as unknown as RawDetail
+    const asked = async () => medusa.store.product.retrieve(id, { region_id: await getRegionId(), fields })
+    return (await inTime(asked())).product as unknown as RawDetail
   } catch (e) {
     if (isMissing(e)) return null
     throw e

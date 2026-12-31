@@ -4,6 +4,7 @@ import { useCallback, useState } from "react"
 import { toGarmentMeasurements, type DesignSide } from "@tshirt-platform/shared"
 import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { sidesOf, type GarmentContext } from "@/lib/print/garment"
+import { madeColors } from "@/lib/product/choice"
 import { cn } from "@/lib/utils"
 import { GarmentPicture } from "./GarmentPicture"
 import { PrintFrame } from "./PrintFrame"
@@ -33,7 +34,7 @@ function Thumb({ label, active, onClick, children }: { label: string; active: bo
 /** The product from the front and the back in the colour being chosen, and the shop's photos */
 export function ProductStage({ garment, title, photos, view, onView, onBroken }: Props) {
   const measurements = toGarmentMeasurements(garment.config)
-  const printed = garment.printBroken ? [] : sidesOf(garment)
+  const printed = garment.usesDefaultConfig ? [] : sidesOf(garment)
   const side = typeof view === "string" ? view : null
   const photo = typeof view === "string" ? null : view.photo
   // The photographed T-shirt has less room around it than a drawing
@@ -44,7 +45,7 @@ export function ProductStage({ garment, title, photos, view, onView, onBroken }:
       <div className="flex flex-col lg:sticky lg:top-16 lg:h-[calc(100svh-7rem)]">
         <div
           role="img"
-          aria-label={side ? `${title}, ${SIDE_LABEL[side].toLowerCase()}, màu ${garment.color.name}` : `Ảnh ${title}`}
+          aria-label={side ? `${title}, ${SIDE_LABEL[side].toLowerCase()}${madeColors(garment).length > 0 ? `, màu ${garment.color.name}` : ""}` : `Ảnh ${title}`}
           className={cn("relative min-h-0 overflow-clip max-lg:aspect-square lg:flex-1", roomy)}
         >
           {side ? (
@@ -54,7 +55,7 @@ export function ProductStage({ garment, title, photos, view, onView, onBroken }:
           ) : (
             photo && <Photo key={photo} src={photo} alt="" onBroken={onBroken} className="size-full object-contain" />
           )}
-          {side && !garment.printBroken && !printed.includes(side) && (
+          {side && !garment.usesDefaultConfig && !printed.includes(side) && (
             <p className="absolute top-4 left-4 bg-ink px-3 py-1.5 text-[15px] font-semibold text-white lg:left-8">{SIDE_LABEL[side]} không in</p>
           )}
         </div>

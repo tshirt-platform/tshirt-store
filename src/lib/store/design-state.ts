@@ -21,6 +21,8 @@ export interface DesignStoreState extends History {
   /** Something is being dragged, scaled or turned right now */
   moving: boolean
   savedDesign: CartLineItemMetadata | null
+  /** Grows with every design begun or opened, so late work can tell whether its design is still the one in view */
+  designNo: number
   /** The draft on the canvas: opened from it, or last saved as it */
   draftId: string | null
   setSavedDesign: (design: CartLineItemMetadata | null) => void

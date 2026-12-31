@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { useProductChoice } from "@/hooks/useProductChoice"
 import { sizesOf, type GarmentContext } from "@/lib/print/garment"
 import { sizeText } from "@/lib/print/garment-words"
-import { closedReason } from "@/lib/product/choice"
+import { closedReason, madeColors } from "@/lib/product/choice"
 import { BuyPanel, DesignButton, Price } from "./BuyPanel"
 import { ProductStage, useStage } from "./ProductStage"
 import { SizeGuide } from "./SizeGuide"
@@ -22,7 +22,7 @@ interface Props {
 export function ProductView({ start, title, description, photos, children }: Props) {
   const { garment, note, colorAsked, pickColor, pickSize } = useProductChoice(start)
   const stage = useStage(photos, colorAsked)
-  const chosen = closedReason(garment) ? null : [garment.color.name, garment.size && sizesOf(garment).length > 1 ? sizeText(garment.size) : null].filter(Boolean).join(", ")
+  const chosen = closedReason(garment) ? null : [madeColors(garment).length > 0 ? garment.color.name : null, garment.size && sizesOf(garment).length > 1 ? sizeText(garment.size) : null].filter(Boolean).join(", ")
 
   return (
     <div>

@@ -7,22 +7,15 @@ import { clampQuantity, layoutForGarment, sidesOf, withColor, withSize } from "@
 import { sortSides } from "@/lib/design/saved-sides"
 import { pushSnapshot, type Snapshot } from "./design-history"
 import type { DesignStoreState } from "./design-state"
+import { createTurns } from "./turns"
 
 const EMPTY = { objects: [], selectedId: null, moving: false, history: [], historyIndex: -1, frontJson: null, backJson: null }
 
 export const useDesignStore = create<DesignStoreState>((set, get) => {
-  // Loading a scene takes a moment; a second click waits for the first instead of mixing two scenes
-  let queue: Promise<unknown> = Promise.resolve()
-  let loading = 0
-  function show<T>(run: () => Promise<T>): Promise<T> {
-    loading++
-    const task = queue.then(run).finally(() => {
-      loading--
-      get().refresh()
-    })
-    queue = task.catch(() => undefined)
-    return task
-  }
+  // Each canvas has its own, so nothing left over from the last editor can hold up this one
+  const newTurns = () => createTurns(() => get().refresh())
+  let turns = newTurns()
+  const show = (run: () => Promise<void>) => turns.take(run, () => undefined)
 
   function snapshot(): void {
     const { canvas, garment } = get()
@@ -65,13 +58,19 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
     ...EMPTY,
     exporting: false,
     savedDesign: null,
+    designNo: 0,
     draftId: null,
     setSavedDesign: (design) => set({ savedDesign: design }),
-    setCanvas: (canvas) => set({ canvas }),
+    setCanvas: (canvas) => {
+      if (canvas === get().canvas) return
+      turns.close()
+      turns = newTurns()
+      set({ canvas, exporting: false })
+    },
 
     setGarment: (garment) => {
       const [side] = sidesOf(garment)
-      set({ garment, layout: layoutForGarment(garment, side), side, ...EMPTY, savedDesign: null, draftId: null })
+      set({ garment, layout: layoutForGarment(garment, side), side, ...EMPTY, savedDesign: null, draftId: null, designNo: get().designNo + 1 })
     },
 
     setColor: (color) => {
@@ -105,7 +104,7 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
 
     refresh: () => {
       const { canvas, layout, garment } = get()
-      if (!canvas || !layout || !garment || loading > 0) return
+      if (!canvas || !layout || !garment || turns.busy()) return
       const active = canvas.getActiveObjects()
       set({
         objects: userObjects(canvas).map((o) => describe(o, layout, garment.color.hex)),
@@ -115,10 +114,9 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
 
     loadSides: (saved, { color, signal } = {}) => {
       const asked = get().canvas
-      return show(async () => {
+      const open = async (): Promise<DesignSide[]> => {
         const { canvas, garment } = get()
-        if (!canvas || canvas !== asked || !garment) return []
-        signal?.throwIfAborted()
+        if (!canvas || !garment) return []
         const { sides, dropped, first } = sortSides(saved, sidesOf(garment))
         if (!first) return dropped
         get().commitSide()
@@ -136,18 +134,21 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
           }
           throw e
         }
-        if (get().canvas === asked) snapshot()
+        if (get().canvas !== asked) return dropped
+        set({ designNo: get().designNo + 1 })
+        snapshot()
         return dropped
-      })
+      }
+      return turns.take(open, () => [], signal)
     },
 
     startAfresh: () =>
       show(async () => {
-        const { garment } = get()
+        const { canvas, garment } = get()
         if (!garment) return
-        set({ frontJson: null, backJson: null, draftId: null })
+        set({ frontJson: null, backJson: null, draftId: null, designNo: get().designNo + 1 })
         await draw(null, sidesOf(garment)[0], garment.color)
-        snapshot()
+        if (get().canvas === canvas) snapshot()
       }),
 
     commitSide: () => {
@@ -158,14 +159,19 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
     },
 
     // While a scene is loading, the canvas may hold the other side
-    saveSnapshot: () => (loading > 0 ? void show(async () => snapshot()) : snapshot()),
+    saveSnapshot: () => (turns.busy() ? void show(async () => snapshot()) : snapshot()),
 
     exportAlone: (run) => {
+      const asked = get().canvas
+      const missed = () => {
+        throw new Error("The editor was closed")
+      }
       set({ exporting: true })
-      return show(run).finally(() => {
+      return turns.take(run, missed).finally(() => {
+        const { canvas, garment } = get()
+        if (canvas !== asked) return
         set({ exporting: false })
         // A colour picked meanwhile was painted over when the design came back
-        const { canvas, garment } = get()
         if (canvas && garment) dyeCanvas(canvas, garment.color.hex, false)
       })
     },

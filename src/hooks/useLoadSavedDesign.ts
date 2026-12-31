@@ -11,10 +11,10 @@ import { SceneBroken } from "@/lib/canvas/scene-broken"
 import { sidesOf } from "@/lib/print/garment"
 import { useDesignStore } from "@/lib/store/design.store"
 
-/** Says which side of a saved design the product is no longer printed on */
-export function tellDropped(dropped: DesignSide[]): void {
+/** Says which side of a saved design the product is no longer printed on, together with whatever else was lost: one message would cover another */
+export function tellDropped(dropped: DesignSide[], also: string | null = null): void {
   const { garment } = useDesignStore.getState()
-  const message = garment && droppedMessage(dropped, sidesOf(garment))
+  const message = [garment && droppedMessage(dropped, sidesOf(garment)), also].filter(Boolean).join(" ")
   if (message) toast.warning(message, { duration: 10_000 })
 }
 

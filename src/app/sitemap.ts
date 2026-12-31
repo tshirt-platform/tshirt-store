@@ -1,29 +1,38 @@
 import type { MetadataRoute } from "next"
-import { allProducts } from "@/lib/product/fetch"
+import { allProducts, inTime } from "@/lib/product/fetch"
+import { remembered } from "@/lib/product/remember"
 import { absoluteUrl } from "@/lib/seo"
 
-// Products come from the backend, so the file is rebuilt at most hourly
-export const revalidate = 3600
+// Not built ahead: a build or a refresh without the backend would leave a list without products standing for an hour
+export const dynamic = "force-dynamic"
 
+interface Listed {
+  id: string
+  updated_at?: string | null
+}
+
+const fresh = remembered(() => inTime(allProducts<Listed>({ fields: "id,updated_at" })), 3_600_000)
+let last: Listed[] | null = null
+
+async function products(): Promise<Listed[]> {
+  try {
+    last = await fresh.get()
+  } catch (e) {
+    if (!last) throw e
+  }
+  return last
+}
+
+/** With the backend away, the last list it gave. With none, this fails: a crawler keeps what it has and comes back */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages: MetadataRoute.Sitemap = [
+  return [
     { url: absoluteUrl("/"), changeFrequency: "weekly", priority: 1 },
     { url: absoluteUrl("/products"), changeFrequency: "daily", priority: 0.9 },
+    ...(await products()).map((p) => ({
+      url: absoluteUrl(`/products/${p.id}`),
+      lastModified: p.updated_at ? new Date(p.updated_at) : undefined,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
   ]
-
-  try {
-    const products = await allProducts<{ id: string; updated_at?: string | null }>({ fields: "id,updated_at" })
-    return [
-      ...pages,
-      ...products.map((p) => ({
-        url: absoluteUrl(`/products/${p.id}`),
-        lastModified: p.updated_at ? new Date(p.updated_at) : undefined,
-        changeFrequency: "weekly" as const,
-        priority: 0.8,
-      })),
-    ]
-  } catch {
-    // With the backend down the static pages are still worth listing
-    return pages
-  }
 }

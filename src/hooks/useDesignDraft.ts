@@ -1,14 +1,20 @@
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
-import type { DesignSide } from "@tshirt-platform/shared"
-import { collectSides, EMPTY_DESIGN_MESSAGE, warnAboutProblems } from "@/lib/design/collect"
-import { readDraft, saveDraft } from "@/lib/design/draft"
-import { newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
+import { EMPTY_DESIGN_MESSAGE } from "@/lib/design/collect"
+import { saveCurrentDraft, type SaveOutcome } from "@/lib/design/save-draft"
 import { friendlyError } from "@/lib/errors"
 import type { Snapshot } from "@/lib/store/design-history"
 import { useDesignStore } from "@/lib/store/design.store"
+
+function tell({ kind }: SaveOutcome): void {
+  if (kind === "saved") toast.success("Đã lưu thiết kế. Bạn có thể quay lại chỉnh sửa sau.")
+  if (kind === "empty") toast.error(EMPTY_DESIGN_MESSAGE)
+  if (kind === "overtaken") toast.error("Bản vừa lưu không được giữ lại, vì có một bản khác đã lưu sau đó.", { duration: 10_000 })
+  if (kind === "unremembered")
+    toast.error("Trình duyệt này không cho lưu lại. Rời trang là mất thiết kế, trừ khi bạn cho nó vào giỏ hàng.", { duration: 12_000 })
+}
 
 /** Saves the design and nothing else: no preview, no cart. It can be opened again on this device. */
 export function useSaveDraft() {
@@ -25,59 +31,34 @@ export function useSaveDraft() {
     answered.current(replace)
   }, [])
 
-  /** False when the customer would rather keep the design saved earlier */
-  const mayReplace = useCallback(async (productId: string): Promise<boolean> => {
-    const kept = readDraft(productId)
-    if (!kept || kept.designId === useDesignStore.getState().draftId) return true
-    return new Promise((resolve) => {
-      answered.current = resolve
-      setAsking(kept.savedAt)
-    })
+  const here = useRef(false)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+      // Left with the question open: the design saved before stays
+      answered.current(false)
+    }
   }, [])
 
   const save = useCallback(async () => {
-    const productId = useDesignStore.getState().garment?.productId
-    if (!productId || !(await mayReplace(productId))) return
-
-    const { history, historyIndex } = useDesignStore.getState()
     setSaving(true)
     try {
-      const sides = await collectSides()
-      if (!sides) return
-      if (sides.length === 0) {
-        toast.error(EMPTY_DESIGN_MESSAGE)
-        return
-      }
-      warnAboutProblems(sides)
-
-      const designId = newDesignId()
-      const stored = await Promise.all(
-        sides.map(async (side) => {
-          const ref = { designId, side: side.side as DesignSide }
-          const [, jsonUrl] = await Promise.all([
-            uploadDesignFile(side.png, { ...ref, kind: "png" }),
-            uploadDesignScene(side.json, ref),
-          ])
-          return { side: side.side, jsonUrl }
+      const outcome = await saveCurrentDraft((savedAt) => {
+        if (!here.current) return null
+        return new Promise((resolve) => {
+          answered.current = resolve
+          setAsking(savedAt)
         })
-      )
-      const remembered = saveDraft(productId, {
-        designId,
-        sides: stored,
-        savedAt: Date.now(),
-        color: useDesignStore.getState().garment?.color.name,
       })
-      setSavedStep(history[historyIndex] ?? null)
-      if (remembered) useDesignStore.setState({ draftId: designId })
-      toast.success(
-        remembered ? "Đã lưu thiết kế. Bạn có thể quay lại chỉnh sửa sau." : "Đã lưu thiết kế lên máy chủ (trình duyệt không cho nhớ lại)."
-      )
+      if (outcome.kind === "saved") setSavedStep(outcome.step)
+      tell(outcome)
     } catch (e) {
       toast.error(friendlyError(e, "Không thể lưu thiết kế"))
     } finally {
       setSaving(false)
     }
-  }, [mayReplace])
+  }, [])
 
   return { saving, unsaved, save, asking, answer }
 }

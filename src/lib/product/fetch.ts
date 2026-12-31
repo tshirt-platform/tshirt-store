@@ -7,11 +7,11 @@ const PATIENCE_MS = 10_000
 /** A backend that takes the call and never answers would leave the page loading for ever */
 export const inTime = <T>(work: Promise<T>): Promise<T> => within(work, PATIENCE_MS, "The backend did not answer in time")
 
-/** Every product of the shop, however many there are: the backend hands out a hundred at a time */
+/** Every product of the shop, however many there are: the backend hands out a hundred at a time. Set a limit with `inTime` */
 export async function allProducts<T>(query: Record<string, unknown>): Promise<T[]> {
   const page = async (offset: number) => {
     // Without an order of its own a list may show one product on two pages and another on none
-    const answer = await inTime(medusa.store.product.list({ ...query, limit: PER_REQUEST, offset, order: "id" }))
+    const answer = await medusa.store.product.list({ ...query, limit: PER_REQUEST, offset, order: "id" })
     return { products: answer.products as unknown as T[], count: answer.count }
   }
   const first = await page(0)

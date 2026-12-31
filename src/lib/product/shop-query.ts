@@ -19,8 +19,10 @@ export interface ShopQuery {
 export type SearchParams = Record<string, string | string[] | undefined>
 
 const LONGEST = 80
+/** Nobody picks more of one kind, and an address can be written to hold thousands */
+const MOST = 20
 const list = (v: string | string[] | undefined): string[] =>
-  [...new Set((Array.isArray(v) ? v : [v ?? ""]).map((s) => s.trim().slice(0, LONGEST)).filter(Boolean))]
+  [...new Set((Array.isArray(v) ? v : [v ?? ""]).slice(0, 10 * MOST).map((s) => s.trim().slice(0, LONGEST)).filter(Boolean))].slice(0, MOST)
 const isType = (v: string): v is ShirtType => Object.hasOwn(TYPE_LABEL, v)
 const isSort = (v: string): v is Sort => Object.hasOwn(SORTS, v)
 
