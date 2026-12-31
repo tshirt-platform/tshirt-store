@@ -1,8 +1,11 @@
+import { Suspense } from "react"
 import Link from "next/link"
 import { PRINT_METHODS } from "@tshirt-platform/shared"
 import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { sidesOf, type GarmentContext } from "@/lib/print/garment"
 import { methodWords } from "@/lib/print/method-words"
+import { payWords } from "@/lib/payments/words"
+import { PayFact } from "./PayFact"
 import { printSizeText } from "./PrintFrame"
 import { Section } from "./Section"
 
@@ -53,17 +56,17 @@ export function PrintFacts({ garment }: { garment: GarmentContext }) {
   )
 }
 
-/** What holds for every order today. Fees and ways to pay are the checkout's to say */
+/** What holds for every order today. Fees are the checkout's to say */
 export function OrderFacts() {
   return (
     <Section id="giao-hang" title="Giao hàng, trả tiền">
       <dl className="grid gap-6">
         {[
           ["Giao hàng", "Bạn chọn cách giao ở bước thanh toán. Phí của từng cách ghi ngay ở đó, trước khi bấm đặt."],
-          ["Trả tiền", "Trả khi nhận hàng được. Các cách trả khác, nếu có, cũng hiện ở bước thanh toán."],
+          ["Trả tiền", <Suspense key="pay" fallback={payWords([])}><PayFact /></Suspense>],
           ["Thời gian", "Cửa hàng đang chuẩn bị mở bán, giá trên trang là dự kiến. Ngày giao sẽ công bố khi mở bán."],
         ].map(([name, text]) => (
-          <div key={name} className="gap-6 sm:grid sm:grid-cols-[8rem_1fr]">
+          <div key={String(name)} className="gap-6 sm:grid sm:grid-cols-[8rem_1fr]">
             <dt className="text-lg font-semibold">{name}</dt>
             <dd className={TEXT}>{text}</dd>
           </div>

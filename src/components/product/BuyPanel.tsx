@@ -45,7 +45,7 @@ function InShort({ garment }: { garment: GarmentContext }) {
   const printed = alike ? `cả hai mặt, tới ${sides[0].size}` : sides.map((s) => `${s.name} tới ${s.size}`).join(", ")
   const facts = [
     ...(garment.usesDefaultConfig ? [] : [["#cach-in", "Hình in", printed]]),
-    ["#giao-hang", "Trả tiền", "trả khi nhận hàng được"],
+    ["#giao-hang", "Trả tiền", "các cách trả tiền và giao hàng"],
   ]
   return (
     <ul className="mt-8 border-t-[2.5px] border-ink">
