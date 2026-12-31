@@ -31,14 +31,14 @@ function inkedMiddle(ctx: CanvasRenderingContext2D): number {
   return first < 0 ? 0.4 : (first + last + 1) / 2 / small.height
 }
 
-/** Mockup meshes cover a full T-shirt print; a product with a smaller print fills part of that */
-export async function placeArtwork(artwork: Blob | HTMLCanvasElement | null, layout: EditorLayout): Promise<PlacedArtwork> {
+/** Mockup meshes cover a full T-shirt print; a product with a smaller print fills part of that. No layout: a side left bare */
+export async function placeArtwork(artwork: Blob | HTMLCanvasElement | null, layout: EditorLayout | null): Promise<PlacedArtwork> {
   const canvas = document.createElement("canvas")
   canvas.width = WIDTH
   canvas.height = HEIGHT
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("2D canvas is not available")
-  if (!artwork) return { canvas, middle: 0.4 }
+  if (!artwork || !layout) return { canvas, middle: 0.4 }
 
   const image = await createImageBitmap(artwork)
   const rect = toMockupRect(layout.area)

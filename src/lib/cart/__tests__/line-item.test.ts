@@ -1,3 +1,4 @@
+import { DEFAULT_PRINT_CONFIG_META } from "@tshirt-platform/shared"
 import { describe, expect, it } from "vitest"
 import {
   cartSubtotal,
@@ -5,6 +6,7 @@ import {
   editDesignHref,
   itemCount,
   lineSubtotal,
+  lostSides,
   previewOf,
   readDesign,
   type CartLine,
@@ -105,5 +107,20 @@ describe("editDesignHref", () => {
 
   it("has no link when the product is unknown", () => {
     expect(editDesignHref(line({ product_id: null }))).toBeNull()
+  })
+})
+
+describe("lostSides", () => {
+  const design = (side: string) => ({ side, png_url: "a", json_url: "b" })
+  const line = (print?: unknown) => ({
+    id: "l", title: "x", quantity: 1, unit_price: 1,
+    metadata: { designs: [design("front"), design("back")] },
+    product: { metadata: { print_config: { ...DEFAULT_PRINT_CONFIG_META, ...(print ? { print } : {}) } } },
+  })
+  it("names the sides the product stopped printing", () => {
+    const frames = { front: { width_mm: 200, height_mm: 200, top_mm: 50, offset_x_mm: 0 } }
+    expect(lostSides(line({ method: "dtf", dpi: 300, min_image_dpi: 150, min_line_mm: 0.5, max_colors: null, frames }))).toEqual(["back"])
+    expect(lostSides(line())).toEqual([])
+    expect(lostSides({ ...line(), product: null })).toEqual([])
   })
 })

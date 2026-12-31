@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { FlatShirt } from "@/components/product/FlatShirt"
+import { FlatShirt } from "@/components/product/FlatGarment"
 import { TemplateArt } from "@/components/product/TemplateArt"
 import { TEMPLATES } from "@/lib/canvas/templates"
 import { findGarmentColor } from "@tshirt-platform/shared"

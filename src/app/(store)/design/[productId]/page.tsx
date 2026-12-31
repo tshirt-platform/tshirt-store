@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next"
 import { medusa } from "@/lib/medusa"
-import { resolveGarment, type GarmentInput } from "@/lib/print/garment"
+import { resolveGarment, type GarmentInput } from "@/lib/print/resolve-garment"
 import { getRegionId } from "@/lib/product/region"
 import { toVariantChoices, type ProductOptions, type VariantChoice } from "@/lib/product/variants"
 import { DesignEditorLoader } from "./DesignEditorLoader"
 
 export const metadata: Metadata = {
-  title: "Thiết kế áo",
+  title: "Thiết kế",
   // The editor is an app screen, not content
   robots: { index: false, follow: false },
 }

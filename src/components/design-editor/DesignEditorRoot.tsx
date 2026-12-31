@@ -7,6 +7,7 @@ import { useRestoreDraft } from "@/hooks/useDesignDraft"
 import { useLoadSavedDesign } from "@/hooks/useLoadSavedDesign"
 import { usePreview } from "@/hooks/usePreview"
 import type { GarmentContext } from "@/lib/print/garment"
+import { nounOf } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { cn } from "@/lib/utils"
@@ -34,7 +35,7 @@ function Workbench({ garment, onPreview }: { garment: GarmentContext; onPreview:
   return (
     <>
       <DesignCanvas />
-      <EmptyHint dark={garment.color.is_dark} />
+      <EmptyHint dark={garment.color.is_dark} noun={nounOf(garment.shirtType)} />
       {garment.shirtType === "tshirt" && <MiniShirt garment={garment} />}
       <TopBar garment={garment} onPreview={onPreview} />
       <EditorNote garment={garment} />
@@ -70,7 +71,7 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
             <PreviewScreen preview={preview.preview} garment={live} onBack={close} />
           ) : (
             <p role="status" className="grid h-dvh place-items-center bg-pink">
-              <span className="display text-5xl">Đang lên áo…</span>
+              <span className="display text-5xl">Đang lên hình…</span>
             </p>
           )}
         </div>

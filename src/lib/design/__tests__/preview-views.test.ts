@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import type { DesignSide } from "@tshirt-platform/shared"
 import { mockup } from "@/lib/mockup/__tests__/fixture"
 import { closestView, viewsFor } from "../preview-views"
 
@@ -7,7 +8,8 @@ const mockups = {
   front: [mockup({ id: LIGHT }), mockup({ id: DARK, dark: true })],
   back: [mockup({ id: BACK })],
 }
-const keys = (hex: string) => viewsFor(mockups, hex, "tshirt").map((v) => v.key)
+const BOTH = ["front", "back"] as DesignSide[]
+const keys = (hex: string) => viewsFor(mockups, hex, "tshirt", BOTH).map((v) => v.key)
 
 describe("viewsFor", () => {
   it("shows black shirts for black fabric and white ones for the rest", () => {
@@ -16,17 +18,22 @@ describe("viewsFor", () => {
   })
 
   it("falls back to drawings, and offers the 3D T-shirt only for T-shirts", () => {
-    expect(viewsFor({ front: [], back: [] }, "#ffffff", "hoodie").map((v) => v.key)).toEqual(["flat-front", "flat-back"])
+    expect(viewsFor({ front: [], back: [] }, "#ffffff", "hoodie", BOTH).map((v) => v.key)).toEqual(["flat-front", "flat-back"])
+  })
+
+  it("leaves out sides that are not printed, and never puts a bag on a person", () => {
+    expect(viewsFor(mockups, "#ffffff", "longsleeve", ["front"]).map((v) => v.key)).toEqual([LIGHT])
+    expect(viewsFor(mockups, "#ffffff", "tote", ["front"]).map((v) => v.key)).toEqual(["flat-front"])
   })
 })
 
 describe("closestView", () => {
-  const views = viewsFor(mockups, "#ffffff", "tshirt")
+  const views = viewsFor(mockups, "#ffffff", "tshirt", BOTH)
   it("starts on a side that has a design", () => {
     expect(closestView(views, null, "back").key).toBe(BACK)
   })
   it("keeps the side when the photo is not offered in the new colour", () => {
-    const [black] = viewsFor(mockups, "#1a1a1a", "tshirt")
+    const [black] = viewsFor(mockups, "#1a1a1a", "tshirt", BOTH)
     expect(closestView(views, black, "back").key).toBe(LIGHT)
   })
 })

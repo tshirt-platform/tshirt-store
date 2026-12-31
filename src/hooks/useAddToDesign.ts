@@ -13,7 +13,7 @@ async function onEasel(work: (easel: Easel) => Promise<void>): Promise<void> {
   try {
     await work({ canvas, layout, color: garment.color })
   } catch (e) {
-    toast.error(friendlyError(e, "Không thêm được vào áo"))
+    toast.error(friendlyError(e, "Không thêm được vào thiết kế"))
   }
 }
 

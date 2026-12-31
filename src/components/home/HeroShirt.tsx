@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { FlatShirt } from "@/components/product/FlatShirt"
+import { FlatShirt } from "@/components/product/FlatGarment"
 import { tween } from "@/lib/animate"
 import { mountShirt3D, type Shirt3D } from "@/lib/shirt3d/shirt"
 import { cn } from "@/lib/utils"

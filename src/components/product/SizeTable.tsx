@@ -4,6 +4,8 @@ import type { SizeChartRow } from "@tshirt-platform/shared"
 import { cn } from "@/lib/utils"
 
 interface Props {
+  /** A bag: it has a width and a height, no shoulders or chest */
+  panel: boolean
   rows: SizeChartRow[]
   selected: string | null
   available: (size: string) => boolean
@@ -11,16 +13,14 @@ interface Props {
 }
 
 /** The size chart is the size picker: measurements and choice in one place */
-export function SizeTable({ rows, selected, available, onPick }: Props) {
+export function SizeTable({ panel, rows, selected, available, onPick }: Props) {
   return (
     <>
       <table className="inked w-full bg-white text-center tabular-nums">
         <thead>
           <tr className="border-b border-line text-[13px] text-ink-2 *:py-2 *:font-normal">
             <th scope="col">Size</th>
-            <th scope="col">Vai</th>
-            <th scope="col">Ngực</th>
-            <th scope="col">Dài</th>
+            {(panel ? ["Ngang", "Cao"] : ["Vai", "Ngực", "Dài"]).map((name) => <th key={name} scope="col">{name}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -38,15 +38,15 @@ export function SizeTable({ rows, selected, available, onPick }: Props) {
                     {size}
                   </button>
                 </td>
-                <td>{shoulder}</td>
-                <td>{chest}</td>
+                {!panel && <td>{shoulder}</td>}
+                <td>{panel ? chest / 2 : chest}</td>
                 <td>{length}</td>
               </tr>
             )
           })}
         </tbody>
       </table>
-      <p className="mt-2 text-sm text-ink-2">Số đo thân áo, tính bằng cm. Ngực là số đo cả vòng.</p>
+      <p className="mt-2 text-sm text-ink-2">{panel ? "Số đo khi trải phẳng, tính bằng cm." : "Số đo thân áo, tính bằng cm. Ngực là số đo cả vòng."}</p>
     </>
   )
 }

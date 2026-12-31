@@ -16,7 +16,7 @@ describe("deriveProgress", () => {
   it.each([
     [["pending"], 0, "Đang xử lý đơn hàng"],
     [["proof_approved"], 0, "Đã duyệt bản in, chuẩn bị in"],
-    [["processing"], 1, "Đang in áo của bạn"],
+    [["processing"], 1, "Đang in đơn của bạn"],
     [["shipped"], 2, "Đang giao hàng"],
     [["delivered"], 3, "Đã giao hàng"],
   ])("maps %j to step %i", (statuses, step, headline) => {

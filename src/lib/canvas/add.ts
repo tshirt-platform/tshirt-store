@@ -1,12 +1,12 @@
 import type { Canvas, FabricObject } from "fabric"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { withSvgSize } from "@/lib/design/svg-size"
-import { stackWords, WORDS_BOX } from "@/lib/design/words"
+import { stackWords, TALL, wordsBox } from "@/lib/design/words"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { applyPrintClip } from "./constraints"
 import { DESIGN_FONTS, loadDesignFont } from "./fonts"
 import { changed, describe, setWidthCm, userObjects } from "./objects"
-import { inksFor, type DesignTemplate, type TemplateLine } from "./templates"
+import { fitLines, inksFor, type DesignTemplate, type TemplateLine } from "./templates"
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/svg+xml"]
@@ -26,14 +26,15 @@ function freeSpot({ canvas, layout }: Easel): { y: number; height: number } {
     .filter((o) => o.visible)
     .map((o) => o.getBoundingRect())
     .sort((a, b) => a.top - b.top)
-  if (boxes.length === 0) return { y: layout.height * 0.32, height: layout.height * 0.64 }
+  const tall = layout.height >= TALL * layout.width
+  if (boxes.length === 0) return tall ? { y: layout.height * 0.32, height: layout.height * 0.64 } : { y: layout.height / 2, height: layout.height * 0.9 }
   let from = 0
   let best = { top: 0, height: 0 }
   for (const box of [...boxes, { top: layout.height, height: 0 }]) {
     if (box.top - from > best.height) best = { top: from, height: box.top - from }
     from = Math.max(from, box.top + box.height)
   }
-  if (best.height < 150) return { y: layout.height * 0.45, height: layout.height * 0.6 }
+  if (best.height < Math.min(150, layout.height * 0.15)) return { y: layout.height * 0.45, height: layout.height * 0.6 }
   return { y: best.top + best.height / 2, height: best.height }
 }
 
@@ -85,9 +86,9 @@ export async function addText(easel: Easel): Promise<void> {
 export async function addSentence(easel: Easel, sentence: string): Promise<void> {
   const text = stackWords(sentence)
   if (!text) return
-  const { width, maxHeight, top } = WORDS_BOX
+  const { width, maxHeight, topFor } = wordsBox(easel.layout)
   const own = await makeText({ text, font: "Áp phích", color: "ink", width, maxHeight, y: 0 }, easel)
-  own.set({ top: top + own.getScaledHeight() / 2 })
+  own.set({ top: topFor(own.getScaledHeight()) + own.getScaledHeight() / 2 })
   await place(easel, own)
 }
 
@@ -119,7 +120,7 @@ export async function addFile(easel: Easel, file: File): Promise<void> {
 /** Adds a ready-made design to what is already there: a picture, or lines of text to rewrite */
 export async function addTemplate(easel: Easel, template: DesignTemplate): Promise<void> {
   if (template.kind === "picture") return addImage(easel, template.src, { label: template.name, vector: false })
-  for (const line of template.lines) {
+  for (const line of fitLines(template.lines, easel.layout)) {
     const own = await makeText(line, easel)
     await applyPrintClip(own, easel.layout)
     easel.canvas.add(own)

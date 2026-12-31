@@ -18,7 +18,7 @@ export interface TrackedItem {
     side: "front" | "back"
     image_url: string
     /** Size and place of the print on the garment; absent on old orders */
-    print?: { side: "front" | "back"; width_mm: number; height_mm: number; top_mm: number } | null
+    print?: { side: "front" | "back"; width_mm: number; height_mm: number; top_mm: number; offset_x_mm?: number } | null
   }[]
   garment: { color_name?: string; color_hex?: string; size?: string } | null
 }

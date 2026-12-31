@@ -1,23 +1,37 @@
-import type { DesignSide, PrintArea } from "@tshirt-platform/shared"
-import { CLOTH_BOUNDS, type GarmentArt } from "./garment-art"
+import { PRINT_METHODS, type DesignSide, type PrintArea, type PrintSetup } from "@tshirt-platform/shared"
+import type { GarmentArt } from "./garment-art"
 
 /**
  * Scene units across the print area. Fabric works in this space so font sizes,
- * nudge steps and sliders stay human-scale; export multiplies up to 300 DPI.
+ * nudge steps and sliders stay human-scale; export multiplies up to the DPI of the print file.
  */
 export const EDITOR_PRINT_WIDTH = 800
+
+/** Below this a picture looks soft from arm's length; products can ask for more or less */
+export const MIN_PRINT_DPI = 150
+
+/** What the way of printing can do. Only ever a warning: the shop looks at every file */
+export interface PrintLimits {
+  minImageDpi: number
+  /** Null when the product says nothing about it */
+  minLineMm: number | null
+  maxColors: number | null
+  /** The print does not show on dark cloth */
+  lightClothOnly: boolean
+}
 
 export interface EditorLayout {
   side: DesignSide
   area: PrintArea
+  limits: PrintLimits
   /** Print area size in scene units; its top-left corner is the scene origin */
   width: number
   height: number
-  /** Scene unit -> master pixel (300 DPI artwork) */
+  /** Scene unit -> pixel of the print file */
   multiplier: number
   /** The garment picture, in scene units */
   art: {
-    src: string
+    garment: GarmentArt
     left: number
     top: number
     scale: number
@@ -26,24 +40,32 @@ export interface EditorLayout {
   }
 }
 
-export function buildEditorLayout(area: PrintArea, garment: GarmentArt): EditorLayout {
+export function limitsOf(print: PrintSetup | undefined): PrintLimits {
+  return {
+    minImageDpi: print?.min_image_dpi ?? MIN_PRINT_DPI,
+    minLineMm: print?.min_line_mm ?? null,
+    maxColors: print?.max_colors ?? null,
+    lightClothOnly: print ? PRINT_METHODS[print.method].lightClothOnly : false,
+  }
+}
+
+export function buildEditorLayout(area: PrintArea, garment: GarmentArt, print?: PrintSetup): EditorLayout {
   const unitsPerMm = EDITOR_PRINT_WIDTH / area.widthMm
   const mmPerArtPx = area.flatWidthMm / garment.calibration.bodyWidthPx
   const scale = mmPerArtPx * unitsPerMm
 
-  const printLeftInArt =
-    garment.calibration.centerX - area.widthMm / mmPerArtPx / 2
-  const printTopInArt =
-    garment.calibration.hpsY + area.topOffsetMm / mmPerArtPx
+  const printLeftInArt = garment.calibration.centerX + (area.offsetXMm - area.widthMm / 2) / mmPerArtPx
+  const printTopInArt = garment.calibration.hpsY + area.topOffsetMm / mmPerArtPx
 
   return {
     side: area.side,
     area,
+    limits: limitsOf(print),
     width: EDITOR_PRINT_WIDTH,
     height: area.heightMm * unitsPerMm,
     multiplier: area.widthPx / EDITOR_PRINT_WIDTH,
     art: {
-      src: garment.src,
+      garment,
       left: -printLeftInArt * scale,
       top: -printTopInArt * scale,
       scale,
@@ -54,35 +76,20 @@ export function buildEditorLayout(area: PrintArea, garment: GarmentArt): EditorL
 }
 
 /** Effective print resolution of an image drawn at `scaleX` in scene units */
-export function effectiveDpi(scaleX: number, layout: EditorLayout, dpi: number): number {
+export function effectiveDpi(scaleX: number, layout: EditorLayout): number {
   const pxPerImagePx = scaleX * layout.multiplier
-  return pxPerImagePx > 0 ? dpi / pxPerImagePx : 0
+  return pxPerImagePx > 0 ? layout.area.dpi / pxPerImagePx : 0
 }
 
-/** Scene rectangle of the whole shirt, without the shadow around it */
+/** Scene rectangle of the whole garment, without the shadow around it */
 export function viewBounds(layout: EditorLayout) {
+  const { garment, left, top, scale } = layout.art
   return {
-    left: layout.art.left + CLOTH_BOUNDS.left * layout.art.scale,
-    top: layout.art.top + CLOTH_BOUNDS.top * layout.art.scale,
-    width: CLOTH_BOUNDS.width * layout.art.scale,
-    height: CLOTH_BOUNDS.height * layout.art.scale,
+    left: left + garment.cloth.left * scale,
+    top: top + garment.cloth.top * scale,
+    width: garment.cloth.width * scale,
+    height: garment.cloth.height * scale,
   }
-}
-
-const IMAGE_FILL_WIDTH = 0.7
-const IMAGE_FILL_HEIGHT = 0.9
-
-/** Scale for a freshly added image: 70% of the print width, never taller than 90% of its height */
-export function initialImageScale(
-  imgWidth: number,
-  imgHeight: number,
-  layout: EditorLayout
-): number {
-  if (imgWidth <= 0 || imgHeight <= 0) return 1
-  return Math.min(
-    (layout.width * IMAGE_FILL_WIDTH) / imgWidth,
-    (layout.height * IMAGE_FILL_HEIGHT) / imgHeight
-  )
 }
 
 /**

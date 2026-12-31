@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from "react"
 import { ArrowLeft, Download, ZoomIn, ZoomOut } from "lucide-react"
 import { toast } from "sonner"
-import type { DesignSide } from "@tshirt-platform/shared"
+import { printableSides, type DesignSide } from "@tshirt-platform/shared"
 import type { Preview } from "@/hooks/usePreview"
 import { useSaveDesign } from "@/hooks/useSaveDesign"
 import { finishedPicture } from "@/hooks/useServerPicture"
 import { closestView, viewsFor, type PreviewView } from "@/lib/design/preview-views"
 import { drawPhoto } from "@/lib/mockup/photo"
 import type { GarmentContext } from "@/lib/print/garment"
+import { capital, nounOf } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
 import { cn } from "@/lib/utils"
 import { BuyBar } from "./BuyBar"
@@ -26,7 +27,7 @@ const PICTURE_WIDTH = 1200
 function download(blob: Blob): void {
   const link = document.createElement("a")
   link.href = URL.createObjectURL(blob)
-  link.download = "ao-cua-toi.jpg"
+  link.download = "thiet-ke-cua-toi.jpg"
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 2000)
 }
@@ -37,14 +38,15 @@ interface Props {
   onBack: () => void
 }
 
-/** The shirt as it will be worn, and everything needed to order it */
+/** The product as it will be worn or carried, and everything needed to order it */
 export default function PreviewScreen({ preview, garment, onBack }: Props) {
   const editedSide = useDesignStore((s) => s.side)
   const printed = preview.sides.map((s) => s.side)
   const startSide: DesignSide = printed.includes(editedSide) ? editedSide : printed[0]
-  const { color, shirtType } = garment
+  const { color, shirtType, config } = garment
+  const noun = capital(nounOf(shirtType))
 
-  const views = useMemo(() => viewsFor(preview.mockups, color.hex, shirtType), [preview.mockups, color.hex, shirtType])
+  const views = useMemo(() => viewsFor(preview.mockups, color.hex, shirtType, printableSides(config)), [preview.mockups, color.hex, shirtType, config])
   const [picked, setPicked] = useState<PreviewView | null>(null)
   const [zoomed, setZoomed] = useState(false)
   const view = closestView(views, picked, startSide)
@@ -79,12 +81,12 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
     ) : view.kind === "photo" && preview.renderer ? (
       <PhotoStage renderer={preview.renderer} view={view} colorName={color.name} hex={color.hex} zoomed={zoomed} middle={preview.artwork[view.side].middle} />
     ) : (
-      <ServerPicture preview={preview} view={view} color={color} width={PICTURE_WIDTH} alt={`Áo ${color.name.toLowerCase()} mang thiết kế của bạn`} />
+      <ServerPicture preview={preview} view={view} color={color} width={PICTURE_WIDTH} alt={`${noun} ${color.name.toLowerCase()} mang thiết kế của bạn`} />
     )
 
   return (
     <div className="flex w-full flex-col bg-white lg:h-full lg:flex-row">
-      <section aria-label="Áo của bạn" className="relative overflow-hidden bg-white max-lg:h-[calc(min(120vw,54svh)+7.75rem)] lg:flex-1">
+      <section aria-label={`${noun} của bạn`} className="relative overflow-hidden bg-white max-lg:h-[calc(min(120vw,54svh)+7.75rem)] lg:flex-1">
         <div className="absolute inset-0 overflow-hidden bg-pink max-lg:bottom-31">{stage}</div>
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-between lg:inset-x-4 lg:top-4 [&>*]:pointer-events-auto">
           <button type="button" onClick={onBack} disabled={working} className={STAGE_BUTTON}>

@@ -109,7 +109,7 @@ function SuccessContent() {
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Button asChild><Link href={`/orders/${encodeURIComponent(orderId)}`}>Theo dõi đơn hàng</Link></Button>
-        <Button asChild variant="outline"><Link href="/products">Thiết kế thêm áo</Link></Button>
+        <Button asChild variant="outline"><Link href="/products">Thiết kế thêm</Link></Button>
       </div>
     </div>
   )

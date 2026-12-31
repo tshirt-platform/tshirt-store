@@ -32,7 +32,7 @@ export default function SelectionPanel({ object }: { object: ObjectInfo }) {
   const [tab, setTab] = useState<Tab>(tabs[0][0])
   const box = useRef<HTMLElement>(null)
   useSheetHeight(box, true)
-  const printWidthCm = (layout?.area.widthMm ?? 350) / 10
+  const printWidthCm = layout ? layout.area.widthMm / 10 : object.widthCm
   const pane = (name: Tab) => cn("max-lg:min-h-22 max-lg:content-center max-lg:py-2 lg:pt-3", tab === name ? "grid" : "max-lg:hidden")
 
   return (

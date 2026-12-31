@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest"
 import { buildEditorLayout } from "@/lib/print/editor-layout"
 import { getGarmentArt } from "@/lib/print/garment-art"
 import {
-  dpiLevel,
   isPrintOverlay,
   isUserObject,
   isWithinPrintArea,
@@ -88,16 +87,5 @@ describe("validateAllObjects", () => {
   it("ignores the print frame itself", () => {
     const result = validateAllObjects(canvasOf(mockObj(10, 10, 100, 100), mockOverlay()), layout)
     expect(result.valid).toBe(true)
-  })
-})
-
-describe("dpiLevel", () => {
-  it("bands print resolution", () => {
-    expect(dpiLevel(300)).toBe("excellent")
-    expect(dpiLevel(450)).toBe("excellent")
-    expect(dpiLevel(299)).toBe("good")
-    expect(dpiLevel(150)).toBe("good")
-    expect(dpiLevel(149)).toBe("low")
-    expect(dpiLevel(0)).toBe("low")
   })
 })

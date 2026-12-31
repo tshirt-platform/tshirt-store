@@ -1,5 +1,6 @@
+import { DEFAULT_PRINT_CONFIG_META, toGarmentMeasurements, type ShirtType } from "@tshirt-platform/shared"
 import { describe, expect, it, vi } from "vitest"
-import { showpiece, toCatalogItem, type CatalogItem } from "../catalog"
+import { showpiece, toCatalogItem, typesIn, type CatalogItem } from "../catalog"
 
 vi.mock("@/lib/medusa", () => ({ medusa: {} }))
 
@@ -24,13 +25,22 @@ describe("toCatalogItem", () => {
   })
 })
 
+describe("typesIn", () => {
+  it("names the kinds there are, in the order of the shop, from the product's data before its address", () => {
+    const bag = { ...product, handle: "tshirt-basic", metadata: { print_config: { ...DEFAULT_PRINT_CONFIG_META, shirt_type: "tote" } } }
+    const catalog = [bag, { ...product, handle: "polo" }, product, product].flatMap((p) => toCatalogItem(p) ?? [])
+    expect(typesIn(catalog)).toEqual(["tshirt", "polo", "tote"])
+  })
+})
+
 describe("showpiece", () => {
-  const item = (id: string, over: Partial<CatalogItem>) => ({ id, shirtType: "tshirt", mockups: undefined, ...over }) as CatalogItem
+  const of = (shirtType: ShirtType) => ({ ...toGarmentMeasurements(DEFAULT_PRINT_CONFIG_META), shirtType })
+  const item = (id: string, over: Partial<CatalogItem>) => ({ id, garment: of("tshirt"), mockups: undefined, ...over }) as CatalogItem
 
   it("prefers a T-shirt with photos of people, and never picks another garment", () => {
     const photos = { front: ["abc"], back: [] }
     expect(showpiece([item("a", {}), item("b", { mockups: photos })])?.id).toBe("b")
-    expect(showpiece([item("h", { shirtType: "hoodie", mockups: photos }), item("a", {})])?.id).toBe("a")
-    expect(showpiece([item("h", { shirtType: "hoodie" })])).toBeNull()
+    expect(showpiece([item("h", { garment: of("hoodie"), mockups: photos }), item("a", {})])?.id).toBe("a")
+    expect(showpiece([item("h", { garment: of("hoodie") })])).toBeNull()
   })
 })

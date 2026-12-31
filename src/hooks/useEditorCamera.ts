@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, type RefObject } from "react"
-import { aimCamera, type Framing } from "@/lib/canvas/camera"
+import { aimCamera, isSmallFrame, type Framing } from "@/lib/canvas/camera"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 
@@ -29,7 +29,7 @@ export function useEditorCamera(area: RefObject<HTMLElement | null>): void {
       // under the pointer as a drag starts is hard to work on
       const tight = panel !== null || width < ROOMY
       const left = panel ? 410 : tight ? 110 : 0
-      return { closeUp: false, insets: { left, right: tight ? 330 : 0, top: 68, bottom: 96 } }
+      return { closeUp: !wholeShirt && isSmallFrame(layout), insets: { left, right: tight ? 330 : 0, top: 68, bottom: 96 } }
     }
     aimCamera(canvas, layout, framing(), aimed.current === canvas)
     aimed.current = canvas

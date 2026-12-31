@@ -8,7 +8,7 @@ export function EmptyCart() {
       <ShoppingBag className="text-muted-foreground size-12" />
       <div>
         <p className="font-semibold">Giỏ còn trống</p>
-        <p className="text-muted-foreground text-sm">Hãy chọn một chiếc áo và bắt đầu thiết kế.</p>
+        <p className="text-muted-foreground text-sm">Hãy chọn một sản phẩm và bắt đầu thiết kế.</p>
       </div>
       <Button asChild>
         <Link href="/products">Bắt đầu thiết kế</Link>

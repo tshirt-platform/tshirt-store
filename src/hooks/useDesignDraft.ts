@@ -5,7 +5,9 @@ import { toast } from "sonner"
 import type { DesignSide } from "@tshirt-platform/shared"
 import { collectSides, EMPTY_DESIGN_MESSAGE, warnAboutProblems } from "@/lib/design/collect"
 import { clearDraft, readDraft, saveDraft } from "@/lib/design/draft"
+import type { SavedSides } from "@/lib/design/saved-sides"
 import { fetchDesignScene, newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
+import { tellDropped } from "@/hooks/useLoadSavedDesign"
 import { startFromLink } from "@/hooks/useAddToDesign"
 import { friendlyError } from "@/lib/errors"
 import { isColorAvailable } from "@/lib/print/garment"
@@ -87,7 +89,10 @@ export function useRestoreDraft(): void {
         const { garment, setColor } = useDesignStore.getState()
         const color = garment?.config.colors.find((c) => c.name === draft.color)
         if (garment && color && isColorAvailable(garment, color)) setColor(color)
-        await useDesignStore.getState().loadSides(Object.fromEntries(entries) as Partial<Record<DesignSide, string>>)
+        const dropped = await useDesignStore.getState().loadSides(Object.fromEntries(entries) as SavedSides)
+        tellDropped(dropped)
+        // The draft keeps that side, should it come back. A second message would cover the first
+        if (dropped.length > 0) return
         toast("Đã mở lại thiết kế bạn đã lưu", {
           action: {
             label: "Làm mới",

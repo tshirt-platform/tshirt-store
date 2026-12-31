@@ -10,7 +10,6 @@ import {
   EDITOR_PRINT_WIDTH,
   effectiveDpi,
   exportRegion,
-  initialImageScale,
   viewBounds,
 } from "../editor-layout"
 import { getGarmentArt } from "../garment-art"
@@ -86,48 +85,23 @@ describe("buildEditorLayout", () => {
 describe("effectiveDpi", () => {
   it("is 300 when an image maps 1:1 to master pixels", () => {
     const layout = layoutFor("front")
-    expect(effectiveDpi(1 / layout.multiplier, layout, 300)).toBeCloseTo(300, 6)
+    expect(effectiveDpi(1 / layout.multiplier, layout)).toBeCloseTo(300, 6)
   })
 
   it("halves when the image is stretched to twice the size", () => {
     const layout = layoutFor("front")
-    expect(effectiveDpi(2 / layout.multiplier, layout, 300)).toBeCloseTo(150, 6)
+    expect(effectiveDpi(2 / layout.multiplier, layout)).toBeCloseTo(150, 6)
   })
 
   it("returns 0 for a degenerate scale", () => {
-    expect(effectiveDpi(0, layoutFor("front"), 300)).toBe(0)
+    expect(effectiveDpi(0, layoutFor("front"))).toBe(0)
   })
 
   it("reports what a 3000px photo gives when it fills the print width", () => {
     const layout = layoutFor("front")
     const scale = layout.width / 3000
     // 3000px across 350mm ~ 218 DPI
-    expect(effectiveDpi(scale, layout, 300)).toBeCloseTo(3000 / (350 / 25.4), 0)
-  })
-})
-
-describe("initialImageScale", () => {
-  const layout = layoutFor("front")
-
-  it("fills 70% of the print width for a wide image", () => {
-    const scale = initialImageScale(1000, 500, layout)
-    expect(1000 * scale).toBeCloseTo(layout.width * 0.7, 6)
-  })
-
-  it("is capped at 90% of the print height for a tall image", () => {
-    const scale = initialImageScale(200, 4000, layout)
-    expect(4000 * scale).toBeCloseTo(layout.height * 0.9, 6)
-    expect(200 * scale).toBeLessThan(layout.width * 0.7)
-  })
-
-  it("does not depend on the source resolution, so photos are not shrunk to a speck", () => {
-    const small = 500 * initialImageScale(500, 500, layout)
-    const big = 4000 * initialImageScale(4000, 4000, layout)
-    expect(small).toBeCloseTo(big, 6)
-  })
-
-  it("survives a zero-sized image", () => {
-    expect(initialImageScale(0, 0, layout)).toBe(1)
+    expect(effectiveDpi(scale, layout)).toBeCloseTo(3000 / (350 / 25.4), 0)
   })
 })
 

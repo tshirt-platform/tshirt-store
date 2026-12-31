@@ -60,7 +60,7 @@ export default function DesignCanvas() {
     <div
       ref={containerRef}
       role="application"
-      aria-label="Áo đang thiết kế. Dùng danh sách Lớp để chọn từng phần bằng bàn phím"
+      aria-label="Sản phẩm đang thiết kế. Dùng danh sách Lớp để chọn từng phần bằng bàn phím"
       className="absolute inset-0 overflow-hidden"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { inferShirtType, layoutForGarment, resolveGarment } from "../garment"
+import { layoutForGarment } from "../garment"
+import { inferShirtType, resolveGarment } from "../resolve-garment"
 
 const metadata = {
   print_config: {
@@ -19,6 +20,9 @@ describe("inferShirtType", () => {
     expect(inferShirtType("hoodie")).toBe("hoodie")
     expect(inferShirtType("polo-classic")).toBe("polo")
     expect(inferShirtType("tshirt-basic")).toBe("tshirt")
+    expect(inferShirtType("ao-tay-dai")).toBe("longsleeve")
+    expect(inferShirtType("tote-canvas")).toBe("tote")
+    expect(inferShirtType("tui-vai")).toBe("tote")
     expect(inferShirtType(null)).toBe("tshirt")
   })
 })
@@ -129,8 +133,8 @@ describe("layoutForGarment", () => {
     const back = layoutForGarment(g, "back")
     expect(front.area.topOffsetMm).toBe(120)
     expect(back.area.topOffsetMm).toBe(65)
-    expect(front.art.src).toContain("front")
-    expect(back.art.src).toContain("back")
+    expect(front.art.garment.shadow).toContain("front")
+    expect(back.art.garment.shadow).toContain("back")
     expect(front.width).toBe(back.width)
     expect(front.height).toBeCloseTo(back.height, 6)
   })

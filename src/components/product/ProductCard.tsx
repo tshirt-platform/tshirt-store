@@ -8,14 +8,14 @@ import { GarmentPicture } from "./GarmentPicture"
 
 /** A product in the shop window. Its swatches dye the shirt before it is opened */
 export function ProductCard({ product, startColor }: { product: CatalogItem; startColor: string }) {
-  const { id, title, price, colors, shirtType, photo, description } = product
+  const { id, title, price, colors, garment, photo, description } = product
   const [color, setColor] = useState(() => colors.find((c) => c.name === startColor) ?? colors[0])
   if (!color) return null
   return (
     <li className="inked flex flex-col bg-white">
       <Link href={`/products/${id}?${new URLSearchParams({ color: color.name })}`} className="group flex flex-1 flex-col">
         <div className="grid aspect-square place-items-center overflow-clip border-b-[2.5px] border-ink bg-stage *:transition-[scale] *:duration-300 group-hover:*:scale-104">
-          <GarmentPicture title={title} shirtType={shirtType} photo={photo} color={color} />
+          <GarmentPicture title={title} garment={garment} photo={photo} hex={color.hex} />
         </div>
         <div className="flex items-baseline justify-between gap-3 px-4 pt-4">
           <h2 className="display text-4xl">{title}</h2>

@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import type { DesignSide } from "@tshirt-platform/shared"
 import { tween } from "@/lib/animate"
 import { renderSideOffscreen } from "@/lib/canvas/offscreen"
-import { SIDES } from "@/lib/design/preview-views"
 import { placeArtwork } from "@/lib/mockup/artwork"
-import { layoutForGarment, type GarmentContext } from "@/lib/print/garment"
+import { layoutForGarment, sidesOf, type GarmentContext } from "@/lib/print/garment"
 import { mountShirt3D, type Shirt3D } from "@/lib/shirt3d/shirt"
 import { useDesignStore } from "@/lib/store/design.store"
 
@@ -62,7 +61,7 @@ export default function MiniShirt({ garment }: { garment: GarmentContext }) {
     if (!shirt) return
     let live = true
     const wait = setTimeout(async () => {
-      for (const side of SIDES) {
+      for (const side of sidesOf(garment)) {
         const layout = layoutForGarment(garment, side)
         const picture = await renderSideOffscreen(side === "front" ? front : back, layout)
         const { canvas } = await placeArtwork(picture, layout)

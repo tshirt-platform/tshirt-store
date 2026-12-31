@@ -5,7 +5,8 @@ import { setGuides } from "@/lib/canvas/constraints"
 import { describe, idOf, userObjects, type ObjectInfo } from "@/lib/canvas/objects"
 import { applyScene, dyeCanvas, restoreCanvas, serializeCanvas } from "@/lib/canvas/scene"
 import type { EditorLayout } from "@/lib/print/editor-layout"
-import { clampQuantity, layoutForGarment, withColor, withSize, type GarmentContext } from "@/lib/print/garment"
+import { clampQuantity, layoutForGarment, sidesOf, withColor, withSize, type GarmentContext } from "@/lib/print/garment"
+import { sortSides } from "@/lib/design/saved-sides"
 import { pushSnapshot, type History, type Snapshot } from "./design-history"
 
 interface DesignStoreState extends History {
@@ -33,8 +34,8 @@ interface DesignStoreState extends History {
   setMoving: (moving: boolean, centred?: boolean) => void
   /** Re-reads the canvas after something on it changed */
   refresh: () => void
-  /** Puts a previously saved design on the canvas, one JSON per side */
-  loadSides: (sides: Partial<Record<DesignSide, string>>) => Promise<void>
+  /** Puts a saved design on the canvas, one JSON per side. Returns the sides left out: the product is no longer printed there */
+  loadSides: (sides: Partial<Record<DesignSide, string>>) => Promise<DesignSide[]>
   /** Stores the current side's objects so both sides can be exported together */
   commitSide: () => void
   saveSnapshot: () => void
@@ -104,8 +105,10 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
     setSavedDesign: (design) => set({ savedDesign: design }),
     setCanvas: (canvas) => set({ canvas }),
 
-    setGarment: (garment) =>
-      set({ garment, layout: layoutForGarment(garment, "front"), side: "front", ...EMPTY, savedDesign: null }),
+    setGarment: (garment) => {
+      const [side] = sidesOf(garment)
+      set({ garment, layout: layoutForGarment(garment, side), side, ...EMPTY, savedDesign: null })
+    },
 
     setColor: (color) => {
       const { canvas, garment } = get()
@@ -125,7 +128,7 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
     setSide: (side) =>
       show(async () => {
         const { canvas, garment, side: from } = get()
-        if (!canvas || !garment || side === from) return
+        if (!canvas || !garment || side === from || !sidesOf(garment).includes(side)) return
         get().commitSide()
         await draw(side === "front" ? get().frontJson : get().backJson, side, garment.color)
       }),
@@ -146,14 +149,16 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
       })
     },
 
-    loadSides: (sides) =>
+    loadSides: (saved) =>
       show(async () => {
         const { canvas, garment } = get()
-        const first: DesignSide = sides.front ? "front" : "back"
-        if (!canvas || !garment || !sides[first]) return
+        if (!canvas || !garment) return []
+        const { sides, dropped, first } = sortSides(saved, sidesOf(garment))
+        if (!first) return dropped
         set({ frontJson: sides.front ?? null, backJson: sides.back ?? null, history: [], historyIndex: -1 })
-        await draw(sides[first], first, garment.color)
+        await draw(sides[first] ?? null, first, garment.color)
         snapshot()
+        return dropped
       }),
 
     commitSide: () => {

@@ -12,7 +12,7 @@ export interface Insets {
 export interface Framing {
   /** Room taken by bars and panels, in screen pixels */
   insets: Insets
-  /** The print area filling the free room (phones) instead of the whole shirt */
+  /** The print area filling the free room (phones, small frames) instead of the whole garment */
   closeUp: boolean
 }
 
@@ -33,9 +33,29 @@ export function frameRect(rect: Rect, screen: { width: number; height: number },
   }
 }
 
+/** A frame smaller than this share of the garment is too small to work on with the whole garment in view */
+const LEAST_SHARE = 0.3
+/** Cloth to show around a small frame, so it is clear where on the garment it lies */
+const LEAST_WIDTH_MM = { phone: 130, desktop: 190 }
+const PHONE = 1024
+
+/** True for a chest logo and the like: the editor then starts close to the frame, on a desktop too */
+export function isSmallFrame(layout: EditorLayout): boolean {
+  const cloth = viewBounds(layout)
+  return Math.max(layout.width / cloth.width, layout.height / cloth.height) < LEAST_SHARE
+}
+
+function closeUpRect(layout: EditorLayout, leastWidthMm: number): Rect {
+  const { width, height, area } = layout
+  const missing = leastWidthMm - area.widthMm
+  if (!isSmallFrame(layout) || missing <= 0) return { left: 0, top: 0, width, height }
+  const pad = (missing / 2 / area.widthMm) * width
+  return { left: -pad, top: -pad, width: width + 2 * pad, height: height + 2 * pad }
+}
+
 export function viewportFor(layout: EditorLayout, screen: { width: number; height: number }, framing: Framing): Viewport {
-  const rect = framing.closeUp ? { left: 0, top: 0, width: layout.width, height: layout.height } : viewBounds(layout)
-  return frameRect(rect, screen, framing.insets)
+  const least = screen.width < PHONE ? LEAST_WIDTH_MM.phone : LEAST_WIDTH_MM.desktop
+  return frameRect(framing.closeUp ? closeUpRect(layout, least) : viewBounds(layout), screen, framing.insets)
 }
 
 const moving = new WeakMap<Canvas, () => void>()

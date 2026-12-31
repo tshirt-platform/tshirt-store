@@ -28,12 +28,13 @@ export function removeObject(id: number): void {
 }
 
 export async function duplicateObject(id: number): Promise<void> {
-  const { canvas } = useDesignStore.getState()
+  const { canvas, layout } = useDesignStore.getState()
   const obj = canvas && findObject(canvas, id)
-  if (!canvas || !obj) return
+  if (!canvas || !layout || !obj) return
   const copy = await obj.clone(["label", "vector", ...STYLE_PROPS])
   typedInPanel(copy)
-  copy.set({ left: copy.left + 40, top: copy.top + 40 })
+  const step = Math.min(40, layout.height / 12)
+  copy.set({ left: copy.left + step, top: copy.top + step })
   canvas.add(copy)
   canvas.setActiveObject(copy)
   changed(canvas, copy)
@@ -56,15 +57,19 @@ export function selectObject(id: number | null): void {
 
 /** Repairs what firstProblem found */
 export function repair(problem: Problem): void {
-  const { garment, objects } = useDesignStore.getState()
+  const { garment, objects, setColor } = useDesignStore.getState()
   if (!garment) return
+  if (problem.color) return setColor(problem.color)
   selectObject(null)
   for (const id of problem.ids) {
     const sharpCm = objects.find((o) => o.id === id)?.sharpCm
     editObject(id, (obj, layout) => {
       if (problem.kind === "outside") bringInside(obj, layout)
       else if (problem.kind === "fades") mendInk(obj, garment.color)
-      else if (sharpCm) setWidthCm(obj, sharpCm, layout)
+      else if (problem.kind === "thin" && problem.grow) {
+        setWidthCm(obj, (objects.find((o) => o.id === id)?.widthCm ?? 0) * problem.grow, layout)
+        bringInside(obj, layout)
+      } else if (sharpCm) setWidthCm(obj, sharpCm, layout)
     })
   }
 }

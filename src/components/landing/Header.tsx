@@ -55,14 +55,14 @@ export function Header() {
           ))}
         </nav>
         <CartLink count={count} />
-        <Link href="/products" className="hidden h-full items-center bg-ink px-7 font-semibold text-white hover:bg-black lg:ml-3 lg:flex">Thiết kế áo</Link>
+        <Link href="/products" className="hidden h-full items-center bg-ink px-7 font-semibold text-white hover:bg-black lg:ml-3 lg:flex">Bắt đầu thiết kế</Link>
         <button type="button" aria-expanded={open} aria-controls="menu" aria-label={open ? "Đóng menu" : "Mở menu"} onClick={() => setOpenAt(open ? null : path)} className="grid size-11 place-items-center lg:hidden">
           {open ? <X className="size-6" aria-hidden /> : <Menu className="size-6" aria-hidden />}
         </button>
       </div>
       {open && (
         <nav id="menu" aria-label="Chính" className="absolute inset-x-0 top-full border-y-[2.5px] border-ink bg-background lg:hidden">
-          {[{ href: "/products", label: "Thiết kế áo" }, ...LINKS].map(({ href, label }) => (
+          {[{ href: "/products", label: "Bắt đầu thiết kế" }, ...LINKS].map(({ href, label }) => (
             <Link key={href} href={href} onClick={() => setOpenAt(null)} className="display block border-b-[2.5px] border-ink px-4 py-4 text-4xl last:border-b-0 hover:bg-sun">
               {label}
             </Link>

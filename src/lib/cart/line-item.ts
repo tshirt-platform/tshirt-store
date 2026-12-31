@@ -1,4 +1,4 @@
-import type { CartLineItemMetadata, DesignAsset } from "@tshirt-platform/shared"
+import { parsePrintConfig, printableSides, type CartLineItemMetadata, type DesignAsset, type DesignSide } from "@tshirt-platform/shared"
 
 /** The slice of a Medusa cart line item this store reads */
 export interface CartLine {
@@ -11,6 +11,7 @@ export interface CartLine {
   total?: number | null
   thumbnail?: string | null
   metadata?: Record<string, unknown> | null
+  product?: { metadata?: Record<string, unknown> | null } | null
 }
 
 export interface DesignLine {
@@ -44,6 +45,14 @@ export function readDesign(line: CartLine): DesignLine | null {
     }
   }
   return null
+}
+
+/** Sides this design is on that the product is no longer printed on. A product we know nothing about has none */
+export function lostSides(line: CartLine): DesignSide[] {
+  const config = parsePrintConfig(line.product?.metadata?.print_config)
+  if (!config) return []
+  const printable = printableSides(config)
+  return (readDesign(line)?.designs ?? []).map((d) => d.side).filter((side) => !printable.includes(side))
 }
 
 export function lineSubtotal(line: CartLine): number {

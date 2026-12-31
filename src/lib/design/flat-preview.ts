@@ -4,6 +4,8 @@ import type { EditorLayout } from "@/lib/print/editor-layout"
 
 const BACKDROP = "#dfe6e3"
 const OUTPUT_WIDTH = 900
+/** The cart shows pictures upright and cuts off what sticks out; a wide bag or a tall hoodie would lose its edges */
+const CARD = { width: 900, height: 1125 }
 
 /** Where the print area sits on the garment picture, in that image's own pixels */
 export function printRectInArt(layout: EditorLayout) {
@@ -16,7 +18,14 @@ export function printRectInArt(layout: EditorLayout) {
   }
 }
 
-/** Fallback preview when a product has no garment photo: the design on the flat shirt */
+/** The picture and where the garment goes on it: the photo fills it, a drawing is fitted onto an upright card */
+function sheetFor({ width, height, spills }: EditorLayout["art"]["garment"]) {
+  if (!spills) return { width: OUTPUT_WIDTH, height: Math.round((height * OUTPUT_WIDTH) / width), k: OUTPUT_WIDTH / width, x: 0, y: 0 }
+  const k = Math.min(CARD.width / width, CARD.height / height)
+  return { ...CARD, k, x: (CARD.width - width * k) / 2, y: (CARD.height - height * k) / 2 }
+}
+
+/** Preview when a product has no photo of a person: the design on the garment lying flat */
 export async function renderFlatPreview(
   layout: EditorLayout,
   color: GarmentColor,
@@ -26,22 +35,25 @@ export async function renderFlatPreview(
     garmentPicture(layout, color),
     artwork ? createImageBitmap(artwork) : null,
   ])
-  const k = OUTPUT_WIDTH / garment.under.width
+  const { width, height } = layout.art.garment
+  const sheet = sheetFor(layout.art.garment)
+  const { k, x, y } = sheet
   const out = document.createElement("canvas")
-  out.width = OUTPUT_WIDTH
-  out.height = Math.round(garment.under.height * k)
+  out.width = sheet.width
+  out.height = sheet.height
   const ctx = out.getContext("2d")
   if (!ctx) throw new Error("2D canvas is not available")
+  ctx.imageSmoothingQuality = "high"
 
   ctx.fillStyle = BACKDROP
   ctx.fillRect(0, 0, out.width, out.height)
-  ctx.drawImage(garment.under, 0, 0, out.width, out.height)
+  ctx.drawImage(garment.under, x, y, width * k, height * k)
   if (design) {
     const r = printRectInArt(layout)
-    ctx.drawImage(design, r.x * k, r.y * k, r.width * k, r.height * k)
+    ctx.drawImage(design, x + r.x * k, y + r.y * k, r.width * k, r.height * k)
     design.close()
   }
-  ctx.drawImage(garment.over, 0, 0, out.width, out.height)
+  ctx.drawImage(garment.over, x, y, width * k, height * k)
 
   return new Promise((resolve, reject) => {
     out.toBlob(

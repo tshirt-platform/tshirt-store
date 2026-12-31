@@ -46,7 +46,7 @@ export default function ToolRail({ hidden, canRecolor }: { hidden: boolean; canR
       </button>
       {canRecolor && (
         <button {...opener("colors")} className={cn(TOOL, "lg:hidden")}>
-          <span className="inked size-6 rounded-full" style={{ backgroundColor: fabric }} aria-hidden /> Màu áo
+          <span className="inked size-6 rounded-full" style={{ backgroundColor: fabric }} aria-hidden /> Màu vải
         </button>
       )}
       <button {...opener("layers")} className={TOOL}>

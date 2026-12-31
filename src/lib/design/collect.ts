@@ -1,12 +1,13 @@
 import type { Canvas } from "fabric"
 import { toast } from "sonner"
 import { useDesignStore } from "@/lib/store/design.store"
+import { sideProblems } from "./side-problems"
 import { exportSides, type SideExport } from "./save"
 
 /**
  * Every side that has content, exported from the canvas. Returns null while the editor is not
  * ready or already exporting, and an empty list for a blank design (the caller tells the customer).
- * A smaller multiplier gives a screen-sized picture instead of the 300 DPI print file.
+ * A smaller multiplier gives a screen-sized picture instead of the print file.
  */
 export async function collectSides(multiplier?: number): Promise<SideExport[] | null> {
   const { canvas, garment, exporting, exportAlone } = useDesignStore.getState()
@@ -34,10 +35,6 @@ export const EMPTY_DESIGN_MESSAGE = "Thiết kế đang trống. Hãy thêm ch�
 
 /** Things the customer should know before the design is printed */
 export function warnAboutProblems(sides: SideExport[]): void {
-  if (sides.some((x) => x.outOfBounds > 0)) {
-    toast.warning("Có phần thiết kế nằm ngoài vùng in và sẽ bị cắt khi in")
-  }
-  if (sides.some((x) => x.lowDpiImages > 0)) {
-    toast.warning("Có ảnh độ phân giải thấp, bản in có thể bị mờ")
-  }
+  const { garment } = useDesignStore.getState()
+  if (garment) for (const message of sideProblems(sides, garment)) toast.warning(message)
 }
