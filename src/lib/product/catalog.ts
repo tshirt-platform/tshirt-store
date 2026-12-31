@@ -65,7 +65,7 @@ export function toCatalogItem(product: RawProduct): CatalogItem | null {
     },
     photo: realPhoto(product.thumbnail),
     price: Math.min(...prices),
-    colors: sold ? known.filter((c) => sold.includes(c.name.toLowerCase())) : known,
+    colors: sold ? known.filter((c) => sold.includes(c.name.trim().toLowerCase())) : known,
     mockups: config?.mockups,
   }
 }

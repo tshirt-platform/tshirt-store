@@ -17,6 +17,7 @@ import { EditorErrorBoundary } from "./EditorErrorBoundary"
 import EditorNote from "./EditorNote"
 import EmptyHint from "./EmptyHint"
 import MiniShirt from "./MiniShirt"
+import OpeningCover from "./OpeningCover"
 import SelectionPanel from "./SelectionPanel"
 import SidePanel from "./SidePanel"
 import ToolRail from "./ToolRail"
@@ -54,8 +55,8 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
   const { state: preview, open, close } = usePreview()
   const previewing = preview.phase !== "closed"
   const exporting = useDesignStore((s) => s.exporting)
-  useDesignShortcuts(!previewing && !exporting)
-  useLoadSavedDesign()
+  const { opening, failed, retry } = useLoadSavedDesign()
+  useDesignShortcuts(!previewing && !exporting && !opening)
   useRestoreDraft()
 
   useEffect(() => {
@@ -79,7 +80,7 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
       {/* Kept mounted while previewing, so the design is not lost */}
       <div
         // An edit made while the sides pass over the canvas would be lost
-        inert={exporting}
+        inert={exporting || opening}
         className={cn(
           "relative h-dvh overflow-hidden bg-[radial-gradient(ellipse_60%_62%_at_50%_44%,#f1f5f3,var(--stage)_78%)] select-none",
           previewing && "hidden"
@@ -87,6 +88,7 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
       >
         {live && <Workbench garment={live} onPreview={() => void open()} />}
       </div>
+      {opening && <OpeningCover failed={failed} onRetry={retry} />}
     </EditorErrorBoundary>
   )
 }
