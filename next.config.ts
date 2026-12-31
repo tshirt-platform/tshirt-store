@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
-import { env } from "./src/lib/env";
 import { adminOrigins } from "./src/lib/templates/admin-origins";
+
+// Not the checked environment: `next start` reads this file too, where values given to the build may be missing.
+// The headers themselves are written down by the build, which has checked the values.
+const backendUrl = process.env.NEXT_PUBLIC_MEDUSA_URL || "http://localhost:9000";
+const moreAdmins = process.env.NEXT_PUBLIC_ADMIN_ORIGINS ?? "";
 
 const nextConfig: NextConfig = {
   headers: async () => [
@@ -10,7 +14,7 @@ const nextConfig: NextConfig = {
       headers: [
         {
           key: "Content-Security-Policy",
-          value: `frame-ancestors ${adminOrigins(env.NEXT_PUBLIC_MEDUSA_URL, env.NEXT_PUBLIC_ADMIN_ORIGINS).join(" ")}`,
+          value: `frame-ancestors ${adminOrigins(backendUrl, moreAdmins).join(" ")}`,
         },
         { key: "X-Robots-Tag", value: "noindex, nofollow" },
       ],

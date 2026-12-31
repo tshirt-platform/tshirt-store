@@ -1,8 +1,8 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import type { DesignTemplate } from "@/lib/canvas/templates"
 import type { GarmentContext } from "@/lib/print/garment"
+import type { OfferedTemplates } from "@/lib/store/templates.store"
 
 const DesignEditorRoot = dynamic(
   () => import("@/components/design-editor/DesignEditorRoot"),
@@ -18,9 +18,9 @@ const DesignEditorRoot = dynamic(
 
 interface DesignEditorLoaderProps {
   garment: GarmentContext
-  templates: DesignTemplate[]
+  offered: OfferedTemplates
 }
 
-export function DesignEditorLoader({ garment, templates }: DesignEditorLoaderProps) {
-  return <DesignEditorRoot garment={garment} templates={templates} />
+export function DesignEditorLoader({ garment, offered }: DesignEditorLoaderProps) {
+  return <DesignEditorRoot garment={garment} offered={offered} />
 }

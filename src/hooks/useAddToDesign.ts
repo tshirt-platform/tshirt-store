@@ -37,8 +37,18 @@ export function startFromLink(): boolean {
   const url = new URL(window.location.href)
   const text = url.searchParams.get("text")?.trim()
   const wanted = url.searchParams.get("template")
-  const template = useTemplates.getState().templates.find((t) => t.id === wanted)
+  const { templates, current } = useTemplates.getState()
+  const template = templates.find((t) => t.id === wanted)
   if (!text && !wanted) return false
+  if (!text && !template && !current) {
+    // It may well be there: the address keeps it, so that a reload tries again
+    toast("Chưa tải được mẫu trong đường link này. Hãy tải lại trang để thử lần nữa.", {
+      id: "template-link",
+      duration: 20_000,
+      action: { label: "Tải lại", onClick: () => window.location.reload() },
+    })
+    return false
+  }
   // Once only: a reload should not add it again
   url.searchParams.delete("text")
   url.searchParams.delete("template")

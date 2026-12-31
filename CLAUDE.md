@@ -144,7 +144,7 @@ interface DesignState {
 Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
 
 ### Design Templates
-- They come from the backend; a shop edits them in its admin. `templatesFor(productId?)` in `lib/templates/list.ts` is the only way to list them (server only, kept for 30 s). It answers `[]` when there are none or the backend is away, and the page then leaves that part out
+- They come from the backend; a shop edits them in its admin. `templatesFor(productId?)` in `lib/templates/list.ts` is the only way to list them (server only, kept for 30 s). It answers `[]` when there are none or the backend is away, and the page then leaves that part out. `offeredTemplates` also says which of the two it was
 - Pictures go through `/api/design-templates/:id/(picture|thumb)` so they never taint a canvas. The editor embeds them, so a saved scene outlives its template
 - `/template-preview` draws lettering for the admin page over `postMessage`. Both sides check the origin, and `next.config.ts` limits who may frame it. Messages: `lib/templates/preview-messages.ts`
 - `public/images/template/t*.webp` are only there for scenes saved before templates had a backend

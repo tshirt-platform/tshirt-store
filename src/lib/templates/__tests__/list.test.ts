@@ -67,6 +67,21 @@ describe("templatesFor", () => {
   })
 })
 
+describe("offeredTemplates", () => {
+  it("tells a shop without templates from a backend that did not answer", async () => {
+    const { offeredTemplates } = await import("../list")
+    fetchMock.mockImplementationOnce(async () => answer()).mockRejectedValueOnce(new TypeError("fetch failed"))
+    expect(await offeredTemplates("a")).toEqual({ templates: [], current: true })
+    expect(await offeredTemplates("b")).toEqual({ templates: [], current: false })
+    // An older list may miss a template that is there by now
+    vi.advanceTimersByTime(60_000)
+    fetchMock.mockImplementationOnce(async () => answer(text)).mockRejectedValue(new TypeError("fetch failed"))
+    await offeredTemplates("c")
+    vi.advanceTimersByTime(60_000)
+    expect(await offeredTemplates("c")).toMatchObject({ templates: [{ id: "team" }], current: false })
+  })
+})
+
 describe("GET /api/design-templates/:id/:file", () => {
   const ask = async (id: string, file: string, query = "?v=aaaa") => {
     const { GET } = await import("@/app/api/design-templates/[id]/[file]/route")
@@ -79,6 +94,22 @@ describe("GET /api/design-templates/:id/:file", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("http://backend.internal:9000/store/design-templates/t4/picture?v=aaaa")
     expect(res.headers.get("cache-control")).toContain("immutable")
     expect(res.headers.get("x-content-type-options")).toBe("nosniff")
+  })
+
+  it("waits ten seconds for an answer, but as long as it takes for the picture itself", async () => {
+    let signal: AbortSignal | undefined
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+      signal = init.signal ?? undefined
+      return new Response("png", { headers: { "content-type": "image/png" } })
+    })
+    await ask("t4", "picture")
+    vi.advanceTimersByTime(120_000)
+    expect(signal?.aborted).toBe(false)
+
+    fetchMock.mockImplementation((_url: string, init: RequestInit) => new Promise((_, fail) => init.signal?.addEventListener("abort", () => fail(new Error("aborted")))))
+    const silent = ask("t4", "picture")
+    await vi.advanceTimersByTimeAsync(10_001)
+    expect((await silent).status).toBe(502)
   })
 
   it("never asks for other addresses, and passes on nothing but pictures", async () => {

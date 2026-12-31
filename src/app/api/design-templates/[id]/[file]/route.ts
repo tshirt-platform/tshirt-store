@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { callTemplates } from "@/lib/templates/upstream"
+import { callForPicture } from "@/lib/templates/upstream"
 
 export const runtime = "nodejs"
 
@@ -14,7 +14,7 @@ export async function GET(req: Request, props: { params: Promise<{ id: string; f
   const { id, file } = params.data
   const version = versionSchema.parse(new URL(req.url).searchParams.get("v"))
   try {
-    const res = await callTemplates(`/${id}/${file}?v=${version}`)
+    const res = await callForPicture(`/${id}/${file}?v=${version}`, req.signal)
     const type = res.headers.get("content-type") ?? ""
     if (!res.ok || !res.body || !PICTURES.includes(type)) {
       return Response.json({ error: "Picture unavailable" }, { status: res.status === 404 ? 404 : 502 })

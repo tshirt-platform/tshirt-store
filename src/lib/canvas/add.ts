@@ -123,12 +123,15 @@ export async function addFile(easel: Easel, file: File): Promise<void> {
  */
 async function addPictureTemplate(easel: Easel, { src, name }: { src: string; name: string }): Promise<void> {
   const res = await fetch(src)
-  if (!res.ok) throw new Error(res.status === 404 ? "Mẫu này không còn nữa. Hãy chọn mẫu khác." : "Chưa tải được ảnh của mẫu. Hãy thử lại.")
-  const url = URL.createObjectURL(await res.blob())
+  if (res.status === 404) throw new Error("Mẫu này không còn nữa. Hãy chọn mẫu khác.")
+  let url = ""
   try {
+    if (!res.ok) throw new Error(`Answered ${res.status}`)
+    // The line can still break off in the middle of the picture
+    url = URL.createObjectURL(await res.blob())
     await addImage(easel, url, { label: name, vector: false })
   } catch {
-    URL.revokeObjectURL(url)
+    if (url) URL.revokeObjectURL(url)
     throw new Error("Chưa tải được ảnh của mẫu. Hãy thử lại.")
   }
 }
