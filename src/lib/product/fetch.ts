@@ -1,15 +1,11 @@
+import { within } from "@/lib/abort"
 import { medusa } from "@/lib/medusa"
 
 const PER_REQUEST = 100
-const PATIENCE_MS = 15_000
+const PATIENCE_MS = 10_000
 
 /** A backend that takes the call and never answers would leave the page loading for ever */
-export function inTime<T>(work: Promise<T>, ms = PATIENCE_MS): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("The backend did not answer in time")), ms)
-    work.then(resolve, reject).finally(() => clearTimeout(timer))
-  })
-}
+export const inTime = <T>(work: Promise<T>): Promise<T> => within(work, PATIENCE_MS, "The backend did not answer in time")
 
 /** Every product of the shop, however many there are: the backend hands out a hundred at a time */
 export async function allProducts<T>(query: Record<string, unknown>): Promise<T[]> {
