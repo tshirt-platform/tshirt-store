@@ -33,7 +33,12 @@ export interface TrackedOrder {
   shipping_total: number
   total: number
   shipping_address: { name: string; phone: string; line: string; ward: string; province: string } | null
-  payment: { method: string; status: string }
+  payment: {
+    method: string
+    status: string
+    /** Only for an order paid by transfer */
+    transfer?: { waiting: boolean; due: number; received: number; missing: number; on_delivery: number; to_return: number } | null
+  }
   note: string | null
   jobs: TrackedJob[]
 }

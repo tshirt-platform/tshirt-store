@@ -7,17 +7,21 @@ import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CheckoutForm, type SubmittedAddress } from "@/components/checkout/CheckoutForm"
 import { CheckoutSummary } from "@/components/checkout/CheckoutSummary"
+import { PaymentMethods } from "@/components/checkout/PaymentMethods"
 import { ShippingChoices } from "@/components/checkout/ShippingChoices"
 import { useCartStore, selectItems } from "@/lib/cart/cart.store"
 import { cartSubtotal } from "@/lib/cart/line-item"
 import {
   listShippingChoices,
-  placeCodOrder,
+  placeOrder,
   rememberOrder,
   type ShippingChoice,
 } from "@/lib/checkout/api"
 import type { CheckoutFormValues } from "@/lib/checkout/schema"
 import { friendlyError } from "@/lib/errors"
+import { splitTotal } from "@/lib/payments/amounts"
+import { paymentPath } from "@/lib/payments/api"
+import { usePaymentOptions } from "@/hooks/usePaymentOptions"
 
 const FORM_ID = "checkout-form"
 
@@ -30,6 +34,7 @@ export default function CheckoutPage() {
   const [choices, setChoices] = useState<ShippingChoice[] | null>(null)
   const [choiceError, setChoiceError] = useState<string | null>(null)
   const [shippingId, setShippingId] = useState<string | null>(null)
+  const pay = usePaymentOptions()
   const [submitting, setSubmitting] = useState(false)
   // Once the order exists the cart is emptied; that must not bounce the customer back to /cart
   const [placed, setPlaced] = useState(false)
@@ -60,17 +65,19 @@ export default function CheckoutPage() {
   }, [cartId])
 
   async function submit(form: CheckoutFormValues, names: SubmittedAddress) {
-    if (!cartId || !shippingId) return
+    if (!cartId || !shippingId || !pay.chosen) return
     setSubmitting(true)
     try {
-      const order = await placeCodOrder({ cartId, form, shippingOptionId: shippingId, ...names })
+      const order = await placeOrder({ cartId, form, shippingOptionId: shippingId, payment: pay.chosen, ...names })
       setPlaced(true)
       rememberOrder(order)
       useCartStore.getState().clear()
-      router.push(`/checkout/success?orderId=${encodeURIComponent(order.id)}`)
+      router.push(order.payment === "cod" ? `/checkout/success?orderId=${encodeURIComponent(order.id)}` : paymentPath(order.id))
     } catch (e) {
       toast.error(friendlyError(e, "Không đặt được hàng, vui lòng thử lại"))
       setSubmitting(false)
+      // The shop may just have switched this way to pay off
+      pay.reload()
     }
   }
 
@@ -89,6 +96,7 @@ export default function CheckoutPage() {
   }
 
   const chosen = choices?.find((c) => c.id === shippingId) ?? null
+  const total = chosen ? cartSubtotal(items) + chosen.amount : null
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
@@ -112,6 +120,19 @@ export default function CheckoutPage() {
               <ShippingChoices choices={choices} value={shippingId} onChange={setShippingId} />
             )}
           </section>
+
+          <section className="space-y-3">
+            <h2 className="display text-3xl">Thanh toán</h2>
+            {pay.error && (
+              <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+                {pay.error}
+                <Button type="button" variant="outline" size="sm" onClick={pay.reload}>Thử lại</Button>
+              </p>
+            )}
+            {!pay.options && !pay.error && <p className="text-muted-foreground text-sm">Đang tải cách thanh toán…</p>}
+            {pay.options?.length === 0 && <p className="text-sm text-destructive">Hiện chưa có cách thanh toán khả dụng.</p>}
+            {pay.options && <PaymentMethods options={pay.options} value={pay.chosen?.id ?? null} onChange={pay.choose} total={total} />}
+          </section>
         </div>
 
         <CheckoutSummary
@@ -119,8 +140,9 @@ export default function CheckoutPage() {
           subtotal={cartSubtotal(items)}
           shipping={chosen?.amount ?? null}
           formId={FORM_ID}
+          split={pay.chosen && total !== null ? splitTotal(pay.chosen, total) : null}
           submitting={submitting}
-          canSubmit={chosen !== null}
+          canSubmit={chosen !== null && pay.chosen !== null}
         />
       </div>
 

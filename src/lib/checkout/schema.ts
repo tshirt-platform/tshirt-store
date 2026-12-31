@@ -13,15 +13,11 @@ export const addressSchema = z.object({
   addressLine: z.string().trim().min(5, "Nhập số nhà, tên đường (ít nhất 5 ký tự)"),
 })
 
-export const PAYMENT_METHODS = ["cod", "vnpay"] as const
-export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
-
 export const checkoutFormSchema = addressSchema.extend({
   fullName: z.string().trim().min(2, "Nhập họ và tên"),
   phone: phoneSchema,
   email: z.string().trim().email("Email chưa đúng định dạng"),
   note: z.string().trim().max(500, "Ghi chú tối đa 500 ký tự").optional(),
-  paymentMethod: z.enum(PAYMENT_METHODS),
 })
 
 export type CheckoutFormValues = z.infer<typeof checkoutFormSchema>

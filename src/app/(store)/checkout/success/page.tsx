@@ -8,6 +8,7 @@ import { Check, Copy } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { formatVND } from "@/lib/format"
+import { paymentPath } from "@/lib/payments/api"
 import { parseRememberedOrder, readRememberedOrder } from "@/lib/checkout/api"
 
 const subscribe = () => () => {}
@@ -35,6 +36,7 @@ function SuccessContent() {
     )
   }
 
+  const byTransfer = order.payment === "deposit" || order.payment === "full"
   const shown = order.displayId ? `#${order.displayId}` : orderId
 
   async function copy() {
@@ -59,7 +61,9 @@ function SuccessContent() {
         </motion.div>
         <h1 className="mt-4 display text-6xl lg:text-8xl">Đã nhận đơn</h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          Cảm ơn bạn. Đơn đã được ghi lại, giữ mã đơn để theo dõi.
+          {byTransfer
+            ? "Đơn đã được ghi lại. Cửa hàng bắt đầu in khi nhận được chuyển khoản."
+            : "Cảm ơn bạn. Đơn đã được ghi lại, giữ mã đơn để theo dõi."}
         </p>
         <button
           type="button"
@@ -91,7 +95,7 @@ function SuccessContent() {
             <dd>{formatVND(order.shippingTotal)}</dd>
           </div>
           <div className="flex justify-between text-base font-semibold">
-            <dt>Tổng cộng (thu khi nhận hàng)</dt>
+            <dt>{byTransfer ? "Tổng cộng" : "Tổng cộng (thu khi nhận hàng)"}</dt>
             <dd>{formatVND(order.total)}</dd>
           </div>
         </dl>
@@ -108,7 +112,10 @@ function SuccessContent() {
       </div>
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Button asChild><Link href={`/orders/${encodeURIComponent(orderId)}`}>Theo dõi đơn hàng</Link></Button>
+        {byTransfer && <Button asChild><Link href={paymentPath(orderId)}>Xem thông tin chuyển khoản</Link></Button>}
+        <Button asChild variant={byTransfer ? "outline" : "default"}>
+          <Link href={`/orders/${encodeURIComponent(orderId)}`}>Theo dõi đơn hàng</Link>
+        </Button>
         <Button asChild variant="outline"><Link href="/products">Thiết kế thêm</Link></Button>
       </div>
     </div>

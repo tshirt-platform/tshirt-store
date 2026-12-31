@@ -1,9 +1,7 @@
 import { medusa } from "@/lib/medusa"
 import { rememberLookup } from "@/lib/orders/api"
+import type { PayMethod, PaymentOption } from "@/lib/payments/api"
 import type { CheckoutFormValues } from "./schema"
-
-/** Medusa's built-in manual provider: the order is placed and cash is collected on delivery */
-export const COD_PROVIDER_ID = "pp_system_default"
 
 export interface ShippingChoice {
   id: string
@@ -20,6 +18,7 @@ export interface PlacedOrder {
   subtotal: number
   shippingTotal: number
   total: number
+  payment: PayMethod
   address: {
     name: string
     phone: string
@@ -36,6 +35,7 @@ export interface PlaceOrderInput {
   provinceName: string
   wardName: string
   shippingOptionId: string
+  payment: PaymentOption
 }
 
 const VN = "vn"
@@ -95,7 +95,7 @@ interface RawShippingOption {
   type?: { description?: string | null } | null
 }
 
-export function summarizeOrder(order: CompletedOrder, wardName: string, provinceName: string): PlacedOrder {
+export function summarizeOrder(order: CompletedOrder, wardName: string, provinceName: string, payment: PayMethod): PlacedOrder {
   const a = order.shipping_address
   return {
     id: order.id,
@@ -105,6 +105,7 @@ export function summarizeOrder(order: CompletedOrder, wardName: string, province
     subtotal: order.item_subtotal ?? order.subtotal ?? 0,
     shippingTotal: order.shipping_total ?? 0,
     total: order.total,
+    payment,
     address: a
       ? {
           name: [a.first_name, a.last_name].filter(Boolean).join(" "),
@@ -124,9 +125,12 @@ export function summarizeOrder(order: CompletedOrder, wardName: string, province
   }
 }
 
-/** Cash on delivery: address → shipping → payment session → complete. Throws with a message the customer can read. */
-export async function placeCodOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
-  const { cartId, form, provinceName, wardName, shippingOptionId } = input
+/**
+ * Address → shipping → payment session → complete. A transfer is paid after the order exists, on its own page.
+ * Throws with a message the customer can read.
+ */
+export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
+  const { cartId, form, provinceName, wardName, shippingOptionId, payment } = input
   const address = toShippingAddress(form, provinceName, wardName)
 
   await medusa.store.cart.update(cartId, {
@@ -138,13 +142,13 @@ export async function placeCodOrder(input: PlaceOrderInput): Promise<PlacedOrder
   await medusa.store.cart.addShippingMethod(cartId, { option_id: shippingOptionId })
 
   const { cart } = await medusa.store.cart.retrieve(cartId)
-  await medusa.store.payment.initiatePaymentSession(cart, { provider_id: COD_PROVIDER_ID })
+  await medusa.store.payment.initiatePaymentSession(cart, { provider_id: payment.provider_id })
 
   const result = await medusa.store.cart.complete(cartId)
   if (result.type !== "order") {
     throw new Error(result.error?.message ?? "Không hoàn tất được đơn hàng")
   }
-  return summarizeOrder(result.order as unknown as CompletedOrder, wardName, provinceName)
+  return summarizeOrder(result.order as unknown as CompletedOrder, wardName, provinceName, payment.id)
 }
 
 const LAST_ORDER_KEY = "tshirt_last_order"
