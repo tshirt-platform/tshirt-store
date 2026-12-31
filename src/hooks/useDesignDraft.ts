@@ -1,10 +1,10 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { toast } from "sonner"
 import type { DesignSide } from "@tshirt-platform/shared"
 import { collectSides, EMPTY_DESIGN_MESSAGE, warnAboutProblems } from "@/lib/design/collect"
-import { saveDraft } from "@/lib/design/draft"
+import { readDraft, saveDraft } from "@/lib/design/draft"
 import { newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
 import { friendlyError } from "@/lib/errors"
 import type { Snapshot } from "@/lib/store/design-history"
@@ -17,9 +17,27 @@ export function useSaveDraft() {
   // The first step is the design as it was opened
   const unsaved = useDesignStore((s) => s.history.length > 1 && s.history[s.historyIndex] !== savedStep)
 
+  // When the draft that is in the way was saved, while the customer is asked about it
+  const [asking, setAsking] = useState<number | null>(null)
+  const answered = useRef<(replace: boolean) => void>(() => undefined)
+  const answer = useCallback((replace: boolean) => {
+    setAsking(null)
+    answered.current(replace)
+  }, [])
+
+  /** False when the customer would rather keep the design saved earlier */
+  const mayReplace = useCallback(async (productId: string): Promise<boolean> => {
+    const kept = readDraft(productId)
+    if (!kept || kept.designId === useDesignStore.getState().draftId) return true
+    return new Promise((resolve) => {
+      answered.current = resolve
+      setAsking(kept.savedAt)
+    })
+  }, [])
+
   const save = useCallback(async () => {
     const productId = useDesignStore.getState().garment?.productId
-    if (!productId) return
+    if (!productId || !(await mayReplace(productId))) return
 
     const { history, historyIndex } = useDesignStore.getState()
     setSaving(true)
@@ -59,7 +77,7 @@ export function useSaveDraft() {
     } finally {
       setSaving(false)
     }
-  }, [])
+  }, [mayReplace])
 
-  return { saving, unsaved, save }
+  return { saving, unsaved, save, asking, answer }
 }

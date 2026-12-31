@@ -1,4 +1,5 @@
 import type { DesignSide } from "@tshirt-platform/shared"
+import { SceneBroken } from "@/lib/canvas/scene-broken"
 import { env } from "@/lib/env"
 import { embedSceneImages, restoreSceneImages } from "./scene-images"
 
@@ -65,5 +66,10 @@ export async function fetchDesignScene(jsonUrl: string): Promise<string> {
     ? await fetch(designFileUrl(match[1], match[2] as DesignSide, "json"), { headers: headers() })
     : await fetch(jsonUrl)
   if (!res.ok) throw new SceneUnavailable(res.status)
-  return restoreSceneImages(await res.text())
+  const text = await res.text()
+  try {
+    return restoreSceneImages(text)
+  } catch (cause) {
+    throw new SceneBroken({ cause })
+  }
 }

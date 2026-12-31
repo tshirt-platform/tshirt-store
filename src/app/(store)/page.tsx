@@ -4,6 +4,7 @@ import { Closing } from "@/components/home/Closing"
 import { PriceList } from "@/components/home/PriceList"
 import { Process } from "@/components/home/Process"
 import { Questions } from "@/components/home/Questions"
+import { ShopWindow } from "@/components/home/ShopWindow"
 import { TemplateRope } from "@/components/home/TemplateRope"
 import { TryWords } from "@/components/home/TryWords"
 import { getCatalog, showpiece } from "@/lib/product/catalog"
@@ -25,6 +26,7 @@ export default async function HomePage() {
   return (
     <>
       <TryWords shirt={shirt} />
+      <ShopWindow catalog={catalog} />
       <TemplateRope productId={shirt?.id ?? null} />
       <Process />
       <PriceList catalog={catalog} />

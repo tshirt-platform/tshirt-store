@@ -1,51 +1,12 @@
 import { create } from "zustand"
-import type { CartLineItemMetadata, DesignSide, GarmentColor } from "@tshirt-platform/shared"
-import type { Canvas } from "fabric"
+import type { DesignSide, GarmentColor } from "@tshirt-platform/shared"
 import { setGuides } from "@/lib/canvas/constraints"
-import { describe, idOf, userObjects, type ObjectInfo } from "@/lib/canvas/objects"
+import { describe, idOf, userObjects } from "@/lib/canvas/objects"
 import { applyScene, dyeCanvas, restoreCanvas, serializeCanvas } from "@/lib/canvas/scene"
-import type { EditorLayout } from "@/lib/print/editor-layout"
-import { clampQuantity, layoutForGarment, sidesOf, withColor, withSize, type GarmentContext } from "@/lib/print/garment"
+import { clampQuantity, layoutForGarment, sidesOf, withColor, withSize } from "@/lib/print/garment"
 import { sortSides } from "@/lib/design/saved-sides"
-import { pushSnapshot, type History, type Snapshot } from "./design-history"
-
-interface DesignStoreState extends History {
-  canvas: Canvas | null
-  garment: GarmentContext | null
-  layout: EditorLayout | null
-  side: DesignSide
-  frontJson: string | null
-  backJson: string | null
-  /** The customer's objects on this side, bottom first */
-  objects: ObjectInfo[]
-  selectedId: number | null
-  /** The sides are passing over the canvas one by one to be exported */
-  exporting: boolean
-  /** Something is being dragged, scaled or turned right now */
-  moving: boolean
-  savedDesign: CartLineItemMetadata | null
-  /** The draft on the canvas: opened from it, or last saved as it */
-  draftId: string | null
-  setSavedDesign: (design: CartLineItemMetadata | null) => void
-  setCanvas: (canvas: Canvas | null) => void
-  setGarment: (garment: GarmentContext) => void
-  setColor: (color: GarmentColor) => void
-  setSize: (size: string) => void
-  setQuantity: (quantity: number) => void
-  setSide: (side: DesignSide) => Promise<void>
-  setMoving: (moving: boolean, centred?: boolean) => void
-  /** Re-reads the canvas after something on it changed */
-  refresh: () => void
-  /** Puts a saved design on the canvas, one JSON per side. Returns the sides left out: the product is no longer printed there */
-  loadSides: (sides: Partial<Record<DesignSide, string>>) => Promise<DesignSide[]>
-  /** Stores the current side's objects so both sides can be exported together */
-  commitSide: () => void
-  saveSnapshot: () => void
-  /** Runs an export while no other scene can come onto the canvas */
-  exportAlone: <T>(run: () => Promise<T>) => Promise<T>
-  undo: () => Promise<void>
-  redo: () => Promise<void>
-}
+import { pushSnapshot, type Snapshot } from "./design-history"
+import type { DesignStoreState } from "./design-state"
 
 const EMPTY = { objects: [], selectedId: null, moving: false, history: [], historyIndex: -1, frontJson: null, backJson: null }
 
@@ -72,15 +33,15 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
     set(pushSnapshot(get(), step))
   }
 
-  async function draw(json: string | null, side: DesignSide, color: GarmentColor): Promise<void> {
+  async function draw(json: string | null, side: DesignSide, color: GarmentColor, signal?: AbortSignal): Promise<void> {
     const { canvas, garment } = get()
     if (!canvas || !garment) return
     const layout = layoutForGarment(garment, side)
     canvas.discardActiveObject()
     set({ side, layout })
-    if (json) return restoreCanvas(canvas, json, layout, color)
+    if (json) return restoreCanvas(canvas, json, layout, color, signal)
     canvas.remove(...canvas.getObjects())
-    return applyScene(canvas, layout, color)
+    return applyScene(canvas, layout, color, signal)
   }
 
   function jump(step: -1 | 1): Promise<void> {
@@ -152,19 +113,42 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
       })
     },
 
-    loadSides: (saved) => {
+    loadSides: (saved, { color, signal } = {}) => {
       const asked = get().canvas
       return show(async () => {
         const { canvas, garment } = get()
         if (!canvas || canvas !== asked || !garment) return []
+        signal?.throwIfAborted()
         const { sides, dropped, first } = sortSides(saved, sidesOf(garment))
         if (!first) return dropped
-        set({ frontJson: sides.front ?? null, backJson: sides.back ?? null, history: [], historyIndex: -1 })
-        await draw(sides[first] ?? null, first, garment.color)
+        get().commitSide()
+        const { side, frontJson, backJson, history, historyIndex } = get()
+        const worn = withColor(garment, color ?? garment.color)
+        set({ garment: worn, frontJson: sides.front ?? null, backJson: sides.back ?? null, history: [], historyIndex: -1 })
+        try {
+          await draw(sides[first] ?? null, first, worn.color, signal)
+          signal?.throwIfAborted()
+        } catch (e) {
+          // Half of a design is worse than none: the other side or the cloth colour would go to print unseen
+          if (get().canvas === asked) {
+            set({ garment, frontJson, backJson, history, historyIndex })
+            await draw(side === "front" ? frontJson : backJson, side, garment.color)
+          }
+          throw e
+        }
         if (get().canvas === asked) snapshot()
         return dropped
       })
     },
+
+    startAfresh: () =>
+      show(async () => {
+        const { garment } = get()
+        if (!garment) return
+        set({ frontJson: null, backJson: null, draftId: null })
+        await draw(null, sidesOf(garment)[0], garment.color)
+        snapshot()
+      }),
 
     commitSide: () => {
       const { canvas, side } = get()

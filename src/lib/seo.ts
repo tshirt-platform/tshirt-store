@@ -12,8 +12,23 @@ interface ProductForSchema {
   description?: string | null
   thumbnail?: string | null
   images?: { url: string }[] | null
-  variants?: { calculated_price?: { calculated_amount: number } | null }[] | null
+  material?: string | null
+  colors?: string[]
+  /** Nothing of it can be ordered now */
+  soldOut?: boolean
+  variants?: { calculated_price?: { calculated_amount?: number | null } | null }[] | null
 }
+
+/** The product lying flat on the shop's yellow, for links shared in a chat. In this colour, or the one its page starts with */
+export const sharePicturePath = (productId: string, color?: string): string =>
+  `/api/share-picture/${encodeURIComponent(productId)}${color ? `?${new URLSearchParams({ color })}` : ""}`
+
+/** The way back to the shop, as search results show it */
+export const breadcrumbJsonLd = (steps: { name: string; path: string }[]) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: steps.map(({ name, path }, i) => ({ "@type": "ListItem", position: i + 1, name, item: absoluteUrl(path) })),
+})
 
 /** schema.org Product for search results: one price, or a range when the variants differ */
 export function productJsonLd(product: ProductForSchema, currency = "VND") {
@@ -25,6 +40,7 @@ export function productJsonLd(product: ProductForSchema, currency = "VND") {
 
   const low = prices.length ? Math.min(...prices) : null
   const high = prices.length ? Math.max(...prices) : null
+  const availability = `https://schema.org/${product.soldOut ? "OutOfStock" : "InStock"}`
 
   return {
     "@context": "https://schema.org",
@@ -33,12 +49,14 @@ export function productJsonLd(product: ProductForSchema, currency = "VND") {
     ...(product.description ? { description: product.description } : {}),
     ...(images.length ? { image: [...new Set(images)] } : {}),
     url,
+    ...(product.material ? { material: product.material } : {}),
+    ...(product.colors?.length ? { color: product.colors.join(", ") } : {}),
     ...(low === null
       ? {}
       : {
           offers:
             low === high
-              ? { "@type": "Offer", url, price: low, priceCurrency: currency, availability: "https://schema.org/InStock" }
+              ? { "@type": "Offer", url, price: low, priceCurrency: currency, availability }
               : {
                   "@type": "AggregateOffer",
                   url,
@@ -46,7 +64,7 @@ export function productJsonLd(product: ProductForSchema, currency = "VND") {
                   highPrice: high,
                   priceCurrency: currency,
                   offerCount: prices.length,
-                  availability: "https://schema.org/InStock",
+                  availability,
                 },
         }),
   }

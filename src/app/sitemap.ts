@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next"
-import { medusa } from "@/lib/medusa"
+import { allProducts } from "@/lib/product/fetch"
 import { absoluteUrl } from "@/lib/seo"
 
 // Products come from the backend, so the file is rebuilt at most hourly
@@ -12,9 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]
 
   try {
-    const { products } = (await medusa.store.product.list({ limit: 200, fields: "id,updated_at" })) as {
-      products: { id: string; updated_at?: string | null }[]
-    }
+    const products = await allProducts<{ id: string; updated_at?: string | null }>({ fields: "id,updated_at" })
     return [
       ...pages,
       ...products.map((p) => ({

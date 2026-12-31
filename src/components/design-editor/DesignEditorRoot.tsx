@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import PreviewScreen from "@/components/preview/PreviewScreen"
 import { useDesignShortcuts } from "@/hooks/useDesignShortcuts"
 import { useRestoreDraft } from "@/hooks/useRestoreDraft"
@@ -51,19 +51,22 @@ function Workbench({ garment, onPreview }: { garment: GarmentContext; onPreview:
 export default function DesignEditorRoot({ garment }: { garment: GarmentContext }) {
   const setGarment = useDesignStore((s) => s.setGarment)
   // The store's copy follows the colour and size chosen here; the prop is how it started
-  const live = useDesignStore((s) => (s.garment?.productId === garment.productId ? s.garment : null))
+  const live = useDesignStore((s) => (s.garment?.productId === garment.productId && s.garment.editLineItemId === garment.editLineItemId ? s.garment : null))
   const { state: preview, open, close } = usePreview()
   const previewing = preview.phase !== "closed"
   const exporting = useDesignStore((s) => s.exporting)
-  const { opening, failed, retry } = useLoadSavedDesign(garment.editLineItemId)
+  const { opening, failed } = useLoadSavedDesign(garment.editLineItemId)
   const draft = useRestoreDraft()
   const covered = opening || draft.phase !== "idle"
   useDesignShortcuts(!previewing && !exporting && !covered)
 
+  // Once: the page hands over the same garment anew when it is refreshed, and starting again would wipe the design.
+  // Another product or cart line gets an editor of its own, see DesignEditorLoader
+  const [start] = useState(garment)
   useEffect(() => {
-    setGarment(garment)
+    setGarment(start)
     return () => useEditorUi.getState().closePanel()
-  }, [garment, setGarment])
+  }, [start, setGarment])
 
   return (
     <EditorErrorBoundary>
@@ -89,8 +92,8 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
       >
         {live && <Workbench garment={live} onPreview={() => void open()} />}
       </div>
-      {opening && <LineCover failed={failed} onRetry={retry} />}
-      {!opening && draft.phase !== "idle" && <DraftCover phase={draft.phase} onRetry={draft.retry} onSkip={draft.skip} />}
+      {opening && <LineCover failed={failed} />}
+      {!opening && draft.phase !== "idle" && <DraftCover phase={draft.phase} onSkip={draft.skip} onForget={draft.forget} />}
     </EditorErrorBoundary>
   )
 }

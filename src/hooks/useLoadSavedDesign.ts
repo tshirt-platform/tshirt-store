@@ -1,12 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import type { DesignSide } from "@tshirt-platform/shared"
 import { selectItems, useCartStore } from "@/lib/cart/cart.store"
 import { lostColor, readDesign } from "@/lib/cart/line-item"
-import { droppedMessage, type SavedSides } from "@/lib/design/saved-sides"
-import { fetchDesignScene } from "@/lib/design/upload"
+import { droppedMessage } from "@/lib/design/saved-sides"
+import { fetchSavedDesign } from "@/lib/design/open-saved"
+import { SceneBroken } from "@/lib/canvas/scene-broken"
 import { sidesOf } from "@/lib/print/garment"
 import { useDesignStore } from "@/lib/store/design.store"
 
@@ -17,14 +18,13 @@ export function tellDropped(dropped: DesignSide[]): void {
   if (message) toast.warning(message, { duration: 10_000 })
 }
 
-/** `gone`: the cart has no such line any more, so another try will not help */
-export type Failure = "gone" | "unreachable"
+/** `gone`: the cart has no such line any more, so another try will not help. `broken`: its file cannot be read */
+export type Failure = "gone" | "unreachable" | "broken"
 
 interface Opening {
   /** The design is not on the canvas yet, so nothing may be changed or saved */
   opening: boolean
   failed: Failure | null
-  retry: () => void
 }
 
 /**
@@ -36,46 +36,38 @@ export function useLoadSavedDesign(wanted: string | null): Opening {
   const lineId = useDesignStore((s) => s.garment?.editLineItemId ?? null)
   const [opened, setOpened] = useState<string | null>(null)
   const [failed, setFailed] = useState<Failure | null>(null)
-  const [attempt, setAttempt] = useState(0)
-  const retry = useCallback(() => {
-    setFailed(null)
-    setAttempt((n) => n + 1)
-  }, [])
 
   useEffect(() => {
     if (!canvas || !lineId) return
     // The customer may leave before the design arrives. It must not land on what is open by then
-    let left = false
+    const leaving = new AbortController()
+    const { signal } = leaving
 
     void (async () => {
       try {
         await useCartStore.getState().restore()
-        if (left) return
+        if (signal.aborted) return
         const line = selectItems(useCartStore.getState()).find((l) => l.id === lineId)
         const design = line ? readDesign(line) : null
         if (!design) return setFailed(useCartStore.getState().cart ? "gone" : "unreachable")
-        const { garment, setColor } = useDesignStore.getState()
-        const color = garment && lostColor(design, garment.config.colors)
-        if (color) setColor(color)
+        const { garment } = useDesignStore.getState()
+        const color = (garment && lostColor(design, garment.config.colors)) ?? undefined
 
-        const entries = await Promise.all(
-          design.designs.map(async (d) => [d.side, await fetchDesignScene(d.json_url)] as const)
-        )
-        if (left) return
-        const dropped = await useDesignStore.getState().loadSides(Object.fromEntries(entries) as SavedSides)
-        if (left) return
+        const sides = await fetchSavedDesign(design.designs.map((d) => ({ side: d.side, jsonUrl: d.json_url })), signal)
+        const dropped = await useDesignStore.getState().loadSides(sides, { color, signal })
+        if (signal.aborted) return
         setOpened(lineId)
         tellDropped(dropped)
-      } catch {
-        if (!left) setFailed("unreachable")
+      } catch (e) {
+        if (!signal.aborted) setFailed(e instanceof SceneBroken ? "broken" : "unreachable")
       }
     })()
     return () => {
-      left = true
+      leaving.abort()
       setOpened(null)
       setFailed(null)
     }
-  }, [canvas, lineId, attempt])
+  }, [canvas, lineId])
 
-  return { opening: wanted !== null && opened !== wanted, failed, retry }
+  return { opening: wanted !== null && opened !== wanted, failed }
 }

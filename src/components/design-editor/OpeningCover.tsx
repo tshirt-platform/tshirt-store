@@ -1,22 +1,53 @@
-import type { ReactNode } from "react"
+"use client"
+
+import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import type { Failure } from "@/hooks/useLoadSavedDesign"
 import type { DraftPhase } from "@/hooks/useRestoreDraft"
+import { reloadPage } from "@/lib/reload"
 
-/** Over the editor until a saved design is on the canvas. Anything drawn or saved before that would be mixed up with it */
-function Cover({ title, advice, onRetry, children }: { title: string; advice?: string; onRetry?: () => void; children?: ReactNode }) {
+const SECOND = "min-h-11 px-3 font-semibold underline underline-offset-4"
+const STILL_NOTHING = "Vẫn chưa nối được mạng. Bạn thử lại sau một lát nhé."
+
+/** Loads the whole page again: a file of code or a font that failed once would fail for good otherwise */
+function RetryButton({ onNothing }: { onNothing: () => void }) {
+  const [trying, setTrying] = useState(false)
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-stage/85 px-6 text-center">
-      <div className="grid max-w-sm justify-items-center gap-4">
-        <div role="status">
-          <p className="text-xl font-semibold">{title}</p>
-          {advice && <p className="mt-3 text-ink-2">{advice}</p>}
-        </div>
-        {onRetry && (
-          <button type="button" autoFocus onClick={onRetry} className="h-12 bg-ink px-8 font-semibold text-white">
-            Thử lại
-          </button>
-        )}
+    <button
+      type="button"
+      autoFocus
+      // Stays where it is and takes no second click, or that would land on whatever comes next
+      aria-disabled={trying}
+      onClick={() => {
+        if (trying) return
+        setTrying(true)
+        void reloadPage().then((going) => {
+          if (going) return
+          setTrying(false)
+          onNothing()
+        })
+      }}
+      className="h-13 w-60 bg-ink px-6 text-lg font-semibold text-white aria-disabled:bg-ink-2"
+    >
+      {trying ? "Đang thử…" : "Thử lại"}
+    </button>
+  )
+}
+
+/**
+ * Over the editor until a saved design is on the canvas. Anything drawn or saved before that would be mixed up
+ * with it. The words grow upwards and the buttons keep their places, so nothing moves under a finger.
+ */
+function Cover({ title, advice, canRetry, children }: { title: string; advice?: string; canRetry: boolean; children: ReactNode }) {
+  const [nothing, setNothing] = useState(false)
+  return (
+    <div className="fixed inset-0 z-50 grid grid-rows-[minmax(0,1fr)_minmax(9rem,1fr)] justify-items-center gap-6 bg-stage/90 px-6 text-center">
+      <div role="status" className="max-w-sm self-end">
+        <p className="text-2xl leading-tight font-semibold">{title}</p>
+        {advice && <p className="mt-3">{nothing ? STILL_NOTHING : advice}</p>}
+      </div>
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-13">{canRetry && <RetryButton onNothing={() => setNothing(true)} />}</div>
         {children}
       </div>
     </div>
@@ -29,27 +60,31 @@ const LINE_TEXT: Record<Failure, { title: string; advice: string }> = {
     title: "Không mở được thiết kế đã lưu",
     advice: "Hãy kiểm tra mạng rồi thử lại. Nếu bạn đã đặt đơn này thì không sửa được nữa.",
   },
+  broken: { title: "Tệp thiết kế này không đọc được", advice: "Bạn thử lại một lần. Nếu vẫn vậy, hãy bỏ sản phẩm này khỏi giỏ rồi vẽ lại." },
 }
 
-export function LineCover({ failed, onRetry }: { failed: Failure | null; onRetry: () => void }) {
+export function LineCover({ failed }: { failed: Failure | null }) {
   const text = failed ? LINE_TEXT[failed] : { title: "Đang mở thiết kế trong giỏ hàng…" }
   return (
-    <Cover {...text} onRetry={failed === "unreachable" ? onRetry : undefined}>
-      <Link href="/cart" className="underline underline-offset-4">Về giỏ hàng</Link>
+    <Cover {...text} canRetry={failed !== null && failed !== "gone"}>
+      <Link href="/cart" className={`${SECOND} grid place-items-center`}>Về giỏ hàng</Link>
     </Cover>
   )
 }
 
-export function DraftCover({ phase, onRetry, onSkip }: { phase: DraftPhase; onRetry: () => void; onSkip: () => void }) {
-  const failed = phase === "failed"
+const DRAFT_TEXT: Record<Exclude<DraftPhase, "idle">, { title: string; advice?: string }> = {
+  opening: { title: "Đang mở thiết kế bạn đã lưu…" },
+  failed: { title: "Chưa mở được thiết kế bạn đã lưu", advice: "Bản đã lưu vẫn còn. Hãy kiểm tra mạng rồi thử lại, hoặc vẽ một thiết kế mới." },
+  broken: { title: "Tệp thiết kế đã lưu bị hỏng", advice: "Bạn thử lại một lần. Nếu vẫn không đọc được thì đành bỏ bản này và vẽ lại." },
+}
+
+export function DraftCover({ phase, onSkip, onForget }: { phase: Exclude<DraftPhase, "idle">; onSkip: () => void; onForget: () => void }) {
   return (
-    <Cover
-      title={failed ? "Chưa mở được thiết kế bạn đã lưu" : "Đang mở thiết kế bạn đã lưu…"}
-      advice={failed ? "Bản đã lưu vẫn còn. Hãy kiểm tra mạng rồi thử lại, hoặc vẽ một thiết kế mới." : undefined}
-      onRetry={failed ? onRetry : undefined}
-    >
-      {phase !== "drawing" && (
-        <button type="button" onClick={onSkip} className="underline underline-offset-4">Vẽ mới</button>
+    <Cover {...DRAFT_TEXT[phase]} canRetry={phase !== "opening"}>
+      {phase === "broken" ? (
+        <button type="button" onClick={onForget} className={SECOND}>Bỏ bản này, vẽ mới</button>
+      ) : (
+        <button type="button" onClick={onSkip} className={SECOND}>Vẽ mới</button>
       )}
     </Cover>
   )
