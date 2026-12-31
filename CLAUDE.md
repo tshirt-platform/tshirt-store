@@ -37,6 +37,7 @@ Variables:
 - `NEXT_PUBLIC_MEDUSA_URL` — Medusa backend URL (default: http://localhost:9000)
 - `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` — Medusa publishable API key
 - `NEXT_PUBLIC_STORE_URL` — This store's URL (default: http://localhost:3000)
+- `NEXT_PUBLIC_ADMIN_ORIGINS` — Optional. Where else the admin is opened (comma separated), if not on the backend's own address. Only these may frame `/template-preview`
 
 Storage credentials (`S3_*`, `AWS_*`) live in `tshirt-backend`, not here: the store uploads designs to the backend.
 
@@ -141,6 +142,12 @@ interface DesignState {
 //    so the bucket needs no CORS rules
 ```
 Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
+
+### Design Templates
+- They come from the backend; a shop edits them in its admin. `templatesFor(productId?)` in `lib/templates/list.ts` is the only way to list them (server only, kept for 30 s). It answers `[]` when there are none or the backend is away, and the page then leaves that part out
+- Pictures go through `/api/design-templates/:id/(picture|thumb)` so they never taint a canvas. The editor embeds them, so a saved scene outlives its template
+- `/template-preview` draws lettering for the admin page over `postMessage`. Both sides check the origin, and `next.config.ts` limits who may frame it. Messages: `lib/templates/preview-messages.ts`
+- `public/images/template/t*.webp` are only there for scenes saved before templates had a backend
 
 ### 3D Scenes (three.js)
 - `src/lib/workshop/` draws the home page process, `src/lib/workshop/order/` the order page. Import `three` only from
