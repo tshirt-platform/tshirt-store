@@ -7,10 +7,11 @@ import { Menu, ShoppingBag, X } from "lucide-react"
 import { motion } from "motion/react"
 import { selectCount, useCartStore } from "@/lib/cart/cart.store"
 import { cn } from "@/lib/utils"
+import { linksFor, TEMPLATES_HREF } from "./links"
 
 const LINKS = [
   { href: "/products", label: "Sản phẩm" },
-  { href: "/#mau", label: "Mẫu" },
+  { href: TEMPLATES_HREF, label: "Mẫu" },
   { href: "/#cach-in", label: "Cách in" },
   { href: "/#gia", label: "Giá" },
   { href: "/orders", label: "Tra cứu đơn" },
@@ -36,7 +37,9 @@ function CartLink({ count }: { count: number }) {
   )
 }
 
-export function Header() {
+/** `templates`: false for a shop that has none, and the link to them is left out */
+export function Header({ templates = true }: { templates?: boolean }) {
+  const links = linksFor(LINKS, templates)
   // Remembers where it was opened, so going to another page closes it
   const [openAt, setOpenAt] = useState<string | null>(null)
   const path = usePathname()
@@ -52,7 +55,7 @@ export function Header() {
       <div className="flex h-[calc(4rem-2.5px)] items-center gap-1 pl-4 pr-2 lg:pl-8 lg:pr-0">
         <Link href="/" className="display mr-auto text-[1.65rem] whitespace-nowrap sm:text-3xl">TShirt Studio</Link>
         <nav aria-label="Chính" className="hidden lg:flex">
-          {LINKS.map(({ href, label }) => (
+          {links.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
@@ -73,7 +76,7 @@ export function Header() {
       </div>
       {open && (
         <nav id="menu" aria-label="Chính" className="absolute inset-x-0 top-full border-y-[2.5px] border-ink bg-background lg:hidden">
-          {LINKS.map(({ href, label }) => (
+          {links.map(({ href, label }) => (
             <Link key={href} href={href} onClick={() => setOpenAt(null)} className="display block border-b-[2.5px] border-ink px-4 py-4 text-4xl last:border-b-0 hover:bg-sun">
               {label}
             </Link>
