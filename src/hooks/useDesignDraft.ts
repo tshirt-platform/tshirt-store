@@ -6,7 +6,7 @@ import type { DesignSide } from "@tshirt-platform/shared"
 import { collectSides, EMPTY_DESIGN_MESSAGE, warnAboutProblems } from "@/lib/design/collect"
 import { clearDraft, readDraft, saveDraft } from "@/lib/design/draft"
 import type { SavedSides } from "@/lib/design/saved-sides"
-import { fetchDesignScene, newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
+import { fetchDesignScene, mayComeBack, newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
 import { tellDropped } from "@/hooks/useLoadSavedDesign"
 import { startFromLink } from "@/hooks/useAddToDesign"
 import { friendlyError } from "@/lib/errors"
@@ -86,9 +86,17 @@ export function useRestoreDraft(): void {
         const entries = await Promise.all(
           draft.sides.map(async (s) => [s.side, await fetchDesignScene(s.jsonUrl)] as const)
         )
-        const { canvas: open, garment, setColor } = useDesignStore.getState()
+        const { canvas: open, garment, objects, history, setColor } = useDesignStore.getState()
         // The customer has gone on to something else meanwhile
         if (open !== canvas || garment?.productId !== productId || garment.editLineItemId) return
+        // Work already begun is not replaced, least of all under an open preview. The first step is the empty shirt
+        if (objects.length > 0 || history.length > 1) {
+          toast("Bạn có một thiết kế đã lưu cho sản phẩm này", {
+            description: "Mở bản đã lưu thì phần đang làm sẽ mất.",
+            action: { label: "Mở bản đã lưu", onClick: () => window.location.reload() },
+          })
+          return
+        }
         const color = garment.config.colors.find((c) => c.name === draft.color)
         if (color && isColorAvailable(garment, color)) setColor(color)
         const dropped = await useDesignStore.getState().loadSides(Object.fromEntries(entries) as SavedSides)
@@ -104,9 +112,10 @@ export function useRestoreDraft(): void {
             },
           },
         })
-      } catch {
+      } catch (e) {
         // A draft that can no longer be read is dropped, so it does not fail on every visit
-        clearDraft(productId)
+        if (!mayComeBack(e)) clearDraft(productId)
+        else if (useDesignStore.getState().canvas === canvas) toast.error("Chưa mở được thiết kế đã lưu. Hãy tải lại trang để thử lại.")
       }
     })()
   }, [canvas, productId, editing])

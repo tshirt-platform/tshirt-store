@@ -77,7 +77,8 @@ export function useSaveDesign() {
         toast.success("Đã thêm vào giỏ hàng")
       }
       clearDraft(garment.productId)
-      router.push("/cart")
+      // Someone who has left meanwhile is not pulled away from what they do now
+      if (useDesignStore.getState().canvas === canvas) router.push("/cart")
     } catch (e) {
       toast.error(friendlyError(e, "Không thể lưu thiết kế"))
     } finally {
