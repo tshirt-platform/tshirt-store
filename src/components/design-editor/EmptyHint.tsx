@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from "react"
 import { useAddToDesign } from "@/hooks/useAddToDesign"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
+import { useTemplates } from "@/lib/store/templates.store"
 import { cn } from "@/lib/utils"
 
 /** How far down the print frame the hint sits */
@@ -33,6 +34,7 @@ export default function EmptyHint({ dark, noun }: { dark: boolean; noun: string 
   const empty = useDesignStore((s) => s.canvas !== null && s.objects.length === 0)
   const side = useDesignStore((s) => s.side)
   const { panel, togglePanel } = useEditorUi()
+  const hasTemplates = useTemplates((s) => s.templates.length > 0)
   const { addWords } = useAddToDesign()
   const shown = empty && !panel
   const ref = useOverFrame(shown)
@@ -46,9 +48,11 @@ export default function EmptyHint({ dark, noun }: { dark: boolean; noun: string 
         <button type="button" onClick={() => void addWords()} className="inked h-12 bg-ink px-5 font-semibold text-white">
           Thêm chữ
         </button>
-        <button type="button" onClick={() => togglePanel("templates")} className="inked h-12 bg-white px-5 font-semibold hover:bg-sun">
-          Chọn mẫu
-        </button>
+        {hasTemplates && (
+          <button type="button" onClick={() => togglePanel("templates")} className="inked h-12 bg-white px-5 font-semibold hover:bg-sun">
+            Chọn mẫu
+          </button>
+        )}
       </div>
     </div>
   )

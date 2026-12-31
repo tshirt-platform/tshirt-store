@@ -6,10 +6,12 @@ import { useDesignShortcuts } from "@/hooks/useDesignShortcuts"
 import { useRestoreDraft } from "@/hooks/useRestoreDraft"
 import { useLoadSavedDesign } from "@/hooks/useLoadSavedDesign"
 import { usePreview } from "@/hooks/usePreview"
+import type { DesignTemplate } from "@/lib/canvas/templates"
 import type { GarmentContext } from "@/lib/print/garment"
 import { nounOf } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
+import { useTemplates } from "@/lib/store/templates.store"
 import { cn } from "@/lib/utils"
 import DesignCanvas from "./DesignCanvas"
 import Dock from "./Dock"
@@ -48,7 +50,7 @@ function Workbench({ garment, onPreview }: { garment: GarmentContext; onPreview:
   )
 }
 
-export default function DesignEditorRoot({ garment }: { garment: GarmentContext }) {
+export default function DesignEditorRoot({ garment, templates }: { garment: GarmentContext; templates: DesignTemplate[] }) {
   const setGarment = useDesignStore((s) => s.setGarment)
   // The store's copy follows the colour and size chosen here; the prop is how it started
   const live = useDesignStore((s) => (s.garment?.productId === garment.productId ? s.garment : null))
@@ -59,6 +61,9 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
   const draft = useRestoreDraft()
   const covered = opening || draft.phase !== "idle"
   useDesignShortcuts(!previewing && !exporting && !covered)
+
+  // Before the garment, whose arrival looks up the template of a link
+  useEffect(() => useTemplates.setState({ templates }), [templates])
 
   useEffect(() => {
     setGarment(garment)

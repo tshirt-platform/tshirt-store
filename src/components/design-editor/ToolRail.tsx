@@ -6,6 +6,7 @@ import { useAddToDesign } from "@/hooks/useAddToDesign"
 import { selectObject } from "@/hooks/useSelection"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi, type EditorPanel } from "@/lib/store/editor-ui.store"
+import { useTemplates } from "@/lib/store/templates.store"
 import { cn } from "@/lib/utils"
 
 const TOOL =
@@ -16,6 +17,7 @@ export default function ToolRail({ hidden, canRecolor }: { hidden: boolean; canR
   const file = useRef<HTMLInputElement>(null)
   const { addPicture, addWords } = useAddToDesign()
   const { panel, togglePanel } = useEditorUi()
+  const hasTemplates = useTemplates((s) => s.templates.length > 0)
   const fabric = useDesignStore((s) => s.garment?.color.hex)
 
   const opener = (name: EditorPanel) => ({
@@ -41,9 +43,11 @@ export default function ToolRail({ hidden, canRecolor }: { hidden: boolean; canR
       <button type="button" className={TOOL} onClick={() => file.current?.click()}>
         <ImagePlus className="size-6" aria-hidden /> Ảnh
       </button>
-      <button {...opener("templates")} className={TOOL}>
-        <Sparkles className="size-6" aria-hidden /> Mẫu
-      </button>
+      {hasTemplates && (
+        <button {...opener("templates")} className={TOOL}>
+          <Sparkles className="size-6" aria-hidden /> Mẫu
+        </button>
+      )}
       {canRecolor && (
         <button {...opener("colors")} className={cn(TOOL, "lg:hidden")}>
           <span className="inked size-6 rounded-full" style={{ backgroundColor: fabric }} aria-hidden /> Màu vải

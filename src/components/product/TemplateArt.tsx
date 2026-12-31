@@ -18,7 +18,7 @@ export function TemplateArt({ template, fabric }: { template: DesignTemplate; fa
       (seen) => {
         if (!seen.some((e) => e.isIntersecting)) return
         watch.disconnect()
-        drawTemplate(canvas, template.lines, fabric, () => left).catch(() => {}) // the card has its name without it
+        drawTemplate(canvas, template.lines, fabric, { stale: () => left }).catch(() => {}) // the card has its name without it
       },
       { rootMargin: "400px" }
     )

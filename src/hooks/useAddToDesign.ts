@@ -3,9 +3,10 @@
 import { toast } from "sonner"
 import { addFile, addSentence, addTemplate, addText, type Easel } from "@/lib/canvas/add"
 import { TEXT_FIELD_ID } from "@/lib/canvas/interaction"
-import { TEMPLATES, type DesignTemplate } from "@/lib/canvas/templates"
+import type { DesignTemplate } from "@/lib/canvas/templates"
 import { friendlyError } from "@/lib/errors"
 import { useDesignStore } from "@/lib/store/design.store"
+import { useTemplates } from "@/lib/store/templates.store"
 
 async function onEasel(work: (easel: Easel) => Promise<void>): Promise<void> {
   const { canvas, layout, garment } = useDesignStore.getState()
@@ -35,12 +36,18 @@ const actions = {
 export function startFromLink(): boolean {
   const url = new URL(window.location.href)
   const text = url.searchParams.get("text")?.trim()
-  const template = TEMPLATES.find((t) => t.id === url.searchParams.get("template"))
-  if (!text && !template) return false
+  const wanted = url.searchParams.get("template")
+  const template = useTemplates.getState().templates.find((t) => t.id === wanted)
+  if (!text && !wanted) return false
   // Once only: a reload should not add it again
   url.searchParams.delete("text")
   url.searchParams.delete("template")
   window.history.replaceState(null, "", url)
+  if (!text && !template) {
+    // An old link: the shop has put the template away since. The editor opens as it always does
+    toast("Mẫu này không còn nữa. Bạn vẫn có thể tự thiết kế hoặc chọn mẫu khác.")
+    return false
+  }
   void onEasel((easel) => (template ? addTemplate(easel, template) : addSentence(easel, text ?? "")))
   return true
 }

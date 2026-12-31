@@ -50,7 +50,7 @@ async function makeText(line: TemplateLine, { layout, color }: Easel) {
   const font = DESIGN_FONTS.find((f) => f.label === line.font) ?? DESIGN_FONTS[0]
   await loadDesignFont(font.family, font.weight)
   const text = new Lettering(line.text, {
-    left: layout.width / 2,
+    left: layout.width / 2 + (line.x ?? 0),
     top: line.y,
     originX: "center",
     originY: "center",
@@ -117,9 +117,25 @@ export async function addFile(easel: Easel, file: File): Promise<void> {
   }
 }
 
+/**
+ * Like a customer's own file: held as a blob, a saved design carries the picture along and no longer needs the
+ * template it came from
+ */
+async function addPictureTemplate(easel: Easel, { src, name }: { src: string; name: string }): Promise<void> {
+  const res = await fetch(src)
+  if (!res.ok) throw new Error(res.status === 404 ? "Mẫu này không còn nữa. Hãy chọn mẫu khác." : "Chưa tải được ảnh của mẫu. Hãy thử lại.")
+  const url = URL.createObjectURL(await res.blob())
+  try {
+    await addImage(easel, url, { label: name, vector: false })
+  } catch {
+    URL.revokeObjectURL(url)
+    throw new Error("Chưa tải được ảnh của mẫu. Hãy thử lại.")
+  }
+}
+
 /** Adds a ready-made design to what is already there: a picture, or lines of text to rewrite */
 export async function addTemplate(easel: Easel, template: DesignTemplate): Promise<void> {
-  if (template.kind === "picture") return addImage(easel, template.src, { label: template.name, vector: false })
+  if (template.kind === "picture") return addPictureTemplate(easel, template)
   for (const line of fitLines(template.lines, easel.layout)) {
     const own = await makeText(line, easel)
     await applyPrintClip(own, easel.layout)

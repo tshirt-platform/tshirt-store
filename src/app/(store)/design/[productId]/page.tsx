@@ -3,6 +3,7 @@ import { medusa } from "@/lib/medusa"
 import { resolveGarment, type GarmentInput } from "@/lib/print/resolve-garment"
 import { getRegionId } from "@/lib/product/region"
 import { toVariantChoices, type ProductOptions, type VariantChoice } from "@/lib/product/variants"
+import { templatesFor } from "@/lib/templates/list"
 import { DesignEditorLoader } from "./DesignEditorLoader"
 
 export const metadata: Metadata = {
@@ -45,7 +46,7 @@ export default async function DesignPage(props: {
 }) {
   const { productId } = await props.params
   const search = await props.searchParams
-  const product = await getProductInfo(productId)
+  const [product, templates] = await Promise.all([getProductInfo(productId), templatesFor(productId)])
 
   const garment = resolveGarment({
     productId,
@@ -58,5 +59,5 @@ export default async function DesignPage(props: {
 
   // A cart line edited with stand-in measurements would be printed in the wrong place
   const lost = product === null && garment.editLineItemId !== null
-  return <DesignEditorLoader garment={lost ? { ...garment, printBroken: true } : garment} />
+  return <DesignEditorLoader garment={lost ? { ...garment, printBroken: true } : garment} templates={templates} />
 }
