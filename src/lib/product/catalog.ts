@@ -54,7 +54,7 @@ export function toCatalogItem(product: RawProduct): CatalogItem | null {
 
   const config = parsePrintConfig(product.metadata?.print_config)
   const known = config?.colors ?? DEFAULT_GARMENT_COLORS
-  const sold = product.options?.find((o) => o.title.toLowerCase() === "color")?.values?.map((v) => v.value.toLowerCase())
+  const sold = product.options?.find((o) => o.title.toLowerCase() === "color")?.values?.map((v) => v.value.trim().toLowerCase())
   return {
     id: product.id,
     title: product.title,

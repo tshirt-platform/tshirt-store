@@ -1,4 +1,13 @@
-import { parsePrintConfig, printableSides, type CartLineItemMetadata, type DesignAsset, type DesignSide } from "@tshirt-platform/shared"
+import {
+  findGarmentColor,
+  isDarkCloth,
+  parsePrintConfig,
+  printableSides,
+  type CartLineItemMetadata,
+  type DesignAsset,
+  type DesignSide,
+  type GarmentColor,
+} from "@tshirt-platform/shared"
 
 /** The slice of a Medusa cart line item this store reads */
 export interface CartLine {
@@ -45,6 +54,19 @@ export function readDesign(line: CartLine): DesignLine | null {
     }
   }
   return null
+}
+
+/** The colour a line was ordered in, when the shop has renamed or dropped it since. The line still sells that cloth */
+export function lostColor(design: DesignLine, colors: GarmentColor[]): GarmentColor | null {
+  const { garment } = design
+  if (!garment || findGarmentColor(garment.color_name, colors)) return null
+  return {
+    name: garment.color_name,
+    hex: garment.color_hex,
+    is_dark: isDarkCloth(garment.color_hex),
+    needs_underbase: garment.needs_underbase,
+    supplier_code: garment.supplier_color_code,
+  }
 }
 
 /** Sides this design is on that the product is no longer printed on. A product we know nothing about has none */

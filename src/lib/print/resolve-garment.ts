@@ -34,16 +34,19 @@ function first(v: string | string[] | undefined): string | null {
   return s ? s : null
 }
 
+const same = (a: string | null, b: string | null) => a?.trim().toLowerCase() === b?.trim().toLowerCase()
+
 /** The size asked for, if there is one like it; when everything comes in one size there is nothing to choose */
 function sizeFrom({ size_chart }: PrintConfigMeta, variants: VariantChoice[], asked: string | null): string | null {
   // Without the list of variants there is nothing to hold it against
-  const known = variants.length === 0 || size_chart.some((r) => r.size === asked) || variants.some((v) => v.size === asked)
-  return asked && known ? asked : size_chart.length === 1 ? size_chart[0].size : null
+  const known = variants.length === 0 || size_chart.some((r) => same(r.size, asked)) || variants.some((v) => same(v.size, asked))
+  const listed = size_chart.find((r) => same(r.size, asked))?.size ?? asked
+  return asked && known ? listed : size_chart.length === 1 ? size_chart[0].size : null
 }
 
 /** White shows a design best, but not when the product is never sold in it */
 function defaultColor({ colors }: PrintConfigMeta, variants: VariantChoice[]): GarmentColor {
-  const sold = colors.filter((c) => variants.some((v) => findVariant([v], c.name, v.size ?? "")))
+  const sold = colors.filter((c) => variants.some((v) => v.price !== null && findVariant([v], c.name, v.size ?? "")))
   const choice = sold.length > 0 ? sold : colors
   return findGarmentColor("Trắng", choice) ?? choice[0] ?? DEFAULT_GARMENT_COLORS[0]
 }

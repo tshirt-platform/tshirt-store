@@ -38,6 +38,16 @@ describe("what is chosen from the start", () => {
     expect(resolve("Trắng").color.name).toBe("Trắng")
   })
 
+  it("is not a colour without a price", () => {
+    const variants = [...only("Trắng").map((v) => ({ ...v, price: null })), ...only("Kem")]
+    const print_config = { ...one, shirt_type: "tote", colors }
+    expect(resolveGarment({ productId: "p", metadata: { print_config }, variants }).color.name).toBe("Kem")
+  })
+
+  it("takes a size however it is written", () => {
+    expect(resolve("Kem", { size: " một CỠ " }).size).toBe("Một cỡ")
+  })
+
   it("ignores a size nobody sells, except for one already in the cart", () => {
     expect(resolve("Kem", { size: "XYZ" }).size).toBe("Một cỡ")
     expect(resolve("Kem", { size: "XYZ", edit: "true", lineItemId: "li" }).size).toBe("XYZ")

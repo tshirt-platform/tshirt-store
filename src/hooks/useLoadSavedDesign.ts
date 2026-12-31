@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 import { toast } from "sonner"
 import type { DesignSide } from "@tshirt-platform/shared"
 import { selectItems, useCartStore } from "@/lib/cart/cart.store"
-import { readDesign } from "@/lib/cart/line-item"
+import { lostColor, readDesign } from "@/lib/cart/line-item"
 import { droppedMessage, type SavedSides } from "@/lib/design/saved-sides"
 import { fetchDesignScene } from "@/lib/design/upload"
 import { friendlyError } from "@/lib/errors"
@@ -34,6 +34,9 @@ export function useLoadSavedDesign(): void {
         const line = selectItems(useCartStore.getState()).find((l) => l.id === lineId)
         const design = line ? readDesign(line) : null
         if (!design) throw new Error("Không tìm thấy thiết kế trong giỏ hàng")
+        const { garment, setColor } = useDesignStore.getState()
+        const color = garment && lostColor(design, garment.config.colors)
+        if (color) setColor(color)
 
         const entries = await Promise.all(
           design.designs.map(async (d) => [d.side, await fetchDesignScene(d.json_url)] as const)

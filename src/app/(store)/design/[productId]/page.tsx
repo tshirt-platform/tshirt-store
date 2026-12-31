@@ -56,5 +56,7 @@ export default async function DesignPage(props: {
     search,
   })
 
-  return <DesignEditorLoader garment={garment} />
+  // A cart line edited with stand-in measurements would be printed in the wrong place
+  const lost = product === null && garment.editLineItemId !== null
+  return <DesignEditorLoader garment={lost ? { ...garment, printBroken: true } : garment} />
 }
