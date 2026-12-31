@@ -55,7 +55,7 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
   const { state: preview, open, close } = usePreview()
   const previewing = preview.phase !== "closed"
   const exporting = useDesignStore((s) => s.exporting)
-  const { opening, failed, retry } = useLoadSavedDesign()
+  const { opening, failed, retry } = useLoadSavedDesign(garment.editLineItemId)
   useDesignShortcuts(!previewing && !exporting && !opening)
   useRestoreDraft()
 

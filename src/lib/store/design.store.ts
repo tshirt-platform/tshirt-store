@@ -149,17 +149,19 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
       })
     },
 
-    loadSides: (saved) =>
-      show(async () => {
+    loadSides: (saved) => {
+      const asked = get().canvas
+      return show(async () => {
         const { canvas, garment } = get()
-        if (!canvas || !garment) return []
+        if (!canvas || canvas !== asked || !garment) return []
         const { sides, dropped, first } = sortSides(saved, sidesOf(garment))
         if (!first) return dropped
         set({ frontJson: sides.front ?? null, backJson: sides.back ?? null, history: [], historyIndex: -1 })
         await draw(sides[first] ?? null, first, garment.color)
-        snapshot()
+        if (get().canvas === asked) snapshot()
         return dropped
-      }),
+      })
+    },
 
     commitSide: () => {
       const { canvas, side } = get()

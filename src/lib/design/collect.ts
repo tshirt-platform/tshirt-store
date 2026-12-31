@@ -16,6 +16,7 @@ export async function collectSides(multiplier?: number): Promise<SideExport[] | 
 }
 
 async function exportNow(canvas: Canvas, multiplier?: number): Promise<SideExport[]> {
+  if (useDesignStore.getState().canvas !== canvas) throw new Error("The editor was closed")
   useDesignStore.getState().commitSide()
   const s = useDesignStore.getState()
   if (!s.garment) throw new Error("Editor is not ready")

@@ -86,9 +86,11 @@ export function useRestoreDraft(): void {
         const entries = await Promise.all(
           draft.sides.map(async (s) => [s.side, await fetchDesignScene(s.jsonUrl)] as const)
         )
-        const { garment, setColor } = useDesignStore.getState()
-        const color = garment?.config.colors.find((c) => c.name === draft.color)
-        if (garment && color && isColorAvailable(garment, color)) setColor(color)
+        const { canvas: open, garment, setColor } = useDesignStore.getState()
+        // The customer has gone on to something else meanwhile
+        if (open !== canvas || garment?.productId !== productId || garment.editLineItemId) return
+        const color = garment.config.colors.find((c) => c.name === draft.color)
+        if (color && isColorAvailable(garment, color)) setColor(color)
         const dropped = await useDesignStore.getState().loadSides(Object.fromEntries(entries) as SavedSides)
         tellDropped(dropped)
         // The draft keeps that side, should it come back. A second message would cover the first
