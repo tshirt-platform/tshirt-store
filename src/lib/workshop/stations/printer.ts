@@ -10,7 +10,7 @@ const HEM = 0.3
 const COLLAR = -0.25
 
 /** A garment printer drawn as an easel, so the print stays in view: the bar climbs, the head runs across */
-export function createPrinter(scene: THREE.Scene) {
+export function createPrinter(scene: THREE.Object3D) {
   const button = cylinder(0.05, 0.04, PINK)
   const inks = [SUN, CYAN, WHITE].map((c, i) => at(cylinder(0.026, 0.09, c), -0.065 + i * 0.065, 0.14, 0))
   const head = group(box(0.23, 0.2, 0.24, PINK, 0.035), at(box(0.15, 0.05, 0.12, INK, 0.01), 0, -0.11, 0), ...inks)

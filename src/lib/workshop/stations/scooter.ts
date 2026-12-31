@@ -5,7 +5,7 @@ import { DEPTH, during, ease, type Frame } from "../timeline"
 
 const WHEEL = 0.17
 
-export function createScooter(scene: THREE.Scene) {
+export function createScooter(scene: THREE.Object3D) {
   const wheels = [-0.5, 0.56].map((x) => at(group(disc(WHEEL, 0.1, INK), disc(0.075, 0.13, WHITE), box(0.03, 0.12, 0.135, INK, 0.008)), x, WHEEL, 0))
   const scooter = group(
     ...wheels,

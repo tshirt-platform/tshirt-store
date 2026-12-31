@@ -28,7 +28,7 @@ function drawScan(ctx: CanvasRenderingContext2D, cloth: string, art: HTMLCanvasE
 }
 
 /** The file on a big screen, and the rack a blank shirt is taken from. Both are left behind to the left */
-export function createStart(scene: THREE.Scene, rack: Tee[]) {
+export function createStart(scene: THREE.Object3D, rack: Tee[]) {
   const canvas = document.createElement("canvas")
   canvas.width = SCAN.width
   canvas.height = SCAN.height

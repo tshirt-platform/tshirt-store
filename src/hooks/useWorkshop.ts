@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { useHomeShirt } from "@/lib/store/home-shirt.store"
+import { hasWebGL2, wipeOver } from "@/lib/workshop/browser"
 import type { Player, Scene } from "@/lib/workshop/player"
 
 export const STEP_COUNT = 6
@@ -9,12 +10,6 @@ export const STEP_COUNT = 6
 const SPAN = STEP_COUNT + 0.3
 
 export type WorkshopState = "waiting" | "playing" | "unavailable"
-
-const hasWebGL2 = (): boolean => {
-  const gl = document.createElement("canvas").getContext("webgl2")
-  gl?.getExtension("WEBGL_lose_context")?.loseContext()
-  return gl !== null
-}
 
 interface Refs {
   /** The tall section that is scrolled through */
@@ -46,22 +41,13 @@ export function useWorkshop({ track, stage, holder, wipe }: Refs) {
       setStep(next)
       player.current?.goTo(next, progress > 0.97)
     }
-    const cut = (change: () => void) => {
-      const cover = wipe.current
-      if (!cover) return change()
-      const timing: KeyframeAnimationOptions = { duration: 260, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" }
-      cover.animate([{ translate: "0 101%" }, { translate: "0 0" }], timing).onfinish = () => {
-        change()
-        requestAnimationFrame(() => cover.animate([{ translate: "0 0" }, { translate: "0 -101%" }], timing))
-      }
-    }
     const load = async () => {
       if (!hasWebGL2()) return setState("unavailable")
       try {
         const { playWorkshop } = await import("@/lib/workshop/player")
         if (!live) return
         const made = await playWorkshop(target, {
-          cut,
+          cut: (change) => wipeOver(wipe.current, change),
           scene: setScene,
           ground: (color) => stage.current?.style.setProperty("background-color", color),
         })

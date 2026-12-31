@@ -20,14 +20,23 @@ const BESIDE = "(min-width: 640px) and (orientation: landscape)"
 
 export const aimAt = (t: number): number => ease(t, AIM)
 
-/** Follows the work. It stays clear of the caption: to the right of it, or above it */
-export function aim(camera: THREE.PerspectiveCamera, t: number, gaze: Gaze, width: number, height: number): void {
+/** Where the camera looks: along the floor, how much nearer than usual and how much higher (0..1) */
+export interface Shot {
+  x: number
+  closer: number
+  higher: number
+}
+
+/** It stays clear of the caption: to the right of it, or above it */
+export function frameShot(camera: THREE.PerspectiveCamera, { x, closer, higher }: Shot, gaze: Gaze, width: number, height: number): void {
   const wide = matchMedia(BESIDE).matches
-  const x = aimAt(t)
-  const closer = ease(t, CLOSER)
   const distance = wide ? 7 : 9 / Math.max(0.62, Math.min(1.05, (width / height) * 1.25))
-  camera.position.set(x + gaze.x * 0.35 + 0.25, 1.45 + ease(t, HIGHER) * 1.75 - gaze.y * 0.2, distance - closer * 1.35)
+  camera.position.set(x + gaze.x * 0.35 + 0.25, 1.45 + higher * 1.75 - gaze.y * 0.2, distance - closer * 1.35)
   camera.lookAt(x, (wide ? 0.98 : 0.92) - closer * 0.1, 0.1)
   if (wide) camera.setViewOffset(width, height, -width * 0.17, -height * 0.02, width, height)
   else camera.setViewOffset(width, height, 0, height * 0.07, width, height)
 }
+
+/** Follows the work through the whole process */
+export const aim = (camera: THREE.PerspectiveCamera, t: number, gaze: Gaze, width: number, height: number): void =>
+  frameShot(camera, { x: aimAt(t), closer: ease(t, CLOSER), higher: ease(t, HIGHER) }, gaze, width, height)

@@ -7,7 +7,7 @@ export const PRESS_TILT = 0.5
 const X = STATION[1]
 
 /** A heat press with a tilted bed; the lid swings over from the side */
-export function createPress(scene: THREE.Scene) {
+export function createPress(scene: THREE.Object3D) {
   const handle = tube([[-0.72, 0.1, -0.24], [-0.72, 0.24, -0.28], [-0.72, 0.24, 0.28], [-0.72, 0.1, 0.24]], 0.028, INK)
   const lid = group(at(box(0.98, 0.1, 0.88, WHITE, 0.045), -0.52, 0, 0), at(box(0.55, 0.08, 0.4, PINK, 0.035), -0.52, 0.08, 0), handle)
   lid.position.set(0.56, 0.07, 0)

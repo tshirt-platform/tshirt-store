@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { bodyGeometry, headGeometry } from "./drop-shapes"
+import { bodyGeometry, chestGeometry, headGeometry } from "./drop-shapes"
 import { INK, ink, ORANGE, PINK, SUN, WHITE } from "./ink"
 import { Limb } from "./limb"
 import { ball, box, clamp, group, mesh, vec } from "./shapes"
@@ -39,6 +39,16 @@ const LEG = 0.215
 /** Its left is our right: hand, foot and arm 0 are on +x when it faces us */
 const SIDES = [1, -1]
 
+/** What sets one drop apart from another */
+export interface Look {
+  skin: string
+  shirt: string
+  shoes: string
+  /** A design on the chest of its shirt */
+  print?: THREE.Material
+}
+const FIRST: Look = { skin: PINK, shirt: WHITE, shoes: SUN }
+
 /** The ink drop that works in the print shop. Nothing is pre-animated: every frame gives it joint targets */
 export class Drop {
   readonly head = group()
@@ -47,17 +57,21 @@ export class Drop {
   private readonly eyes: THREE.Group[]
   private readonly smile: THREE.Mesh
   private readonly open: THREE.Mesh
-  private readonly arms = SIDES.map(() => new Limb(PINK, (f) => 0.046 - 0.006 * f))
-  private readonly sleeves = SIDES.map(() => new Limb(ink(WHITE, { side: THREE.DoubleSide }), (f) => 0.076 + 0.03 * f, 8))
+  private readonly arms: Limb[]
+  private readonly sleeves: Limb[]
   private readonly legs = SIDES.map(() => new Limb(ink(INK, { side: THREE.DoubleSide }), (f) => 0.098 + 0.014 * f))
   private readonly hands: THREE.Group[]
   private readonly feet: THREE.Group[]
+  private readonly parts: THREE.Object3D[]
 
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Object3D, { skin, shirt, shoes, print }: Look = FIRST) {
+    const cloth = ink(shirt, { side: THREE.DoubleSide })
+    this.arms = SIDES.map(() => new Limb(skin, (f) => 0.046 - 0.006 * f))
+    this.sleeves = SIDES.map(() => new Limb(cloth, (f) => 0.076 + 0.03 * f, 8))
     const [black, white, blush] = [INK, "#ffffff", ORANGE].map((c) => ink(c, { flat: true }))
     const hips = ball(0.17, INK, [1.2, 0.7, 0.95])
     hips.position.y = -0.03
-    const skull = mesh(headGeometry(), ink(PINK, { low: -0.02, high: 0.42 }))
+    const skull = mesh(headGeometry(), ink(skin, { low: -0.02, high: 0.42 }))
     skull.position.y = 0.265
     this.head.position.y = 0.5
 
@@ -81,23 +95,29 @@ export class Drop {
     mouth.rotation.x = 0.3
 
     this.hands = SIDES.map((k) => {
-      const thumb = ball(0.032, PINK, [0.9, 1.5, 0.9])
+      const thumb = ball(0.032, skin, [0.9, 1.5, 0.9])
       thumb.position.set(-k * 0.055, 0.028, 0.03)
       thumb.rotation.z = k * 0.6
-      return group(ball(0.074, PINK, [1, 1.05, 0.82]), thumb)
+      return group(ball(0.074, skin, [1, 1.05, 0.82]), thumb)
     })
     this.feet = SIDES.map(() => {
-      const shoe = ball(0.1, SUN, [0.95, 0.82, 1.55])
+      const shoe = ball(0.1, shoes, [0.95, 0.82, 1.55])
       shoe.position.set(0, 0.062, 0.05)
       const sole = box(0.2, 0.05, 0.33, WHITE, 0.024)
       sole.position.set(0, 0.026, 0.05)
       return group(sole, shoe)
     })
     this.head.add(skull, mouth)
-    this.chest.add(mesh(bodyGeometry(), ink(WHITE, { side: THREE.DoubleSide })), this.head)
+    this.chest.add(mesh(bodyGeometry(), cloth), this.head)
+    if (print) this.chest.add(new THREE.Mesh(chestGeometry(), print))
     this.body.add(this.chest, hips)
     const limbs = [...this.arms, ...this.sleeves, ...this.legs].map((l) => l.mesh)
-    scene.add(this.body, ...limbs, ...this.hands, ...this.feet)
+    this.parts = [this.body, ...limbs, ...this.hands, ...this.feet]
+    scene.add(...this.parts)
+  }
+
+  remove(): void {
+    for (const part of this.parts) part.removeFromParent()
   }
 
   /** Where a hand hangs when it has nothing to do, moved by `raise` and `swing` */

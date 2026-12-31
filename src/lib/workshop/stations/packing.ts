@@ -9,7 +9,7 @@ export const FOLD_X = STATION[4] - 0.42
 export const BOX_X = STATION[4] + 0.3
 
 /** The table, and the box that travels on from it to the scooter */
-export function createPacking(scene: THREE.Scene) {
+export function createPacking(scene: THREE.Object3D) {
   const { width, height, depth } = BOX
   const legs = [-0.74, 0.74].flatMap((x) => [-0.3, 0.3].map((z) => at(box(0.07, TOP - 0.08, 0.07, INK, 0.01), x, (TOP - 0.08) / 2, DEPTH + z)))
   const table = group(at(box(1.7, 0.07, 0.86, WHITE, 0.02), 0, TOP - 0.045, DEPTH), ...legs)
@@ -57,6 +57,7 @@ export function createPacking(scene: THREE.Scene) {
       parcel.scale.y = 1 - 0.12 * Math.sin(sealed * Math.PI)
       parcel.updateMatrixWorld(true)
     },
+    parcel,
     side: (k: number): THREE.Vector3 => parcel.localToWorld(vec(k * (width / 2 + 0.03), height * 0.45, 0)),
   }
 }

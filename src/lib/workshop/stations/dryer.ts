@@ -6,7 +6,7 @@ import { DEPTH, during, TOP, type Frame } from "../timeline"
 export const BELT = { from: 10.35, to: 12.75 }
 
 /** A belt through a hot tunnel */
-export function createDryer(scene: THREE.Scene) {
+export function createDryer(scene: THREE.Object3D) {
   const legs = [-1.35, -0.45, 0.45, 1.35].map((x) => at(box(0.09, TOP - 0.12, 0.6, INK, 0.02), x, (TOP - 0.12) / 2, DEPTH))
   const belt = group(at(box(3.1, 0.1, 0.82, INK, 0.05), 0, TOP - 0.08, DEPTH), ...legs)
   const lamps = Array.from({ length: 5 }, (_, i) => at(ball(0.055, PINK, [0.7, 1.5, 0.7]), -0.42 + i * 0.21, TOP + 0.24, DEPTH + 0.47))
