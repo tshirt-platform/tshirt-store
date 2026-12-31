@@ -1,5 +1,6 @@
 "use client"
 
+import { sizeLabel } from "@/lib/product/size-label"
 import { useEffect } from "react"
 import Link from "next/link"
 import { ArrowLeft, ArrowRight, Loader2, Redo2, Save, Undo2 } from "lucide-react"
@@ -56,7 +57,7 @@ export default function TopBar({ garment, onPreview }: Props) {
           {garment.color.name}
           {garment.size && (
             <>
-              , <span className="max-lg:sr-only">size </span>
+              , {sizeLabel(garment.size) !== garment.size && <span className="max-lg:sr-only">size </span>}
               {garment.size}
             </>
           )}

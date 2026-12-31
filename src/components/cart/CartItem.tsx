@@ -1,5 +1,6 @@
 "use client"
 
+import { sizeLabel } from "@/lib/product/size-label"
 import { useState } from "react"
 import Link from "next/link"
 import { Loader2, Minus, Pencil, Plus, Trash2 } from "lucide-react"
@@ -52,7 +53,7 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
             <h3 className="display text-3xl">{line.title}</h3>
             {design?.garment && (
               <p className="text-muted-foreground text-sm">
-                {design.garment.color_name} · size {design.garment.size}
+                {design.garment.color_name} · {sizeLabel(design.garment.size)}
               </p>
             )}
             {design && (
