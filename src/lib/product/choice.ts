@@ -9,6 +9,12 @@ export function madeColors({ config, variants }: GarmentContext): GarmentColor[]
   return config.colors.filter((c) => variants.some((v) => v.color === null || normalize(v.color) === normalize(c.name)))
 }
 
+/** What the editor lets a design be tried on: the colours it is made in, or all of them while none of those is known */
+export function designColors(garment: GarmentContext): GarmentColor[] {
+  const made = madeColors(garment)
+  return made.length > 0 ? made : garment.config.colors
+}
+
 /** The price of what is chosen. Until there is a size it is the lowest in this colour, and `from` says that others cost more */
 export function priceOf(garment: GarmentContext): { amount: number; from: boolean } | null {
   if (garment.variantId && garment.size) {

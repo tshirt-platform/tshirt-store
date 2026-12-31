@@ -40,8 +40,11 @@ export function Price({ garment, className }: { garment: GarmentContext; classNa
 
 /** What is asked most before starting, with the way to the rest of it further down */
 function InShort({ garment }: { garment: GarmentContext }) {
+  const sides = sidesOf(garment).map((side) => ({ name: SIDE_LABEL[side].toLowerCase(), size: printSizeText(garment, side).replaceAll(" ", "\u00a0") }))
+  const alike = sides.length > 1 && sides.every((s) => s.size === sides[0].size)
+  const printed = alike ? `cả hai mặt, tới ${sides[0].size}` : sides.map((s) => `${s.name} tới ${s.size}`).join(", ")
   const facts = [
-    ["#cach-in", "Hình in", sidesOf(garment).map((side) => `${SIDE_LABEL[side].toLowerCase()} tới ${printSizeText(garment, side)}`).join(", ")],
+    ["#cach-in", "Hình in", printed],
     ["#giao-hang", "Trả tiền", "trả khi nhận hàng được"],
   ]
   return (
@@ -106,7 +109,7 @@ export function BuyPanel({ garment, title, description, note, onColor, onSize }:
         </span>
         <a href="#so-do" className="font-normal underline underline-offset-4">Bảng số đo</a>
       </h2>
-      <div role="group" aria-label={`Size ${noun}`} className="grid grid-cols-[repeat(auto-fill,minmax(3.9rem,1fr))] gap-2 lg:grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))]">
+      <div role="group" aria-label={`Size ${noun}`} className={cn("grid gap-2", sizes.length > 1 ? "grid-cols-[repeat(auto-fill,minmax(3.9rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))]" : "w-fit")}>
         {sizes.map((size) => {
           const problem = colors.length > 0 ? sizeProblem(garment, size) : "chưa có màu"
           return (
@@ -117,10 +120,10 @@ export function BuyPanel({ garment, title, description, note, onColor, onSize }:
               aria-pressed={size === garment.size}
               disabled={problem !== null}
               onClick={() => onSize(size)}
-              className="inked flex min-h-14 flex-col items-center justify-center bg-white px-2 py-1.5 text-lg leading-tight font-semibold transition-colors hover:bg-sun disabled:border-line disabled:bg-transparent disabled:text-ink-2 disabled:hover:bg-transparent aria-pressed:bg-ink aria-pressed:text-white"
+              className="inked flex min-h-14 flex-col items-center justify-center bg-white px-1 py-1.5 text-lg leading-tight font-semibold transition-colors hover:bg-sun disabled:border-line disabled:bg-transparent disabled:text-ink-2 disabled:hover:bg-transparent aria-pressed:bg-ink aria-pressed:text-white"
             >
-              <span className={cn("wrap-anywhere", problem && "line-through")}>{size}</span>
-              {problem && <span className="text-[13px] font-normal">{problem}</span>}
+              <span className={cn("px-1 wrap-anywhere", problem && "line-through")}>{size}</span>
+              {problem && <span className="text-xs font-normal whitespace-nowrap">{problem}</span>}
             </button>
           )
         })}

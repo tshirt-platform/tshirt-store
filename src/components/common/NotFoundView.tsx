@@ -10,11 +10,12 @@ export function NotFoundView() {
       </svg>
       <h1 className="display text-6xl lg:text-8xl">Trang không tồn tại</h1>
       <p className="text-muted-foreground text-sm">
-        Đường dẫn này không có gì cả, hoặc sản phẩm đã được gỡ. Về trang chủ để xem các mẫu nhé.
+        Đường dẫn này không có gì cả, hoặc sản phẩm đã được gỡ. Bạn xem các sản phẩm khác nhé.
       </p>
-      <Button asChild>
-        <Link href="/">Về trang chủ</Link>
+      <Button asChild className="h-12 px-7 text-base">
+        <Link href="/products">Xem sản phẩm</Link>
       </Button>
+      <Link href="/" className="grid min-h-11 place-items-center underline underline-offset-4">Về trang chủ</Link>
     </div>
   )
 }

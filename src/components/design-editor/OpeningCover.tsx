@@ -41,7 +41,7 @@ function RetryButton({ onNothing }: { onNothing: () => void }) {
 function Cover({ title, advice, canRetry, children }: { title: string; advice?: string; canRetry: boolean; children: ReactNode }) {
   const [nothing, setNothing] = useState(false)
   return (
-    <div className="fixed inset-0 z-50 grid grid-rows-[minmax(0,1fr)_minmax(9rem,1fr)] justify-items-center gap-6 bg-stage/90 px-6 text-center">
+    <div className="fixed inset-0 z-50 grid grid-rows-[minmax(0,1fr)_minmax(9rem,1fr)] justify-items-center gap-6 bg-stage/97 px-6 text-center">
       <div role="status" className="max-w-sm self-end">
         <p className="text-2xl leading-tight font-semibold">{title}</p>
         {advice && <p className="mt-3">{nothing ? STILL_NOTHING : advice}</p>}

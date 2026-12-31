@@ -8,6 +8,7 @@ import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { sideProblems } from "@/lib/design/side-problems"
 import { capital, nounOf } from "@/lib/print/garment-words"
 import { normalize } from "@/lib/product/variants"
+import { designColors } from "@/lib/product/choice"
 import { useDesignStore } from "@/lib/store/design.store"
 import { cn } from "@/lib/utils"
 import { ColorChoices } from "./ColorChoices"
@@ -48,7 +49,7 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
         {!locked && (
           <ColorChoices
             noun={noun}
-            colors={garment.config.colors}
+            colors={designColors(garment)}
             selected={garment.color}
             unavailable={(c) => colorProblem(garment, c)}
             onPick={setColor}

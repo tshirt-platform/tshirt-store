@@ -38,9 +38,11 @@ function FilterDrawer({ facets, total }: { facets: Facets; total: number }) {
           <DrawerClose aria-label="Đóng" className="grid size-11 place-items-center hover:bg-sun"><X className="size-6" aria-hidden /></DrawerClose>
         </div>
         <div className="overflow-y-auto px-4 pt-3 pb-4"><FilterPanel facets={facets} /></div>
-        <DrawerClose className="m-4 mt-0 h-14 shrink-0 bg-ink text-lg font-semibold text-white">
-          {pending ? "Đang lọc…" : total > 0 ? `Xem ${total} sản phẩm` : "Không có sản phẩm nào"}
-        </DrawerClose>
+        <div className="shrink-0 border-t-[2.5px] border-ink p-4">
+          <DrawerClose className="h-14 w-full bg-ink text-lg font-semibold text-white">
+            {pending ? "Đang lọc…" : total > 0 ? `Xem ${total} sản phẩm` : "Không có sản phẩm nào"}
+          </DrawerClose>
+        </div>
       </DrawerContent>
     </Drawer>
   )

@@ -51,7 +51,7 @@ export function ProductCard({ product, color: start, wanted = false, heading: He
             {priceVaries && <span className="font-normal">từ </span>}
             {formatVND(price)}
           </p>
-          <p className="mt-1 text-sm text-ink-2">{[sizesText(sizes), sidesText(sides)].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-sm text-ink-2">{[sizesText(sizes), sidesText(sides)].filter(Boolean).map((t) => t.replaceAll(" ", "\u00a0")).join(" · ")}</p>
           {soldOut && <p className="mt-2 w-fit bg-ink px-2 py-0.5 text-sm font-semibold text-white">Đang hết hàng</p>}
         </div>
       </Link>

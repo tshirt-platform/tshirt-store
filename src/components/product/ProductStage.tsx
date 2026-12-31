@@ -40,34 +40,36 @@ export function ProductStage({ garment, title, photos, view, onView, onBroken }:
   const roomy = side && garment.shirtType === "tshirt" && "p-[3%]"
 
   return (
-    <div className="flex flex-col bg-stage max-lg:border-b-[2.5px] max-lg:border-ink lg:sticky lg:top-16 lg:h-[calc(100svh-4rem)] lg:border-r-[2.5px] lg:border-ink">
-      <div
-        role="img"
-        aria-label={side ? `${title}, ${SIDE_LABEL[side].toLowerCase()}, màu ${garment.color.name}` : `Ảnh ${title}`}
-        className={cn("relative min-h-0 overflow-clip max-lg:aspect-square lg:flex-1", roomy)}
-      >
-        {side ? (
-          <GarmentPicture garment={measurements} hex={garment.color.hex} side={side}>
-            {printed.includes(side) && <PrintFrame garment={garment} side={side} />}
-          </GarmentPicture>
-        ) : (
-          photo && <Photo key={photo} src={photo} alt="" onBroken={onBroken} className="size-full object-contain" />
-        )}
-        {side && !garment.printBroken && !printed.includes(side) && (
-          <p className="absolute top-4 left-4 bg-ink px-3 py-1.5 text-[15px] font-semibold text-white lg:left-8">{SIDE_LABEL[side]} không in</p>
-        )}
-      </div>
-      <div role="group" aria-label="Chọn hình để xem" className="flex shrink-0 gap-3 overflow-x-auto px-4 pt-1 pb-4 lg:px-8 lg:pb-6">
-        {SIDES.map((s) => (
-          <Thumb key={s} label={SIDE_LABEL[s]} active={side === s} onClick={() => onView(s)}>
-            <GarmentPicture garment={measurements} hex={garment.color.hex} side={s} />
-          </Thumb>
-        ))}
-        {photos.map((url, i) => (
-          <Thumb key={url} label={`Ảnh ${i + 1}`} active={photo === url} onClick={() => onView({ photo: url })}>
-            <Photo src={url} alt="" onBroken={onBroken} className="size-full object-cover" />
-          </Thumb>
-        ))}
+    <div className="border-ink bg-stage max-lg:border-b-[2.5px] lg:border-r-[2.5px]">
+      <div className="flex flex-col lg:sticky lg:top-16 lg:h-[calc(100svh-7rem)]">
+        <div
+          role="img"
+          aria-label={side ? `${title}, ${SIDE_LABEL[side].toLowerCase()}, màu ${garment.color.name}` : `Ảnh ${title}`}
+          className={cn("relative min-h-0 overflow-clip max-lg:aspect-square lg:flex-1", roomy)}
+        >
+          {side ? (
+            <GarmentPicture garment={measurements} hex={garment.color.hex} side={side}>
+              {printed.includes(side) && <PrintFrame garment={garment} side={side} />}
+            </GarmentPicture>
+          ) : (
+            photo && <Photo key={photo} src={photo} alt="" onBroken={onBroken} className="size-full object-contain" />
+          )}
+          {side && !garment.printBroken && !printed.includes(side) && (
+            <p className="absolute top-4 left-4 bg-ink px-3 py-1.5 text-[15px] font-semibold text-white lg:left-8">{SIDE_LABEL[side]} không in</p>
+          )}
+        </div>
+        <div role="group" aria-label="Chọn hình để xem" className="flex shrink-0 gap-3 overflow-x-auto px-4 pt-1 pb-4 lg:px-8 lg:pb-6">
+          {SIDES.map((s) => (
+            <Thumb key={s} label={SIDE_LABEL[s]} active={side === s} onClick={() => onView(s)}>
+              <GarmentPicture garment={measurements} hex={garment.color.hex} side={s} />
+            </Thumb>
+          ))}
+          {photos.map((url, i) => (
+            <Thumb key={url} label={`Ảnh ${i + 1}`} active={photo === url} onClick={() => onView({ photo: url })}>
+              <Photo src={url} alt="" onBroken={onBroken} className="size-full object-cover" />
+            </Thumb>
+          ))}
+        </div>
       </div>
     </div>
   )
