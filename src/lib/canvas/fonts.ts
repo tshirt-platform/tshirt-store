@@ -11,6 +11,7 @@ import {
   Playfair_Display,
   Saira_Stencil_One,
 } from "next/font/google"
+import { within } from "@/lib/abort"
 
 // next/font needs one literal call per font. Files are only fetched when a font is first drawn.
 const bigShoulders = Big_Shoulders({ subsets: ["vietnamese"], preload: false })
@@ -55,24 +56,27 @@ export const RETIRED_FONTS = [nameOf(inter)]
 
 const EVERY_ACCENT = "Aăâđêôơư ÁẮẤẾỐỚỨ ạậệộợự 0123"
 
+const PATIENCE_MS = 12_000
+
+async function fetchFont(family: string, weight: number | string): Promise<void> {
+  const font = `${weight} 40px "${family}"`
+  if (document.fonts.check(font, EVERY_ACCENT)) return
+  await within(document.fonts.load(font, EVERY_ACCENT), PATIENCE_MS, `The font ${family} did not arrive`)
+  const { cache } = await import("fabric")
+  cache.clearFontCache(family)
+}
+
 /**
  * Waits for a font before text is measured with it: measured in a stand-in, the text would keep the
  * wrong size. Fabric also remembers letter widths, so those are dropped once the real font is there.
  */
 export async function loadDesignFont(family: string, weight: number | string = 400): Promise<void> {
-  const font = `${weight} 40px "${family}"`
-  if (document.fonts.check(font, EVERY_ACCENT)) return
-  try {
-    await document.fonts.load(font, EVERY_ACCENT)
-  } catch {
-    return // offline: the browser's own font stands in
-  }
-  const { cache } = await import("fabric")
-  cache.clearFontCache(family)
+  // Offline, the browser's own font stands in
+  await fetchFont(family, weight).catch(() => undefined)
 }
 
-/** Loads the fonts a saved scene uses */
-export async function loadSceneFonts(json: string): Promise<void> {
+/** Loads the fonts a saved scene uses. `strict`: fails when one of them does not come */
+export async function loadSceneFonts(json: string, strict = false): Promise<void> {
   const { objects = [] } = JSON.parse(json) as { objects?: { fontFamily?: string; fontWeight?: number | string }[] }
-  await Promise.all(objects.flatMap((o) => (o.fontFamily ? [loadDesignFont(o.fontFamily, o.fontWeight)] : [])))
+  await Promise.all(objects.flatMap((o) => (o.fontFamily ? [(strict ? fetchFont : loadDesignFont)(o.fontFamily, o.fontWeight ?? 400)] : [])))
 }

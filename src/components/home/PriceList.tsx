@@ -1,22 +1,57 @@
 import Link from "next/link"
 import { formatVND } from "@/lib/format"
-import type { CatalogItem } from "@/lib/product/catalog"
+import { TYPE_LABEL } from "@/lib/print/garment-words"
+import { typesIn, type CatalogItem } from "@/lib/product/catalog"
 
-export function PriceList({ catalog }: { catalog: CatalogItem[] }) {
+/** More than this and the list would be the longest part of the page */
+const EACH_BY_NAME = 7
+
+interface Row {
+  href: string
+  name: string
+  price: number
+  /** Others of it cost more */
+  from: boolean
+}
+
+/** Every product with its price, or every kind of product with its lowest when there are many */
+export function priceRows(catalog: CatalogItem[]): Row[] {
+  if (catalog.length <= EACH_BY_NAME) {
+    return catalog.map((p) => ({ href: `/products/${p.id}`, name: p.title, price: p.price, from: p.priceVaries }))
+  }
+  return typesIn(catalog).map((type) => {
+    const all = catalog.filter((p) => p.garment.shirtType === type)
+    const open = all.filter((p) => !p.soldOut)
+    const kind = open.length > 0 ? open : all
+    const price = Math.min(...kind.map((p) => p.price))
+    return {
+      href: `/products?type=${type}`,
+      name: type === "other" ? "Sản phẩm khác" : TYPE_LABEL[type],
+      price,
+      from: kind.some((p) => p.price > price || p.priceVaries),
+    }
+  })
+}
+
+export async function PriceList({ coming }: { coming: Promise<CatalogItem[]> }) {
+  const catalog = await coming
   if (catalog.length === 0) return null
   return (
     <section id="gia" aria-labelledby="prices" className="bg-sun px-4 py-20 lg:px-8 lg:py-32">
       <h2 id="prices" className="display text-6xl lg:text-[9rem]">Giá dự kiến</h2>
       <p className="mt-4 text-lg font-semibold">Đã gồm hình in. Giá sẽ chốt khi mở bán.</p>
       <ul className="mt-10 lg:mt-16">
-        {catalog.map((p) => (
-          <li key={p.id} className="border-t-[2.5px] border-ink last:border-b-[2.5px]">
+        {priceRows(catalog).map(({ href, name, price, from }) => (
+          <li key={href} className="border-t-[2.5px] border-ink last:border-b-[2.5px]">
             <Link
-              href={`/products/${p.id}`}
+              href={href}
               className="display flex flex-wrap items-baseline justify-between gap-x-6 py-5 text-4xl transition-[padding,background-color,color] duration-200 hover:bg-ink hover:px-4 hover:text-white lg:text-7xl"
             >
-              {p.title}
-              <span className="whitespace-nowrap tabular-nums lg:text-6xl">{formatVND(p.price)}</span>
+              <span className="wrap-anywhere">{name}</span>
+              <span className="whitespace-nowrap tabular-nums lg:text-6xl">
+                {from && <span className="font-sans text-xl font-normal normal-case lg:text-3xl">từ </span>}
+                {formatVND(price)}
+              </span>
             </Link>
           </li>
         ))}

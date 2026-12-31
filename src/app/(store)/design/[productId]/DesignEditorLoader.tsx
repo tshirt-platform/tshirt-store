@@ -22,5 +22,6 @@ interface DesignEditorLoaderProps {
 }
 
 export function DesignEditorLoader({ garment, offered }: DesignEditorLoaderProps) {
-  return <DesignEditorRoot garment={garment} offered={offered} />
+  // A new editor for each design: one that is reused could keep the art of the design before
+  return <DesignEditorRoot key={`${garment.productId}|${garment.editLineItemId ?? ""}`} garment={garment} offered={offered} />
 }

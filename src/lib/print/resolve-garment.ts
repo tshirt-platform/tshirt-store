@@ -10,7 +10,8 @@ import {
   type GarmentColor,
   type PrintConfigMeta,
 } from "@tshirt-platform/shared"
-import { findVariant, type VariantChoice } from "@/lib/product/variants"
+import { madeColors } from "@/lib/product/choice"
+import { findVariant, normalize, offeredSizes, whyNot, type VariantChoice } from "@/lib/product/variants"
 import { clampQuantity, withColor, type GarmentContext } from "./garment"
 
 export interface GarmentInput {
@@ -34,20 +35,19 @@ function first(v: string | string[] | undefined): string | null {
   return s ? s : null
 }
 
-const same = (a: string | null, b: string | null) => a?.trim().toLowerCase() === b?.trim().toLowerCase()
-
 /** The size asked for, if there is one like it; when everything comes in one size there is nothing to choose */
-function sizeFrom({ size_chart }: PrintConfigMeta, variants: VariantChoice[], asked: string | null): string | null {
-  const listed = [...size_chart, ...variants].find((r) => same(r.size, asked))?.size
+function sizeFrom(offered: string[], variants: VariantChoice[], asked: string | null): string | null {
+  const listed = asked && offered.find((size) => normalize(size) === normalize(asked))
   // Without the list of variants there is nothing to hold it against
-  const found = listed ?? (variants.length === 0 ? asked : null)
-  return asked && found ? found : size_chart.length === 1 ? size_chart[0].size : null
+  const found = listed || (variants.length === 0 ? asked : null)
+  return found ?? (offered.length === 1 ? offered[0] : null)
 }
 
 /** White shows a design best, but not when the product is never sold in it */
 function defaultColor({ colors }: PrintConfigMeta, variants: VariantChoice[]): GarmentColor {
-  const sold = colors.filter((c) => variants.some((v) => v.price !== null && findVariant([v], c.name, v.size ?? "")))
-  const choice = sold.length > 0 ? sold : colors
+  const madeOf = (list: VariantChoice[]) => colors.filter((c) => list.some((v) => findVariant([v], c.name, v.size ?? "")))
+  const priced = variants.filter((v) => v.price !== null)
+  const choice = [madeOf(priced.filter((v) => whyNot(v) === null)), madeOf(priced), colors].find((c) => c.length > 0) ?? colors
   return findGarmentColor("Trắng", choice) ?? choice[0] ?? DEFAULT_GARMENT_COLORS[0]
 }
 
@@ -86,7 +86,10 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
 
   const variants = input.variants ?? []
   const editing = first(input.search?.edit) === "true"
-  const color = findGarmentColor(first(input.search?.color), config.colors) ?? defaultColor(config, variants)
+  const usesDefaultConfig = parsed === null
+  // A colour it is not made in cannot be ordered. A cart line keeps its own, whatever became of that
+  const choice = editing || variants.length === 0 ? config.colors : madeColors({ config, variants, usesDefaultConfig })
+  const color = findGarmentColor(first(input.search?.color), choice) ?? defaultColor(config, variants)
   const size = first(input.search?.size)
 
   const garment: GarmentContext = {
@@ -94,12 +97,12 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
     productTitle: input.title ?? null,
     shirtType,
     config,
-    usesDefaultConfig: parsed === null,
+    usesDefaultConfig,
     configError,
     printBroken: configError !== null && hasFrames(raw),
     color,
     // What is in the cart keeps its size, whatever became of it since
-    size: editing && size ? size : sizeFrom(config, variants, size),
+    size: editing && size ? size : sizeFrom(offeredSizes(config.size_chart, variants, parsed !== null), variants, size),
     variantId: first(input.search?.variantId),
     variants,
     quantity: parseQuantity(first(input.search?.qty)),

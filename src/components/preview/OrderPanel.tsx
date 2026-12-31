@@ -2,11 +2,13 @@
 
 import { Minus, Plus } from "lucide-react"
 import { isFlatPanel } from "@tshirt-platform/shared"
-import { colorProblem, isSizeAvailable, sidesOf, type GarmentContext } from "@/lib/print/garment"
+import { colorProblem, isSizeAvailable, sidesOf, sizesOf, type GarmentContext } from "@/lib/print/garment"
 import type { SideExport } from "@/lib/design/save"
 import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { sideProblems } from "@/lib/design/side-problems"
 import { capital, nounOf } from "@/lib/print/garment-words"
+import { normalize } from "@/lib/product/variants"
+import { designColors } from "@/lib/product/choice"
 import { useDesignStore } from "@/lib/store/design.store"
 import { cn } from "@/lib/utils"
 import { ColorChoices } from "./ColorChoices"
@@ -33,8 +35,8 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
   const { setColor, setSize, setQuantity } = useDesignStore.getState()
   // The cart line keeps its variant while its design is edited, so these are only shown
   const locked = garment.editLineItemId !== null
-  const chart = garment.config.size_chart
-  const row = chart.find((r) => r.size === garment.size)
+  const sizes = sizesOf(garment)
+  const row = garment.config.size_chart.find((r) => normalize(r.size) === normalize(garment.size ?? ""))
   const [warning] = sideProblems(sides, garment)
   const noun = nounOf(garment.shirtType)
   const panel = isFlatPanel(garment.shirtType)
@@ -47,7 +49,7 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
         {!locked && (
           <ColorChoices
             noun={noun}
-            colors={garment.config.colors}
+            colors={designColors(garment)}
             selected={garment.color}
             unavailable={(c) => colorProblem(garment, c)}
             onPick={setColor}
@@ -58,15 +60,15 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
 
       <Row title="Size" note={locked ? (garment.size ?? undefined) : undefined}>
         {!locked && (
-          <div role="group" aria-label={`Size ${noun}`} className="inked flex bg-white">
-            {chart.map(({ size }) => (
+          <div role="group" aria-label={`Size ${noun}`} className="inked flex flex-wrap bg-white">
+            {sizes.map((size) => (
               <button
                 key={size}
                 type="button"
                 aria-pressed={size === garment.size}
                 disabled={!isSizeAvailable(garment, size)}
                 onClick={() => setSize(size)}
-                className="h-12 flex-1 border-ink font-semibold transition-colors hover:bg-sun disabled:text-ink-2/40 disabled:line-through disabled:hover:bg-transparent aria-pressed:bg-ink aria-pressed:text-white [&+&]:border-l-[2.5px]"
+                className="min-h-12 min-w-14 flex-1 border-ink px-2 font-semibold transition-colors hover:bg-sun disabled:text-ink-2/40 disabled:line-through disabled:hover:bg-transparent aria-pressed:bg-ink aria-pressed:text-white [&+&]:border-l-[2.5px]"
               >
                 {size}
               </button>
@@ -74,7 +76,7 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
           </div>
         )}
         <p className="mt-2.5 text-[15px] text-ink-2">
-          {row ? panel ? `Ngang ${cm(row.chest / 2)} cm, cao ${cm(row.length)} cm.` : `Ngang ngực ${cm(row.chest / 2)} cm, dài ${cm(row.length)} cm khi trải phẳng.` : "Chọn size để xem số đo."}
+          {row ? panel ? `Ngang ${cm(row.chest / 2)} cm, cao ${cm(row.length)} cm.` : `Ngang ngực ${cm(row.chest / 2)} cm, dài ${cm(row.length)} cm khi trải phẳng.` : garment.size ? "" : "Chọn size để xem số đo."}
         </p>
       </Row>
 

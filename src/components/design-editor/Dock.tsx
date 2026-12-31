@@ -7,6 +7,7 @@ import { sideHasContent } from "@/lib/design/save"
 import { isSmallFrame } from "@/lib/canvas/camera"
 import { nounOf } from "@/lib/print/garment-words"
 import { colorProblem, sidesOf, type GarmentContext } from "@/lib/print/garment"
+import { designColors } from "@/lib/product/choice"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { cn } from "@/lib/utils"
@@ -50,7 +51,7 @@ export default function Dock({ garment, hidden }: { garment: GarmentContext; hid
       {!garment.editLineItemId && (
         <ColorChoices
           noun={noun}
-          colors={garment.config.colors}
+          colors={designColors(garment)}
           selected={garment.color}
           unavailable={(c) => colorProblem(garment, c)}
           onPick={setColor}

@@ -1,7 +1,7 @@
 "use client"
 
-import { RouteError } from "@/components/common/RouteError"
+import { RouteError, type RouteErrorProps } from "@/components/common/RouteError"
 
-export default function StoreError(props: { error: Error & { digest?: string }; reset: () => void }) {
+export default function StoreError(props: RouteErrorProps) {
   return <RouteError {...props} />
 }

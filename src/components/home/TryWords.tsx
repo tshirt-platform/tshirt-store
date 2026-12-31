@@ -7,18 +7,28 @@ import { DEFAULT_GARMENT_COLORS, type GarmentColor } from "@tshirt-platform/shar
 import { ColorChoices } from "@/components/preview/ColorChoices"
 import { useWordsArtwork } from "@/hooks/useWordsArtwork"
 import { MAX_WORDS_LENGTH } from "@/lib/design/words"
-import type { CatalogItem } from "@/lib/product/catalog"
 import { useHomeShirt } from "@/lib/store/home-shirt.store"
 import { HeroShirt } from "./HeroShirt"
 import { OnPeople } from "./OnPeople"
+import type { HeroProduct } from "./TemplatesOn"
 
 const FIRST_WORDS = "Sài Gòn không ngủ"
 const SHOWN_COLORS = 7
 
 /** Type a sentence, see it on a shirt and then on people, and carry on with it in the editor */
-export function TryWords({ shirt }: { shirt: CatalogItem | null }) {
+export function TryWords({ coming }: { coming: Promise<HeroProduct | null> }) {
+  // The words can be typed before the shop has answered, and must not be lost when it does
+  const [shirt, setShirt] = useState<HeroProduct | null>(null)
+  useEffect(() => {
+    let left = false
+    void coming.then((found) => left || setShirt(found))
+    return () => {
+      left = true
+    }
+  }, [coming])
   const colors = (shirt?.colors.length ? shirt.colors : DEFAULT_GARMENT_COLORS).slice(0, SHOWN_COLORS)
-  const [color, setColor] = useState<GarmentColor>(() => colors.find((c) => c.name === "Trắng") ?? colors[0])
+  const [picked, setPicked] = useState("Trắng")
+  const color: GarmentColor = colors.find((c) => c.name === picked) ?? colors[0]
   const [typed, setTyped] = useState(FIRST_WORDS)
   const [printed, setPrinted] = useState(FIRST_WORDS)
   const artwork = useWordsArtwork(printed, color, shirt?.garment)
@@ -56,7 +66,7 @@ export function TryWords({ shirt }: { shirt: CatalogItem | null }) {
             />
             <button type="submit" className="bg-ink px-6 text-lg font-semibold whitespace-nowrap text-white hover:bg-black">In thử</button>
           </div>
-          <ColorChoices colors={colors} selected={color} unavailable={() => null} onPick={setColor} className="-ml-1.5 mt-4 flex-nowrap gap-0 max-lg:justify-between" />
+          <ColorChoices colors={colors} selected={color} unavailable={() => null} onPick={(c) => setPicked(c.name)} className="-ml-1.5 mt-4 flex-nowrap gap-0 max-lg:justify-between" />
           <Link href={href} className="mt-2 inline-flex h-11 items-center gap-2 font-semibold underline decoration-2 underline-offset-4">
             Sửa tiếp chiếc này <ArrowRight className="size-5" aria-hidden />
           </Link>

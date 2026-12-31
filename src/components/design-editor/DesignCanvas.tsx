@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { Canvas } from "fabric"
 import { usePinch } from "@/hooks/usePinch"
 import { useAddToDesign } from "@/hooks/useAddToDesign"
@@ -14,6 +14,9 @@ export default function DesignCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const { addPicture } = useAddToDesign()
+  // Handed to the error boundary. Unsaid, the customer would sit before an empty table
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null)
+  if (failure) throw failure.error
   useEditorCamera(containerRef)
   usePinch(containerRef)
 
@@ -47,7 +50,7 @@ export default function DesignCanvas() {
 
     init().catch((err: unknown) => {
       // Building the scene on a canvas disposed mid-flight is expected in StrictMode
-      if (!cancelled) throw err
+      if (!cancelled) setFailure({ error: err })
     })
     return () => {
       cancelled = true
