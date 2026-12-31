@@ -5,9 +5,10 @@ import { paintLetters, shapeOf, type LetteringLook } from "./lettering-paint"
 import { inksFor, type TemplateLine } from "./templates"
 
 /** Draws the top of the print area, 800 x 800 scene units, without starting an editor for it */
-export async function drawTemplate(canvas: HTMLCanvasElement, lines: TemplateLine[], fabric: GarmentColor): Promise<void> {
+export async function drawTemplate(canvas: HTMLCanvasElement, lines: TemplateLine[], fabric: GarmentColor, stale: () => boolean = () => false): Promise<void> {
   const fonts = lines.map((line) => DESIGN_FONTS.find((f) => f.label === line.font) ?? DESIGN_FONTS[0])
   await Promise.all(fonts.map((f) => loadDesignFont(f.family, f.weight)))
+  if (stale()) return
   const sheet = document.createElement("canvas")
   const [ctx, pen] = [canvas.getContext("2d"), sheet.getContext("2d")]
   if (!ctx || !pen) return

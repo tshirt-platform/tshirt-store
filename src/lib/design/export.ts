@@ -59,7 +59,9 @@ export async function exportArtworkPng(canvas: Canvas, layout: EditorLayout, mul
   canvas.backgroundImage = canvas.overlayImage = undefined
   try {
     if (multiplier === undefined && canEncodeStrips()) return await withoutCaches(canvas, () => exportPrintFile(canvas, layout))
-    const el = canvas.toCanvasElement(multiplier ?? layout.multiplier, { ...exportRegion(layout), filter: isUserObject })
+    const whole = async () =>
+      canvas.toCanvasElement(multiplier ?? layout.multiplier, { ...exportRegion(layout), filter: isUserObject })
+    const el = await (multiplier === undefined ? withoutCaches(canvas, whole) : whole())
     const blob = await toBlob(el)
     if (multiplier !== undefined) return blob
     const png = new Uint8Array(await blob.arrayBuffer())

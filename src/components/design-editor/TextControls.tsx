@@ -29,6 +29,7 @@ export function WordsControl({ object }: Props) {
 
   return (
     <textarea
+      maxLength={300}
       id={TEXT_FIELD_ID}
       aria-label="Nội dung chữ"
       rows={2}

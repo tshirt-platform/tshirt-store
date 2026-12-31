@@ -56,12 +56,20 @@ interface Line {
   letters: { text: string; x: number; width: number }[]
 }
 
-function measure(pen: Pen, text: string, gap: number): Line {
+/** What a reader sees as one sign: a flag or a family emoji is several characters */
+const signs = (text: string): string[] =>
+  "Segmenter" in Intl
+    ? Array.from(new Intl.Segmenter("vi", { granularity: "grapheme" }).segment(text), (s) => s.segment)
+    : Array.from(text)
+
+/** Letter by letter only when they are placed one by one; a straight line is measured whole */
+function measure(pen: Pen, text: string, gap: number, apart: boolean): Line {
   const letters: Line["letters"] = []
   let before = ""
   let from = 0
   // Measured as a growing word, so the pairs keep their kerning
-  for (const letter of Array.from(text.normalize("NFC"))) {
+  const whole = text.normalize("NFC")
+  for (const letter of apart ? signs(whole) : whole ? [whole] : []) {
     before += letter
     const to = pen.measureText(before).width
     letters.push({ text: letter, x: from + gap * letters.length, width: to - from })
@@ -69,7 +77,7 @@ function measure(pen: Pen, text: string, gap: number): Line {
   }
   const box = pen.measureText(text || " ")
   return {
-    text: text.normalize("NFC"),
+    text: whole,
     letters,
     width: from + gap * Math.max(0, letters.length - 1),
     ascent: box.actualBoundingBoxAscent,
@@ -82,7 +90,7 @@ export function layLetters(pen: Pen, shape: LetteringShape): Layout {
   pen.font = fontOf(shape)
   const { size } = shape
   const gap = (shape.spacing / 1000) * size
-  const lines = shape.text.split("\n").map((l) => measure(pen, l, gap))
+  const lines = shape.text.split("\n").map((l) => measure(pen, l, gap, shape.curve !== 0 || gap !== 0))
   const width = Math.max(size * 0.2, ...lines.map((l) => l.width))
   const pitch = size * shape.lineHeight * LINE
   const first = lines[0]

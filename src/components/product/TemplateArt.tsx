@@ -12,17 +12,21 @@ export function TemplateArt({ template, fabric }: { template: DesignTemplate; fa
   useEffect(() => {
     const canvas = box.current
     if (!canvas || template.kind !== "text") return
+    let left = false
     // Its fonts are only fetched once it is about to be seen
     const watch = new IntersectionObserver(
       (seen) => {
         if (!seen.some((e) => e.isIntersecting)) return
         watch.disconnect()
-        void drawTemplate(canvas, template.lines, fabric)
+        drawTemplate(canvas, template.lines, fabric, () => left).catch(() => {}) // the card has its name without it
       },
       { rootMargin: "400px" }
     )
     watch.observe(canvas)
-    return () => watch.disconnect()
+    return () => {
+      left = true
+      watch.disconnect()
+    }
   }, [template, fabric])
 
   if (template.kind === "picture") {

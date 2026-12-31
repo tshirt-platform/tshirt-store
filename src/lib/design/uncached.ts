@@ -1,25 +1,17 @@
-import type { Canvas, FabricObject } from "fabric"
-
-/** 16 megapixels: the largest canvas an iPhone allows. Fabric's own limit is 2 */
-const LARGEST = { perfLimitSizeTotal: 16_000_000, maxCacheSideLimit: 4600 }
+import type { Canvas } from "fabric"
+import { isUserObject } from "@/lib/canvas/constraints"
 
 /**
- * Fabric draws objects from cached pictures of a limited size, so large words would be enlarged into
- * the print file. Here they are drawn from the font; worn ones, which need a picture, get a larger one.
+ * Fabric draws a clipped object from a cached picture of limited size, so large words would be enlarged
+ * into the print file. The file is cut at the print area anyway: without clip and cache, every object is
+ * drawn straight from its font or its picture, at full resolution.
  */
 export async function withoutCaches<T>(canvas: Canvas, draw: () => Promise<T>): Promise<T> {
-  const { config } = await import("fabric")
-  const { perfLimitSizeTotal, maxCacheSideLimit } = config
-  const cached = canvas.getObjects().filter((o: FabricObject) => o.objectCaching)
-  const redraw = () => canvas.getObjects().forEach((o) => o.set("dirty", true))
-  config.configure(LARGEST)
-  cached.forEach((o) => o.set("objectCaching", false))
-  redraw()
+  const before = canvas.getObjects().filter(isUserObject).map((obj) => ({ obj, clipPath: obj.clipPath, objectCaching: obj.objectCaching }))
+  before.forEach(({ obj }) => obj.set({ clipPath: undefined, objectCaching: false }))
   try {
     return await draw()
   } finally {
-    config.configure({ perfLimitSizeTotal, maxCacheSideLimit })
-    cached.forEach((o) => o.set("objectCaching", true))
-    redraw()
+    before.forEach(({ obj, ...was }) => obj.set({ ...was, dirty: true }))
   }
 }

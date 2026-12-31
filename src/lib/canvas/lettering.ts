@@ -58,12 +58,24 @@ export class Lettering extends FabricText {
   }
 
   _render(ctx: CanvasRenderingContext2D): void {
-    paintLetters(ctx, this.look(), this.laid)
+    if (this.worn) this.paintApart(ctx)
+    else paintLetters(ctx, this.look(), this.laid)
   }
 
-  /** Wear cuts holes in whatever is under it, so it needs a canvas of its own */
-  needsItsOwnCache(): boolean {
-    return this.worn || super.needsItsOwnCache()
+  /** Wear cuts holes in whatever is under it, so it is painted on a sheet of its own, pixel for pixel */
+  private paintApart(ctx: CanvasRenderingContext2D): void {
+    const sheet = document.createElement("canvas")
+    sheet.width = ctx.canvas.width
+    sheet.height = ctx.canvas.height
+    const pen = sheet.getContext("2d")
+    if (!pen) return
+    pen.setTransform(ctx.getTransform())
+    paintLetters(pen, this.look(), this.laid)
+    ctx.save()
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.drawImage(sheet, 0, 0)
+    ctx.restore()
+    sheet.width = sheet.height = 0 // iOS counts canvases until they are emptied
   }
 }
 
