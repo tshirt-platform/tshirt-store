@@ -24,25 +24,23 @@ export interface TemplateLine {
   width: number
   /** The middle. Designs start some 5 cm under the collar, where chest prints sit */
   y: number
+  /** How far right of the middle */
+  x?: number
+  /** Short words are not blown up past this height */
   maxHeight?: number
   angle?: number
 }
 
-export type DesignTemplate = { id: string; name: string } & (
-  | { kind: "picture"; src: string; thumb: string }
-  | { kind: "text"; lines: TemplateLine[] }
-)
+/** A ready-made design of the shop. The admin page "Mẫu thiết kế" in tshirt-backend edits them */
+export type DesignTemplate = {
+  id: string
+  name: string
+  /** Name of the cloth colour it looks best on */
+  cloth: string
+} & ({ kind: "picture"; src: string; thumb: string } | { kind: "text"; lines: TemplateLine[] })
 
-const picture = (id: string, name: string): DesignTemplate => ({
-  id,
-  name,
-  kind: "picture",
-  src: `/images/template/${id}.webp`,
-  thumb: `/images/template/${id}-thumb.webp`,
-})
-
-const [CREAM, NIGHT, PINK, SUN, RED] = ["#F6EAD2", "#141414", "#FF5FA8", "#FFC917", "#E4372B"]
-const STANDBY = [SUN, "#FFFFFF", NIGHT, PINK, "#1D4F91"]
+const NIGHT = "#141414"
+const STANDBY = ["#FFC917", "#FFFFFF", NIGHT, "#FF5FA8", "#1D4F91"]
 /** A shadow or a band only has to be told apart; words have to be read */
 const VISIBLE = 1.8
 
@@ -54,7 +52,7 @@ function showing(wanted: string, against: string[], least: number): string {
 }
 
 /** The colours of a line on this cloth, changed where they would vanish */
-export function inksFor(line: TemplateLine, fabric: GarmentColor): LetteringInks {
+export function inksFor(line: TemplateLine, fabric: Pick<GarmentColor, "hex" | "is_dark">): LetteringInks {
   const ink = inkOn(fabric).hex
   const real = (c = "") => (c === "ink" ? ink : c === "paper" ? (fabric.is_dark ? NIGHT : "#FFFFFF") : c)
   const band = line.band && showing(real(line.band), [fabric.hex], VISIBLE)
@@ -72,50 +70,5 @@ export function fitLines(lines: TemplateLine[], { width, height }: { width: numb
   if (height >= TALL * width) return lines
   const k = Math.min(1, height / DRAWN_HEIGHT)
   const down = (height - DRAWN_HEIGHT * k) / 2
-  return lines.map((l) => ({ ...l, width: l.width * k, y: l.y * k + down, ...(l.maxHeight ? { maxHeight: l.maxHeight * k } : {}) }))
+  return lines.map((l) => ({ ...l, width: l.width * k, y: l.y * k + down, ...(l.x ? { x: l.x * k } : {}), ...(l.maxHeight ? { maxHeight: l.maxHeight * k } : {}) }))
 }
-
-/** A picture is placed no wider than it prints sharp, so small files make small prints */
-export const TEMPLATES: DesignTemplate[] = [
-  {
-    id: "team",
-    name: "Áo đội",
-    kind: "text",
-    lines: [
-      { text: "12A", font: "Áp phích", color: "ink", outline: "paper", block: SUN, width: 430, y: 452 },
-      { text: "ĐỘI BÓNG", font: "Áp phích", color: "ink", curve: 42, spacing: 40, width: 690, y: 200 },
-      { text: "MÙA GIẢI 2026", font: "Áp phích", color: NIGHT, band: SUN, spacing: 110, width: 480, y: 660 },
-    ],
-  },
-  {
-    id: "name-number",
-    name: "Tên và số",
-    kind: "text",
-    lines: [
-      { text: "MINH", font: "Khuôn", color: "ink", curve: 26, spacing: 90, width: 540, y: 165 },
-      { text: "07", font: "Khuôn", color: "ink", outline: "paper", block: RED, width: 560, y: 440 },
-    ],
-  },
-  {
-    id: "group",
-    name: "Nhóm bạn",
-    kind: "text",
-    lines: [
-      { text: "CHI NHÁNH QUẬN 3", font: "Áp phích", color: NIGHT, band: PINK, curve: 12, spacing: 110, width: 640, y: 384, angle: -7, worn: true },
-      { text: "Hội ăn khuya", font: "Bảng hiệu", color: CREAM, outline: NIGHT, block: PINK, width: 740, y: 235, angle: -7, worn: true },
-    ],
-  },
-  {
-    id: "shout",
-    name: "Nói to",
-    kind: "text",
-    lines: [
-      { text: "ĐANG", font: "Khối", color: SUN, outline: NIGHT, block: RED, width: 500, y: 175 },
-      { text: "BẬN", font: "Khối", color: SUN, outline: NIGHT, block: RED, width: 500, y: 378 },
-      { text: "NGỦ", font: "Khối", color: SUN, outline: NIGHT, block: RED, width: 500, y: 618 },
-    ],
-  },
-  picture("t5", "Gấu graffiti"),
-  picture("t4", "Gấu Bear Brand"),
-  picture("t1", "Thỏ bông"),
-]

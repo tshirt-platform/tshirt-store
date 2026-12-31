@@ -7,9 +7,11 @@ import { useSaveDraft } from "@/hooks/useDesignDraft"
 import { isSmallFrame } from "@/lib/canvas/camera"
 import type { GarmentContext } from "@/lib/print/garment"
 import { capital, nounOf, sizeText } from "@/lib/print/garment-words"
+import { productHref } from "@/lib/product/hrefs"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { cn } from "@/lib/utils"
+import { ReplaceDialog } from "./ReplaceDialog"
 
 const ICON = "grid size-11 place-items-center transition-colors hover:bg-sun disabled:opacity-30 disabled:hover:bg-transparent"
 
@@ -23,9 +25,9 @@ export default function TopBar({ garment, onPreview }: Props) {
   const steps = useDesignStore((s) => s.history.length)
   const exporting = useDesignStore((s) => s.exporting)
   const { wholeShirt } = useEditorUi()
-  const { saving, unsaved, save } = useSaveDraft()
+  const { saving, unsaved, save, asking, answer } = useSaveDraft()
   const closeUp = useDesignStore((s) => s.layout !== null && isSmallFrame(s.layout)) && !wholeShirt
-  const home = garment.editLineItemId ? "/cart" : `/products/${garment.productId}`
+  const home = garment.editLineItemId ? "/cart" : productHref(garment)
 
   useEffect(() => {
     if (!unsaved) return
@@ -81,6 +83,7 @@ export default function TopBar({ garment, onPreview }: Props) {
       >
         Xem {nounOf(garment.shirtType)} <ArrowRight className="size-5" aria-hidden />
       </button>
+      <ReplaceDialog savedAt={asking} noun={nounOf(garment.shirtType)} onAnswer={answer} />
     </header>
   )
 }

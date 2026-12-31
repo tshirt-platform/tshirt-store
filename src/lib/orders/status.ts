@@ -1,4 +1,5 @@
-import type { TrackedJob } from "./api"
+import { formatVND } from "@/lib/format"
+import type { TrackedJob, TrackedOrder } from "./api"
 
 export const PROGRESS_STEPS = ["Đã đặt hàng", "Đang in", "Đang giao", "Đã nhận"] as const
 
@@ -12,16 +13,25 @@ export interface Progress {
   headline: string
 }
 
+const CANCELLED: Progress = { step: 0, cancelled: true, headline: "Đơn hàng đã bị huỷ" }
+
 /**
  * Where an order stands, from the state of its print jobs. Cancelled jobs are ignored
  * while others are live, and only when every job is cancelled is the order cancelled.
- * An order with no jobs yet has just been placed.
+ * An order with no jobs yet has just been placed, and one whose transfer is missing is not printed until it arrives.
  */
-export function deriveProgress(jobs: Pick<TrackedJob, "status">[]): Progress {
+export function deriveProgress(jobs: Pick<TrackedJob, "status">[], waitingForMoney = false, canceled = false): Progress {
+  if (canceled) return CANCELLED
+  const progress = progressOf(jobs)
+  const held = waitingForMoney && progress.step === 0 && !progress.cancelled
+  return held ? { step: 0, cancelled: false, headline: "Chờ bạn chuyển khoản" } : progress
+}
+
+function progressOf(jobs: Pick<TrackedJob, "status">[]): Progress {
   if (jobs.length === 0) return { step: 0, cancelled: false, headline: "Đơn hàng đã được ghi nhận" }
 
   const live = jobs.filter((j) => j.status !== "cancelled")
-  if (live.length === 0) return { step: 0, cancelled: true, headline: "Đơn hàng đã bị huỷ" }
+  if (live.length === 0) return CANCELLED
 
   const all = (...statuses: string[]) => live.every((j) => statuses.includes(j.status))
   const some = (...statuses: string[]) => live.some((j) => statuses.includes(j.status))
@@ -68,7 +78,27 @@ export function deliveryWindow(orderedAt: string): { from: Date; to: Date } {
   return { from: addWorkingDays(start, 3), to: addWorkingDays(start, 5) }
 }
 
-export const PAYMENT_METHOD_LABEL: Record<string, string> = { cod: "Thanh toán khi nhận hàng (COD)" }
+export const PAYMENT_METHOD_LABEL: Record<string, string> = {
+  cod: "Thanh toán khi nhận hàng (COD)",
+  deposit: "Đặt cọc bằng chuyển khoản",
+  full: "Chuyển khoản đủ",
+}
+
+/** What was paid by transfer and what is still to pay, one thing per line */
+export function paymentLines(payment: TrackedOrder["payment"], delivered = false, canceled = false): string[] {
+  const t = payment.transfer
+  if (!t && canceled) return ["Đơn đã huỷ, không cần trả tiền"]
+  if (!t) return [paymentStatusLabel(payment.method, payment.status, delivered)]
+  const back = t.to_return > 0 ? [`Cửa hàng sẽ trả lại bạn ${formatVND(t.to_return)}`] : []
+  if (t.waiting) {
+    return t.received > 0
+      ? [`Đã nhận ${formatVND(t.received)}, còn thiếu ${formatVND(t.missing)}`]
+      : [`Cần chuyển ${formatVND(t.due)} để bắt đầu in`]
+  }
+  if (t.received === 0) return [canceled ? "Đơn đã huỷ, không cần chuyển khoản" : "Đơn này không phải trả tiền"]
+  const rest = t.on_delivery > 0 ? [`${delivered ? "Đã trả" : "Trả"} ${formatVND(t.on_delivery)} khi nhận hàng`] : []
+  return [`Đã nhận ${formatVND(t.received)} chuyển khoản`, ...rest, ...back]
+}
 
 /** Cash changes hands with the parcel, so a delivered COD order is a paid one */
 export function paymentStatusLabel(method: string, status: string, delivered = false): string {

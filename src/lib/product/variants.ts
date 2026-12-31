@@ -6,6 +6,8 @@ export interface VariantChoice {
   size: string | null
   /** In VND; null when it has none and cannot be sold */
   price: number | null
+  /** Made, but none left */
+  soldOut?: boolean
 }
 
 export interface ProductOptions {
@@ -15,11 +17,18 @@ export interface ProductOptions {
         id: string
         options?: { option_id?: string | null; value: string }[] | null
         calculated_price?: { calculated_amount?: number | null } | null
+        manage_inventory?: boolean | null
+        allow_backorder?: boolean | null
+        inventory_quantity?: number | null
       }[]
     | null
 }
 
-const normalize = (value: string) => value.trim().toLowerCase()
+/** What toVariantChoices reads of a variant, as the backend is asked for it */
+export const VARIANT_FIELDS =
+  "options.id,options.title,variants.id,*variants.options,+variants.calculated_price,variants.manage_inventory,variants.allow_backorder,+variants.inventory_quantity"
+
+export const normalize = (value: string) => value.trim().toLowerCase()
 
 export function toVariantChoices(product: ProductOptions): VariantChoice[] {
   const optionId = (title: string) => product.options?.find((o) => normalize(o.title ?? "") === title)?.id
@@ -29,11 +38,15 @@ export function toVariantChoices(product: ProductOptions): VariantChoice[] {
     // "" matches nothing: a variant whose value is missing must not pass for any colour or size
     const valueOf = (id: string | undefined) =>
       id ? (variant.options?.find((o) => o.option_id === id)?.value ?? "") : null
+    const { inventory_quantity: left } = variant
+    // Stock that nobody counts, or that was not asked for, never runs out
+    const soldOut = variant.manage_inventory === true && !variant.allow_backorder && typeof left === "number" && left <= 0
     return {
       id: variant.id,
       color: valueOf(colorId),
       size: valueOf(sizeId),
       price: variant.calculated_price?.calculated_amount ?? null,
+      ...(soldOut ? { soldOut } : {}),
     }
   })
 }
@@ -42,4 +55,28 @@ export function toVariantChoices(product: ProductOptions): VariantChoice[] {
 export function findVariant(variants: VariantChoice[], color: string, size: string): VariantChoice | null {
   const matches = (value: string | null, wanted: string) => value === null || normalize(value) === normalize(wanted)
   return variants.find((v) => matches(v.color, color) && matches(v.size, size)) ?? null
+}
+
+/** Null when it can be ordered, otherwise why not, in the customer's words */
+export function whyNot(variant: VariantChoice | null): string | null {
+  if (!variant) return "không làm"
+  if (variant.price === null) return "chưa có giá"
+  return variant.soldOut ? "hết hàng" : null
+}
+
+const ONE_SIZE = "Một cỡ"
+
+/**
+ * The sizes to choose from, in the order of the size chart. Some of them may not be made in every colour.
+ * Without a chart of its own a product has only the sizes of its variants, or a single one that nobody named.
+ */
+export function offeredSizes(chart: { size: string }[], variants: VariantChoice[], ownChart: boolean): string[] {
+  const charted = chart.map((r) => r.size)
+  if (variants.length === 0) return charted
+  const known = ownChart ? charted : []
+  const more = variants.flatMap((v) => (v.size && !charted.some((s) => normalize(s) === normalize(v.size ?? "")) ? [v.size.trim()] : []))
+  // The usual sizes come in the usual order, whoever listed them
+  const usual = ownChart ? [] : charted.filter((s) => variants.some((v) => v.size !== null && normalize(v.size) === normalize(s)))
+  const sizes = [...new Set([...known, ...usual, ...more])]
+  return sizes.length > 0 ? sizes : [ONE_SIZE]
 }

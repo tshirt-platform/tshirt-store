@@ -1,12 +1,14 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import { connection } from "next/server"
 import { Closing } from "@/components/home/Closing"
 import { PriceList } from "@/components/home/PriceList"
 import { Process } from "@/components/home/Process"
 import { Questions } from "@/components/home/Questions"
-import { TemplateRope } from "@/components/home/TemplateRope"
+import { ShopWindow } from "@/components/home/ShopWindow"
+import { heroShirt, TemplatesOn } from "@/components/home/TemplatesOn"
 import { TryWords } from "@/components/home/TryWords"
-import { getCatalog, showpiece } from "@/lib/product/catalog"
+import { recentCatalog } from "@/lib/product/catalog"
 
 const title = "TShirt Studio: nghĩ ra câu gì, mặc câu đó"
 const description = "Gõ một câu, xem nó trên áo thật, rồi tự sửa chữ, ảnh và màu áo ngay trên trình duyệt."
@@ -20,14 +22,20 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   await connection()
   // The page still says what it has to say while the shop's server is away
-  const catalog = await getCatalog().catch(() => [])
-  const shirt = showpiece(catalog)
+  const catalog = recentCatalog().catch(() => [])
   return (
     <>
-      <TryWords shirt={shirt} />
-      <TemplateRope productId={shirt?.id ?? null} />
+      <TryWords coming={catalog.then(heroShirt)} />
+      <Suspense>
+        <ShopWindow coming={catalog} />
+      </Suspense>
+      <Suspense>
+        <TemplatesOn coming={catalog} />
+      </Suspense>
       <Process />
-      <PriceList catalog={catalog} />
+      <Suspense>
+        <PriceList coming={catalog} />
+      </Suspense>
       <Questions />
       <Closing />
     </>

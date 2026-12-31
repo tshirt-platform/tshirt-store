@@ -1,54 +1,63 @@
-import { Banknote, CreditCard } from "lucide-react"
+import { Banknote, HandCoins, QrCode } from "lucide-react"
+import { splitTotal } from "@/lib/payments/amounts"
+import type { PayMethod, PaymentOption } from "@/lib/payments/api"
+import { formatVND } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { PaymentMethod } from "@/lib/checkout/schema"
 
 interface Props {
-  value: PaymentMethod
-  onChange: (method: PaymentMethod) => void
+  options: PaymentOption[]
+  value: PayMethod | null
+  onChange: (method: PayMethod) => void
+  /** Null while the shipping price is not known yet */
+  total: number | null
 }
 
-const OPTIONS: {
-  id: PaymentMethod
-  title: string
-  hint: string
-  icon: typeof Banknote
-  soon?: boolean
-}[] = [
-  { id: "cod", title: "Thanh toán khi nhận hàng (COD)", hint: "Trả tiền mặt cho shipper khi nhận hàng", icon: Banknote },
-  { id: "vnpay", title: "VNPay", hint: "Chuyển đến VNPay để thanh toán", icon: CreditCard, soon: true },
-]
+const ICON: Record<PayMethod, typeof Banknote> = { cod: Banknote, deposit: HandCoins, full: QrCode }
 
-export function PaymentMethods({ value, onChange }: Props) {
+function wordsOf(option: PaymentOption, total: number | null): { title: string; hint: string } {
+  const split = total === null ? null : splitTotal(option, total)
+  if (option.id === "cod") return { title: "Thanh toán khi nhận hàng (COD)", hint: "Trả tiền mặt cho người giao khi nhận áo" }
+  if (option.id === "full") {
+    return { title: "Chuyển khoản đủ", hint: "Quét mã QR sau khi đặt hàng, lúc nhận áo không phải trả gì" }
+  }
+  return {
+    title: `Đặt cọc ${option.percent}% bằng chuyển khoản`,
+    hint: split
+      ? `Chuyển trước ${formatVND(split.now)}, trả ${formatVND(split.later)} khi nhận áo`
+      : "Chuyển một phần trước, phần còn lại trả khi nhận áo",
+  }
+}
+
+export function PaymentMethods({ options, value, onChange, total }: Props) {
   return (
     <div role="radiogroup" aria-label="Phương thức thanh toán" className="space-y-2">
-      {OPTIONS.map(({ id, title, hint, icon: Icon, soon }) => (
-        <label
-          key={id}
-          className={cn(
-            "flex items-start gap-3 border-[2.5px] border-line bg-white p-3 text-sm",
-            soon ? "cursor-not-allowed opacity-60" : "cursor-pointer",
-            value === id && !soon && "border-ink"
-          )}
-        >
-          <input
-            type="radio"
-            name="paymentMethod"
-            value={id}
-            checked={value === id}
-            disabled={soon}
-            onChange={() => onChange(id)}
-            className="mt-1"
-          />
-          <Icon className="mt-0.5 size-5 shrink-0" aria-hidden />
-          <span>
-            <span className="block font-semibold">
-              {title}
-              {soon && <span className="text-muted-foreground ml-2 text-sm font-normal">Sắp ra mắt</span>}
+      {options.map((option) => {
+        const Icon = ICON[option.id]
+        const { title, hint } = wordsOf(option, total)
+        return (
+          <label
+            key={option.id}
+            className={cn(
+              "flex cursor-pointer items-start gap-3 border-[2.5px] border-line bg-white p-3 text-sm",
+              value === option.id && "border-ink"
+            )}
+          >
+            <input
+              type="radio"
+              name="paymentMethod"
+              value={option.id}
+              checked={value === option.id}
+              onChange={() => onChange(option.id)}
+              className="mt-1"
+            />
+            <Icon className="mt-0.5 size-5 shrink-0" aria-hidden />
+            <span>
+              <span className="block font-semibold">{title}</span>
+              <span className="text-muted-foreground block text-sm">{hint}</span>
             </span>
-            <span className="text-muted-foreground block text-sm">{hint}</span>
-          </span>
-        </label>
-      ))}
+          </label>
+        )
+      })}
     </div>
   )
 }

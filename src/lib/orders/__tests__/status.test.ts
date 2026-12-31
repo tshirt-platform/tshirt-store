@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { deliveryWindow, deriveProgress, jobLabel, paymentStatusLabel, trackingNumbers } from "../status"
+import { deliveryWindow, deriveProgress, jobLabel, paymentLines, paymentStatusLabel, trackingNumbers } from "../status"
 
 const jobs = (...statuses: string[]) => statuses.map((status) => ({ status }))
 
@@ -44,6 +44,33 @@ describe("deriveProgress", () => {
   })
 })
 
+it("believes a cancelled order over its prints", () => {
+  expect(deriveProgress(jobs("pending"), true, true)).toMatchObject({ cancelled: true, headline: "Đơn hàng đã bị huỷ" })
+  expect(paymentLines({ method: "cod", status: "canceled" }, false, true)).toEqual(["Đơn đã huỷ, không cần trả tiền"])
+})
+
+describe("an order paid by transfer", () => {
+  const vnd = (s: string) => s.replace(/\s/g, " ")
+  const lines = (over: object, delivered = false, canceled = false) =>
+    paymentLines({ method: "deposit", status: "authorized", transfer: { waiting: false, due: 112000, received: 0, missing: 0, on_delivery: 112000, to_return: 0, ...over } }, delivered, canceled).map(vnd)
+
+  it("waits before the first step, but never hides where the shirts really are", () => {
+    expect(deriveProgress(jobs("pending"), true)).toMatchObject({ step: 0, headline: "Chờ bạn chuyển khoản" })
+    expect(deriveProgress(jobs("processing"), true).step).toBe(1)
+    expect(deriveProgress(jobs("cancelled"), true).cancelled).toBe(true)
+  })
+
+  it("says what was received and what is still to pay", () => {
+    expect(lines({ waiting: true, missing: 112000 })).toEqual(["Cần chuyển 112.000 ₫ để bắt đầu in"])
+    expect(lines({ waiting: true, received: 50000, missing: 62000 })).toEqual(["Đã nhận 50.000 ₫, còn thiếu 62.000 ₫"])
+    expect(lines({ received: 112000 })).toEqual(["Đã nhận 112.000 ₫ chuyển khoản", "Trả 112.000 ₫ khi nhận hàng"])
+    expect(lines({ received: 112000 }, true)[1]).toBe("Đã trả 112.000 ₫ khi nhận hàng")
+    expect(lines({ received: 250000, on_delivery: 0, to_return: 26000 })).toEqual(["Đã nhận 250.000 ₫ chuyển khoản", "Cửa hàng sẽ trả lại bạn 26.000 ₫"])
+    expect(lines({ on_delivery: 0 }, false, true)).toEqual(["Đơn đã huỷ, không cần chuyển khoản"])
+    expect(lines({ on_delivery: 0 })).toEqual(["Đơn này không phải trả tiền"])
+  })
+})
+
 describe("labels", () => {
   it("names every job status and falls back for an unknown one", () => {
     expect(jobLabel("processing")).toBe("Đang in")
@@ -54,9 +81,9 @@ describe("labels", () => {
   it("says cash is collected on delivery until it is paid", () => {
     expect(paymentStatusLabel("cod", "authorized")).toBe("Thu tiền khi giao hàng")
     expect(paymentStatusLabel("cod", "authorized", true)).toBe("Đã trả tiền khi nhận hàng")
-    expect(paymentStatusLabel("vnpay", "not_paid", true)).toBe("Chưa thanh toán")
+    expect(paymentStatusLabel("other", "not_paid", true)).toBe("Chưa thanh toán")
     expect(paymentStatusLabel("cod", "captured")).toBe("Đã thanh toán")
-    expect(paymentStatusLabel("vnpay", "not_paid")).toBe("Chưa thanh toán")
+    expect(paymentStatusLabel("other", "not_paid")).toBe("Chưa thanh toán")
   })
 })
 

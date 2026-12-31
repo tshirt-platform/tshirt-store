@@ -1,4 +1,5 @@
 import type { GarmentColor } from "@tshirt-platform/shared"
+import { within } from "@/lib/abort"
 import { luminance, toLinearRgb } from "@/lib/mockup/color"
 import type { ArtLayer, GarmentArt } from "@/lib/print/garment-art"
 import type { EditorLayout } from "@/lib/print/editor-layout"
@@ -16,11 +17,12 @@ const loaded = new Map<string, Promise<Layers>>()
 /** Garments kept ready: both sides of the one being worked on. Drawn ones hold a lot of pixels */
 const KEPT = 2
 const SMALL_SCREEN = 900
+const PATIENCE_MS = 15_000
 
 async function loadImage(src: string): Promise<HTMLImageElement> {
   const img = new Image()
   img.src = src
-  await img.decode()
+  await within(img.decode(), PATIENCE_MS, "Không tải được hình sản phẩm")
   return img
 }
 
@@ -77,8 +79,9 @@ async function load(art: GarmentArt): Promise<Layers> {
 export function loadGarment(art: GarmentArt): Promise<Layers> {
   const known = loaded.get(art.id)
   if (known) return known
-  const task = load(art).catch((e: unknown) => {
-    loaded.delete(art.id)
+  const task: Promise<Layers> = load(art).catch((e: unknown) => {
+    // Kept, the failure would answer every later try as well
+    if (loaded.get(art.id) === task) loaded.delete(art.id)
     throw e
   })
   loaded.set(art.id, task)

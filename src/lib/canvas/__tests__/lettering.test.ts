@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { DEFAULT_GARMENT_COLORS } from "@tshirt-platform/shared"
 import { layLetters, type LetteringShape, type Pen } from "@/lib/canvas/lettering-layout"
-import { inksFor, TEMPLATES } from "@/lib/canvas/templates"
+import { inksFor } from "@/lib/canvas/templates"
 import { contrastRatio } from "@/lib/print/contrast"
+import { STARTER_LINES } from "./starter-lines"
 
 /** Every letter is 50 wide, reaches 70 up and 10 down */
 const pen = {
@@ -77,7 +78,7 @@ describe("layLetters", () => {
 })
 
 describe("templates", () => {
-  const lines = TEMPLATES.flatMap((t) => (t.kind === "text" ? t.lines : []))
+  const lines = STARTER_LINES
 
   it("can be read on every fabric", () => {
     for (const fabric of DEFAULT_GARMENT_COLORS) {

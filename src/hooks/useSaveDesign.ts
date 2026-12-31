@@ -7,7 +7,7 @@ import type { DesignSide } from "@tshirt-platform/shared"
 import { useCartStore } from "@/lib/cart/cart.store"
 import { useDesignStore } from "@/lib/store/design.store"
 import { collectSides, EMPTY_DESIGN_MESSAGE } from "@/lib/design/collect"
-import { clearDraft, readDraft } from "@/lib/design/draft"
+import { clearDraft } from "@/lib/design/draft"
 import { buildCartMetadata, type UploadedSide } from "@/lib/design/save"
 import { newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
 import { friendlyError } from "@/lib/errors"
@@ -77,7 +77,7 @@ export function useSaveDesign() {
         toast.success("Đã thêm vào giỏ hàng")
       }
       // Another design saved for later stays; only the one that was just put in the cart is done with
-      if (state.draftId && readDraft(garment.productId)?.designId === state.draftId) clearDraft(garment.productId)
+      if (state.draftId) clearDraft(garment.productId, state.draftId)
       // Someone who has left meanwhile is not pulled away from what they do now
       if (useDesignStore.getState().canvas === canvas) router.push("/cart")
     } catch (e) {

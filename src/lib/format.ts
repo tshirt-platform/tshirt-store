@@ -5,3 +5,9 @@ export function formatVND(amount: number): string {
     maximumFractionDigits: 0,
   }).format(amount)
 }
+
+/** "100.000 – 200.000 ₫" */
+export function priceRangeText({ from, to }: { from: number; to: number }): string {
+  if (from === 0) return `Dưới ${formatVND(to)}`
+  return `${from.toLocaleString("vi-VN")} – ${formatVND(to)}`
+}

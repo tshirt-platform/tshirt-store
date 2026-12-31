@@ -7,7 +7,7 @@ import {
   type PrintConfigMeta,
   type ShirtType,
 } from "@tshirt-platform/shared"
-import { findVariant, type VariantChoice } from "@/lib/product/variants"
+import { findVariant, offeredSizes, whyNot, type VariantChoice } from "@/lib/product/variants"
 import { buildEditorLayout, type EditorLayout } from "./editor-layout"
 import { garmentArt } from "./garment-art"
 import { sizeText } from "./garment-words"
@@ -47,8 +47,15 @@ export function withSize(garment: GarmentContext, size: string): GarmentContext 
   return withColor({ ...garment, size }, garment.color)
 }
 
-export const isSizeAvailable = (garment: GarmentContext, size: string): boolean =>
-  garment.variants.length === 0 || (findVariant(garment.variants, garment.color.name, size)?.price ?? null) !== null
+/** The sizes a customer picks from */
+export const sizesOf = ({ config, variants, usesDefaultConfig }: GarmentContext): string[] =>
+  offeredSizes(config.size_chart, variants, !usesDefaultConfig)
+
+/** Why this size cannot be ordered in the colour on screen; null when it can */
+export const sizeProblem = ({ variants, color }: GarmentContext, size: string): string | null =>
+  variants.length === 0 ? null : whyNot(findVariant(variants, color.name, size))
+
+export const isSizeAvailable = (garment: GarmentContext, size: string): boolean => sizeProblem(garment, size) === null
 
 /** Price of one shirt as chosen; any shirt of the product stands in until a size is picked */
 export function unitPrice(garment: GarmentContext): number | null {
@@ -60,12 +67,18 @@ export function unitPrice(garment: GarmentContext): number | null {
 /** Why this colour cannot be ordered in the chosen size, in the customer's words; null when it can */
 export function colorProblem(garment: GarmentContext, color: GarmentColor): string | null {
   const { variants, size, variantId } = garment
-  if (!size) return null
+  if (!size) {
+    // Any size will do. One reason stands for all of them, the most hopeful first
+    const reasons = variants.length === 0 ? [null] : sizesOf(garment).map((s) => whyNot(findVariant(variants, color.name, s)))
+    if (reasons.includes(null)) return null
+    return `${color.name}: ${["hết hàng", "chưa có giá"].find((r) => reasons.includes(r)) ?? "không làm"}`
+  }
   // The product could not be loaded: only the colour the variant came with is safe to order
   if (variants.length === 0) return !variantId || color.name === garment.color.name ? null : `${color.name}: chưa kiểm tra được`
   const variant = findVariant(variants, color.name, size)
   if (!variant) return `${color.name}: không có ${sizeText(size)}`
-  return variant.price === null ? `${color.name}: chưa có giá` : null
+  const reason = whyNot(variant)
+  return reason && `${color.name}: ${reason}`
 }
 
 export const isColorAvailable = (garment: GarmentContext, color: GarmentColor): boolean =>

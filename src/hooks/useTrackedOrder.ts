@@ -38,7 +38,7 @@ export function useTrackedOrder(id: string) {
     }
   }, [id, remembered, opened, open])
 
-  const progress = order && deriveProgress(order.jobs)
+  const progress = order && deriveProgress(order.jobs, order.payment.transfer?.waiting)
   const moving = progress !== null && !progress.cancelled && progress.step < 3
   useEffect(() => {
     if (!moving) return

@@ -1,7 +1,16 @@
 "use client"
 
-import { RouteError } from "@/components/common/RouteError"
+import { RouteError, type RouteErrorProps } from "@/components/common/RouteError"
 
-export default function EditorRouteError(props: { error: Error & { digest?: string }; reset: () => void }) {
-  return <RouteError {...props} title="Không mở được studio thiết kế" retryLabel="Tải lại editor" />
+/** Loads the page anew: a piece of the editor that failed to arrive is not asked for a second time */
+export default function EditorRouteError(props: RouteErrorProps) {
+  return (
+    <RouteError
+      {...props}
+      unstable_retry={() => window.location.reload()}
+      title="Chưa mở được bàn thiết kế"
+      advice="Hãy kiểm tra mạng rồi tải lại. Thiết kế đã lưu vẫn còn."
+      retryLabel="Tải lại"
+    />
+  )
 }

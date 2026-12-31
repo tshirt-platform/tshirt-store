@@ -11,11 +11,12 @@ import { ProgressTracker } from "@/components/orders/ProgressTracker"
 import { formatVND } from "@/lib/format"
 import { useTrackedOrder } from "@/hooks/useTrackedOrder"
 import { orderLabel } from "@/lib/orders/api"
+import { paymentPath } from "@/lib/payments/api"
 import { boughtOf } from "@/lib/orders/artwork"
 import {
   PAYMENT_METHOD_LABEL,
   deriveProgress,
-  paymentStatusLabel,
+  paymentLines,
   trackingNumbers,
 } from "@/lib/orders/status"
 
@@ -49,9 +50,10 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
     )
   }
 
-  const progress = deriveProgress(order.jobs)
+  const progress = deriveProgress(order.jobs, order.payment.transfer?.waiting, order.canceled)
   const tracking = trackingNumbers(order.jobs)
   const address = order.shipping_address
+  const payNow = order.payment.transfer?.waiting === true && !progress.cancelled
 
   const title = `Đơn hàng ${orderLabel(order)}`
 
@@ -75,6 +77,13 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
           {error && <p role="alert" className="w-full text-sm text-destructive">Chưa cập nhật được: {error}</p>}
         </header>
 
+        {payNow && (
+          <section className="flex flex-wrap items-center justify-between gap-3 border-[2.5px] border-ink bg-sun p-4">
+            <p className="font-semibold">{paymentLines(order.payment)[0]}</p>
+            <Button asChild><Link href={paymentPath(order.id)}>Chuyển khoản</Link></Button>
+          </section>
+        )}
+
         <section className="inked bg-white p-5">
           <h2 className="mb-4 display text-3xl">Sản phẩm</h2>
           <OrderItems items={order.items} jobs={order.jobs} />
@@ -87,6 +96,12 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
               <dt className="text-muted-foreground">Phí vận chuyển</dt>
               <dd>{formatVND(order.shipping_total)}</dd>
             </div>
+            {(order.adjustment ?? 0) !== 0 && (
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Giảm giá và điều chỉnh</dt>
+                <dd>{formatVND(order.adjustment ?? 0)}</dd>
+              </div>
+            )}
             <div className="flex justify-between text-base font-semibold">
               <dt>Tổng cộng</dt>
               <dd>{formatVND(order.total)}</dd>
@@ -112,8 +127,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
             <h2 className="mb-2 display text-3xl">Thanh toán</h2>
             <p className="text-muted-foreground">
               {PAYMENT_METHOD_LABEL[order.payment.method] ?? order.payment.method}
-              <br />
-              {paymentStatusLabel(order.payment.method, order.payment.status, progress.step === 3)}
+              {paymentLines(order.payment, progress.step === 3, progress.cancelled).map((line) => <span key={line} className="block">{line}</span>)}
             </p>
           </section>
         </div>

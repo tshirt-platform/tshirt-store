@@ -37,6 +37,7 @@ Variables:
 - `NEXT_PUBLIC_MEDUSA_URL` — Medusa backend URL (default: http://localhost:9000)
 - `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` — Medusa publishable API key
 - `NEXT_PUBLIC_STORE_URL` — This store's URL (default: http://localhost:3000)
+- `NEXT_PUBLIC_ADMIN_ORIGINS` — Optional. Where else the admin is opened (comma separated), if not on the backend's own address. Only these may frame `/template-preview`
 
 Storage credentials (`S3_*`, `AWS_*`) live in `tshirt-backend`, not here: the store uploads designs to the backend.
 
@@ -141,6 +142,21 @@ interface DesignState {
 //    so the bucket needs no CORS rules
 ```
 Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
+
+### Design Templates
+- They come from the backend; a shop edits them in its admin. `templatesFor(productId?)` in `lib/templates/list.ts` is the only way to list them (server only, kept for 30 s). It answers `[]` when there are none or the backend is away, and the page then leaves that part out. `offeredTemplates` also says which of the two it was
+- Pictures go through `/api/design-templates/:id/(picture|thumb)` so they never taint a canvas. The editor embeds them, so a saved scene outlives its template
+- `/template-preview` draws lettering for the admin page over `postMessage`. Both sides check the origin, and `next.config.ts` limits who may frame it. Messages: `lib/templates/preview-messages.ts`
+- `public/images/template/t*.webp` are only there for scenes saved before templates had a backend
+
+### Paying
+- `src/lib/payments/` holds the ways to pay (`/store/payment-options`) and the transfer of one order. Amounts at checkout are
+  a preview with the server's rounding (`depositOf`); the payment page shows only what the server says
+- A transfer is paid after the order exists, on `/orders/[id]/payment`, which asks every few seconds until the money is there
+- The answer to "Đặt hàng" can get lost: a completed cart is recovered through `cart.complete` (`findPlacedOrder`), and the id of
+  the placed cart is kept (`tshirt_placed_cart`) so the cart page and a second tab can still open the order
+- The deposit percentage the customer saw travels in the cart metadata (`deposit_percent`); the server refuses when it changed
+- The QR picture for the share sheet comes from `/store/transfer-payments/:id/qr`, because vietqr.app sends no CORS headers
 
 ### 3D Scenes (three.js)
 - `src/lib/workshop/` draws the home page process, `src/lib/workshop/order/` the order page. Import `three` only from

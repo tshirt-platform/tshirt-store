@@ -1,5 +1,6 @@
 import type { Canvas } from "fabric"
 import type { GarmentColor } from "@tshirt-platform/shared"
+import { until } from "@/lib/abort"
 import { tween } from "@/lib/animate"
 import { applyPrintClipAll, drawPrintAreaOverlay } from "@/lib/canvas/constraints"
 import { mixHex } from "@/lib/mockup/color"
@@ -7,6 +8,7 @@ import type { EditorLayout } from "@/lib/print/editor-layout"
 import { loadSceneFonts } from "./fonts"
 import { STYLE_PROPS } from "./lettering-paint"
 import { typedInPanel } from "./objects"
+import { SceneBroken } from "./scene-broken"
 import { garmentPicture, type GarmentPicture } from "./garment-picture"
 
 /** Properties Fabric leaves out of its JSON unless asked */
@@ -20,7 +22,7 @@ interface Worn extends GarmentPicture {
 const worn = new WeakMap<Canvas, Worn>()
 
 /** Puts the garment under the design and its folds over it */
-async function dressCanvas(canvas: Canvas, layout: EditorLayout, color: GarmentColor): Promise<void> {
+async function dressCanvas(canvas: Canvas, layout: EditorLayout, color: GarmentColor, signal?: AbortSignal): Promise<void> {
   const now = worn.get(canvas)
   if (now?.id === layout.art.garment.id && canvas.backgroundImage) {
     if (now.hex !== color.hex) dyeCanvas(canvas, color.hex, false)
@@ -28,6 +30,8 @@ async function dressCanvas(canvas: Canvas, layout: EditorLayout, color: GarmentC
   }
   const fabric = await import("fabric")
   const picture = await garmentPicture(layout, color)
+  // Nobody waits for this one any more, and the canvas may show another side by now
+  signal?.throwIfAborted()
   const place = (el: HTMLCanvasElement) =>
     new fabric.FabricImage(el, {
       left: layout.art.left,
@@ -62,8 +66,8 @@ export function dyeCanvas(canvas: Canvas, hex: string, animate: boolean): void {
 }
 
 /** Everything that is not user content: garment, print frame and clipping */
-export async function applyScene(canvas: Canvas, layout: EditorLayout, color: GarmentColor): Promise<void> {
-  await dressCanvas(canvas, layout, color)
+export async function applyScene(canvas: Canvas, layout: EditorLayout, color: GarmentColor, signal?: AbortSignal): Promise<void> {
+  await until(dressCanvas(canvas, layout, color, signal), signal)
   await drawPrintAreaOverlay(canvas, layout, color.is_dark)
   await applyPrintClipAll(canvas, layout)
   canvas.requestRenderAll()
@@ -80,17 +84,30 @@ export function serializeCanvas(canvas: Canvas): string {
   }
 }
 
+/** Fetches what drawing this scene needs. Fails when any of it does not come */
+export async function prepareScene(json: string): Promise<void> {
+  await Promise.all([loadSceneFonts(json, true), import("./lettering")])
+}
+
 export async function restoreCanvas(
   canvas: Canvas,
   json: string,
   layout: EditorLayout,
-  color: GarmentColor
+  color: GarmentColor,
+  signal?: AbortSignal
 ): Promise<void> {
-  await Promise.all([loadSceneFonts(json), import("./lettering")])
-  const { backgroundImage, overlayImage } = canvas
-  await canvas.loadFromJSON(json)
+  await until(Promise.all([loadSceneFonts(json), import("./lettering")]), signal)
+  const { backgroundImage, overlayImage, renderOnAddRemove } = canvas
+  try {
+    // It changes the canvas only once every object is ready
+    await canvas.loadFromJSON(json, undefined, { signal })
+  } catch (cause) {
+    canvas.renderOnAddRemove = renderOnAddRemove // Fabric leaves it off
+    signal?.throwIfAborted()
+    throw new SceneBroken({ cause })
+  }
   canvas.getObjects().forEach(typedInPanel) // a saved scene does not say so
   // Loading a scene takes the garment off; the same one goes back on
   Object.assign(canvas, { backgroundImage, overlayImage })
-  await applyScene(canvas, layout, color)
+  await applyScene(canvas, layout, color, signal)
 }

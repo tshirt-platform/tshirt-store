@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic"
 import type { GarmentContext } from "@/lib/print/garment"
+import type { OfferedTemplates } from "@/lib/store/templates.store"
 
 const DesignEditorRoot = dynamic(
   () => import("@/components/design-editor/DesignEditorRoot"),
@@ -17,8 +18,10 @@ const DesignEditorRoot = dynamic(
 
 interface DesignEditorLoaderProps {
   garment: GarmentContext
+  offered: OfferedTemplates
 }
 
-export function DesignEditorLoader({ garment }: DesignEditorLoaderProps) {
-  return <DesignEditorRoot garment={garment} />
+export function DesignEditorLoader({ garment, offered }: DesignEditorLoaderProps) {
+  // A new editor for each design: one that is reused could keep the art of the design before
+  return <DesignEditorRoot key={`${garment.productId}|${garment.editLineItemId ?? ""}`} garment={garment} offered={offered} />
 }

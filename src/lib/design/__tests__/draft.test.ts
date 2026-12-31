@@ -37,7 +37,10 @@ describe("design draft", () => {
 
   it("forgets it on demand", () => {
     saveDraft("prod_1", draft)
-    clearDraft("prod_1")
+    // Another tab may have saved a newer one since
+    clearDraft("prod_1", "an older one")
+    expect(readDraft("prod_1")).toEqual(draft)
+    clearDraft("prod_1", draft.designId)
     expect(readDraft("prod_1")).toBeNull()
   })
 
@@ -71,6 +74,6 @@ describe("design draft", () => {
     vi.stubGlobal("window", { localStorage: { getItem: blocked, setItem: blocked, removeItem: blocked } })
     expect(readDraft("prod_1")).toBeNull()
     expect(saveDraft("prod_1", draft)).toBe(false)
-    expect(() => clearDraft("prod_1")).not.toThrow()
+    expect(() => clearDraft("prod_1", draft.designId)).not.toThrow()
   })
 })

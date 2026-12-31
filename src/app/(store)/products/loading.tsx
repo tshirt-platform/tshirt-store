@@ -1,12 +1,15 @@
 export default function ProductsLoading() {
   return (
-    <div className="px-4 py-10 lg:px-8 lg:py-14" role="status" aria-label="Đang tải sản phẩm">
-      <p className="display text-7xl lg:text-[9rem]">Đang lấy…</p>
-      <div className="mt-24 grid gap-6 sm:grid-cols-2 lg:mt-30 lg:grid-cols-3">
-        {[0, 1, 2].map((i) => (
+    <div role="status" aria-label="Đang tải sản phẩm">
+      <div className="border-b-[2.5px] border-ink bg-sun px-4 pt-5 pb-7 lg:px-8 lg:pt-8 lg:pb-9">
+        <p className="display text-7xl lg:text-[8.5rem]">Sản phẩm</p>
+      </div>
+      <div className="h-24 border-b-[2.5px] border-ink bg-white lg:h-34" />
+      <div className="grid grid-cols-2 gap-3 px-4 pt-20 pb-14 sm:gap-5 md:grid-cols-3 lg:px-8">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
           <div key={i} className="inked bg-white">
             <div className="aspect-square animate-pulse bg-stage" />
-            <div className="h-28" />
+            <div className="h-36" />
           </div>
         ))}
       </div>

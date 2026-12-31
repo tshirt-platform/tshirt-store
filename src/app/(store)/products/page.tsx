@@ -1,48 +1,63 @@
 import type { Metadata } from "next"
-import { ProductCard } from "@/components/product/ProductCard"
-import { ProductFilter } from "@/components/product/ProductFilter"
-import { listed, nounsOf, TYPE_LABEL } from "@/lib/print/garment-words"
+import { ProductGrid } from "@/components/product/ProductGrid"
+import { Pages } from "@/components/shop/Pages"
+import { SearchBox } from "@/components/shop/SearchBox"
+import { FilterAside, NothingFound, Shelf } from "@/components/shop/Shelf"
+import { ShopBar } from "@/components/shop/ShopBar"
+import { TypeTiles } from "@/components/shop/TypeTiles"
+import { ShopProvider } from "@/hooks/useShop"
+import { listed, TYPE_LABEL } from "@/lib/print/garment-words"
 import { getCatalog, typesIn } from "@/lib/product/catalog"
+import { browse, facetsOf } from "@/lib/product/shop"
+import { filterCount, hrefOf, readQuery, withoutFilters, type SearchParams } from "@/lib/product/shop-query"
 
-/** "Chọn áo", and "Chọn áo, túi" once there are bags */
-const headingFor = (types: ReturnType<typeof typesIn>) => `Chọn ${types.length > 0 ? listed(nounsOf(types), ", ") : "áo"}`
+type Props = { searchParams: Promise<SearchParams> }
 
-export async function generateMetadata(): Promise<Metadata> {
-  const types = typesIn(await getCatalog().catch(() => []))
-  const title = headingFor(types)
-  const kinds = types.filter((t) => t !== "other").map((t) => TYPE_LABEL[t].toLowerCase())
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const query = readQuery(await props.searchParams)
+  const kinds = typesIn(await getCatalog().catch(() => [])).filter((t) => t !== "other").map((t) => TYPE_LABEL[t].toLowerCase())
+  const title = "Sản phẩm"
   const description = `Chọn ${kinds.length > 0 ? listed(kinds, " hoặc ") : "một sản phẩm"} rồi tự thiết kế hình in trên đó.`
   return {
     title,
     description,
-    alternates: { canonical: "/products" },
+    // Every mix of filters is the same shop to a search engine; its further pages are not
+    alternates: { canonical: hrefOf({ ...withoutFilters(query), sort: "price", page: filterCount(query) > 0 ? 1 : query.page }) },
     openGraph: { title: `${title} | TShirt Studio`, description },
   }
 }
 
-/** A different fabric on each, so the window shows what there is to choose from */
-const WINDOW_COLORS = ["Đỏ", "Trắng", "Xanh lá", "Vàng", "Navy"]
-
-export default async function ProductsPage(props: { searchParams: Promise<{ type?: string }> }) {
-  const { type = "" } = await props.searchParams
+export default async function ProductsPage(props: Props) {
+  const query = readQuery(await props.searchParams)
   const catalog = await getCatalog()
-  const types = typesIn(catalog)
-  const shown = type ? catalog.filter((p) => p.garment.shirtType === type) : catalog
+  const facets = facetsOf(catalog, query)
+  const { items, total, page, pages } = browse(catalog, query)
+  const tiles = facets.types.flatMap(({ value }) => {
+    const example = catalog.find((p) => p.garment.shirtType === value)
+    return example ? [{ type: value, garment: example.garment }] : []
+  })
+
   return (
-    <div className="px-4 py-10 lg:px-8 lg:py-14">
-      <h1 className="display text-7xl lg:text-[9rem]">{headingFor(types)}</h1>
-      <div className="mt-6 lg:mt-10">
-        <ProductFilter types={types} active={type} />
+    <ShopProvider query={query}>
+      <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-b-[2.5px] border-ink bg-sun px-4 pt-8 pb-7 lg:px-8 lg:pt-14 lg:pb-9">
+        <h1 className="display text-7xl lg:text-[8.5rem]">Sản phẩm</h1>
+        {catalog.length > 1 && <div className="w-full pr-1.5 sm:w-96"><SearchBox /></div>}
       </div>
-      {shown.length === 0 ? (
-        <p className="py-24 text-lg">Loại này chưa có. Xem thử loại khác nhé.</p>
+      <TypeTiles tiles={tiles} total={catalog.length} />
+      {catalog.length === 0 ? (
+        <p className="px-4 py-24 text-lg lg:px-8">Cửa hàng chưa bày sản phẩm nào. Bạn quay lại sau nhé.</p>
       ) : (
-        <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:mt-8 lg:grid-cols-3">
-          {shown.map((product, i) => (
-            <ProductCard key={product.id} product={product} startColor={WINDOW_COLORS[i % WINDOW_COLORS.length]} />
-          ))}
-        </ul>
+        <div className="lg:flex">
+          <FilterAside facets={facets} />
+          <section aria-label="Danh sách sản phẩm" className="min-w-0 flex-1 px-4 pt-5 pb-14 lg:px-8 lg:pt-8 lg:pb-20">
+            <ShopBar facets={facets} total={total} />
+            <Shelf>
+              {total === 0 ? <NothingFound /> : <ProductGrid items={items} wanted={query.colors} />}
+              <Pages query={query} page={page} pages={pages} />
+            </Shelf>
+          </section>
+        </div>
       )}
-    </div>
+    </ShopProvider>
   )
 }
