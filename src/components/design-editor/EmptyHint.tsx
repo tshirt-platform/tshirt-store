@@ -1,19 +1,44 @@
 "use client"
 
+import { useLayoutEffect, useRef } from "react"
 import { useAddToDesign } from "@/hooks/useAddToDesign"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { cn } from "@/lib/utils"
 
-/** What to do first, on the shirt itself. Lets go of the space as soon as something is added */
+/** How far down the print frame the hint sits */
+const SHARE_DOWN = 0.42
+
+/** Keeps an element over the print frame while the camera moves */
+function useOverFrame(shown: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const canvas = useDesignStore((s) => s.canvas)
+  const layout = useDesignStore((s) => s.layout)
+  useLayoutEffect(() => {
+    if (!shown || !canvas || !layout) return
+    const place = () => {
+      const [zoom, , , , x, y] = canvas.viewportTransform
+      if (!ref.current) return
+      ref.current.style.left = `${x + (layout.width * zoom) / 2}px`
+      ref.current.style.top = `${y + layout.height * zoom * SHARE_DOWN}px`
+    }
+    place()
+    return canvas.on("after:render", place)
+  }, [shown, canvas, layout])
+  return ref
+}
+
+/** What to do first, inside the print frame. Lets go of the space as soon as something is added */
 export default function EmptyHint({ dark, noun }: { dark: boolean; noun: string }) {
   const empty = useDesignStore((s) => s.canvas !== null && s.objects.length === 0)
   const side = useDesignStore((s) => s.side)
   const { panel, togglePanel } = useEditorUi()
   const { addWords } = useAddToDesign()
-  if (!empty || panel) return null
+  const shown = empty && !panel
+  const ref = useOverFrame(shown)
+  if (!shown) return null
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[30%] z-[5] flex flex-col items-center gap-3 lg:top-[34%]">
+    <div ref={ref} className="pointer-events-none absolute z-[5] flex w-max -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3">
       <p className={cn("display text-3xl lg:text-4xl", dark ? "text-white" : "text-ink")}>
         {side === "front" ? "Bắt đầu từ đâu?" : noun === "áo" ? "Lưng áo còn trống" : "Mặt sau còn trống"}
       </p>
