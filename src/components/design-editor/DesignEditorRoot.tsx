@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import PreviewScreen from "@/components/preview/PreviewScreen"
 import { useDesignShortcuts } from "@/hooks/useDesignShortcuts"
-import { useRestoreDraft } from "@/hooks/useDesignDraft"
+import { useRestoreDraft } from "@/hooks/useRestoreDraft"
 import { useLoadSavedDesign } from "@/hooks/useLoadSavedDesign"
 import { usePreview } from "@/hooks/usePreview"
 import type { GarmentContext } from "@/lib/print/garment"
@@ -17,7 +17,7 @@ import { EditorErrorBoundary } from "./EditorErrorBoundary"
 import EditorNote from "./EditorNote"
 import EmptyHint from "./EmptyHint"
 import MiniShirt from "./MiniShirt"
-import OpeningCover from "./OpeningCover"
+import { DraftCover, LineCover } from "./OpeningCover"
 import SelectionPanel from "./SelectionPanel"
 import SidePanel from "./SidePanel"
 import ToolRail from "./ToolRail"
@@ -56,8 +56,9 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
   const previewing = preview.phase !== "closed"
   const exporting = useDesignStore((s) => s.exporting)
   const { opening, failed, retry } = useLoadSavedDesign(garment.editLineItemId)
-  useDesignShortcuts(!previewing && !exporting && !opening)
-  useRestoreDraft()
+  const draft = useRestoreDraft()
+  const covered = opening || draft.phase !== "idle"
+  useDesignShortcuts(!previewing && !exporting && !covered)
 
   useEffect(() => {
     setGarment(garment)
@@ -80,7 +81,7 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
       {/* Kept mounted while previewing, so the design is not lost */}
       <div
         // An edit made while the sides pass over the canvas would be lost
-        inert={exporting || opening}
+        inert={exporting || covered}
         className={cn(
           "relative h-dvh overflow-hidden bg-[radial-gradient(ellipse_60%_62%_at_50%_44%,#f1f5f3,var(--stage)_78%)] select-none",
           previewing && "hidden"
@@ -88,7 +89,8 @@ export default function DesignEditorRoot({ garment }: { garment: GarmentContext 
       >
         {live && <Workbench garment={live} onPreview={() => void open()} />}
       </div>
-      {opening && <OpeningCover failed={failed} onRetry={retry} />}
+      {opening && <LineCover failed={failed} onRetry={retry} />}
+      {!opening && draft.phase !== "idle" && <DraftCover phase={draft.phase} onRetry={draft.retry} onSkip={draft.skip} />}
     </EditorErrorBoundary>
   )
 }

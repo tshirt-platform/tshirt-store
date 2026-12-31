@@ -4,7 +4,7 @@ vi.mock("@/lib/env", () => ({
   env: { NEXT_PUBLIC_MEDUSA_URL: "http://api.test", NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: "pk_test" },
 }))
 
-import { fetchDesignScene, mayComeBack, SceneUnavailable, uploadDesignFile } from "../upload"
+import { fetchDesignScene, uploadDesignFile } from "../upload"
 
 const fetchMock = vi.fn()
 const ID = "3f2b8c1e-9a44-4d6e-8f0a-1b2c3d4e5f60"
@@ -73,15 +73,6 @@ describe("fetchDesignScene", () => {
 
   it("fails loudly when the scene is gone", async () => {
     fetchMock.mockResolvedValue(reply(404, { message: "Not found" }))
-    await expect(fetchDesignScene(`http://x/designs/${ID}/front.json`)).rejects.toThrow("404")
-  })
-})
-
-describe("mayComeBack", () => {
-  it("is so for a failing network or server, not for a design that is gone or broken", () => {
-    expect(mayComeBack(new TypeError("Failed to fetch"))).toBe(true)
-    expect(mayComeBack(new SceneUnavailable(503))).toBe(true)
-    expect(mayComeBack(new SceneUnavailable(404))).toBe(false)
-    expect(mayComeBack(new SyntaxError("Unexpected token"))).toBe(false)
+    await expect(fetchDesignScene(`http://x/designs/${ID}/front.json`)).rejects.toMatchObject({ status: 404 })
   })
 })

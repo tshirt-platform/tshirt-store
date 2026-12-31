@@ -1,16 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useState } from "react"
 import { toast } from "sonner"
 import type { DesignSide } from "@tshirt-platform/shared"
 import { collectSides, EMPTY_DESIGN_MESSAGE, warnAboutProblems } from "@/lib/design/collect"
-import { clearDraft, readDraft, saveDraft } from "@/lib/design/draft"
-import type { SavedSides } from "@/lib/design/saved-sides"
-import { fetchDesignScene, mayComeBack, newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
-import { tellDropped } from "@/hooks/useLoadSavedDesign"
-import { startFromLink } from "@/hooks/useAddToDesign"
+import { saveDraft } from "@/lib/design/draft"
+import { newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
 import { friendlyError } from "@/lib/errors"
-import { isColorAvailable } from "@/lib/print/garment"
 import type { Snapshot } from "@/lib/store/design-history"
 import { useDesignStore } from "@/lib/store/design.store"
 
@@ -54,6 +50,7 @@ export function useSaveDraft() {
         color: useDesignStore.getState().garment?.color.name,
       })
       setSavedStep(history[historyIndex] ?? null)
+      if (remembered) useDesignStore.setState({ draftId: designId })
       toast.success(
         remembered ? "Đã lưu thiết kế. Bạn có thể quay lại chỉnh sửa sau." : "Đã lưu thiết kế lên máy chủ (trình duyệt không cho nhớ lại)."
       )
@@ -65,58 +62,4 @@ export function useSaveDraft() {
   }, [])
 
   return { saving, unsaved, save }
-}
-
-/** Opens the design last saved for this product, unless a link or the cart brought one along */
-export function useRestoreDraft(): void {
-  const canvas = useDesignStore((s) => s.canvas)
-  const productId = useDesignStore((s) => s.garment?.productId ?? null)
-  const editing = useDesignStore((s) => s.garment?.editLineItemId ?? null)
-  const done = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (!canvas || !productId || editing || done.current === productId) return
-    done.current = productId
-    if (startFromLink()) return
-    const draft = readDraft(productId)
-    if (!draft) return
-
-    void (async () => {
-      try {
-        const entries = await Promise.all(
-          draft.sides.map(async (s) => [s.side, await fetchDesignScene(s.jsonUrl)] as const)
-        )
-        const { canvas: open, garment, objects, history, setColor } = useDesignStore.getState()
-        // The customer has gone on to something else meanwhile
-        if (open !== canvas || garment?.productId !== productId || garment.editLineItemId) return
-        // Work already begun is not replaced, least of all under an open preview. The first step is the empty shirt
-        if (objects.length > 0 || history.length > 1) {
-          toast("Bạn có một thiết kế đã lưu cho sản phẩm này", {
-            description: "Mở bản đã lưu thì phần đang làm sẽ mất.",
-            action: { label: "Mở bản đã lưu", onClick: () => window.location.reload() },
-          })
-          return
-        }
-        const color = garment.config.colors.find((c) => c.name === draft.color)
-        if (color && isColorAvailable(garment, color)) setColor(color)
-        const dropped = await useDesignStore.getState().loadSides(Object.fromEntries(entries) as SavedSides)
-        tellDropped(dropped)
-        // The draft keeps that side, should it come back. A second message would cover the first
-        if (dropped.length > 0) return
-        toast("Đã mở lại thiết kế bạn đã lưu", {
-          action: {
-            label: "Làm mới",
-            onClick: () => {
-              clearDraft(productId)
-              window.location.reload()
-            },
-          },
-        })
-      } catch (e) {
-        // A draft that can no longer be read is dropped, so it does not fail on every visit
-        if (!mayComeBack(e)) clearDraft(productId)
-        else if (useDesignStore.getState().canvas === canvas) toast.error("Chưa mở được thiết kế đã lưu. Hãy tải lại trang để thử lại.")
-      }
-    })()
-  }, [canvas, productId, editing])
 }

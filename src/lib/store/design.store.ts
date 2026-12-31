@@ -24,6 +24,8 @@ interface DesignStoreState extends History {
   /** Something is being dragged, scaled or turned right now */
   moving: boolean
   savedDesign: CartLineItemMetadata | null
+  /** The draft on the canvas: opened from it, or last saved as it */
+  draftId: string | null
   setSavedDesign: (design: CartLineItemMetadata | null) => void
   setCanvas: (canvas: Canvas | null) => void
   setGarment: (garment: GarmentContext) => void
@@ -102,12 +104,13 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
     ...EMPTY,
     exporting: false,
     savedDesign: null,
+    draftId: null,
     setSavedDesign: (design) => set({ savedDesign: design }),
     setCanvas: (canvas) => set({ canvas }),
 
     setGarment: (garment) => {
       const [side] = sidesOf(garment)
-      set({ garment, layout: layoutForGarment(garment, side), side, ...EMPTY, savedDesign: null })
+      set({ garment, layout: layoutForGarment(garment, side), side, ...EMPTY, savedDesign: null, draftId: null })
     },
 
     setColor: (color) => {

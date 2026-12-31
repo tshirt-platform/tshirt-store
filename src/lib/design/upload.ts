@@ -1,5 +1,4 @@
 import type { DesignSide } from "@tshirt-platform/shared"
-import { isNetworkError } from "@/lib/errors"
 import { env } from "@/lib/env"
 import { embedSceneImages, restoreSceneImages } from "./scene-images"
 
@@ -55,10 +54,6 @@ export class SceneUnavailable extends Error {
     super(`Không tải được thiết kế (${status})`)
   }
 }
-
-/** Another try may still work: the network or the server failed, the design itself is not lost */
-export const mayComeBack = (e: unknown): boolean =>
-  isNetworkError(e) || (e instanceof SceneUnavailable && e.status !== 404)
 
 /**
  * Loads a saved editor scene through the backend, so the bucket needs no CORS rules.
