@@ -9,10 +9,12 @@ import { formatCm } from "@/lib/design/problems"
 import { useDesignStore } from "@/lib/store/design.store"
 import { cn } from "@/lib/utils"
 import { AngleControl, SizeControl } from "./SizeControls"
-import { AlignControl, FontControl, InkControl, WordsControl } from "./TextControls"
+import { InkControl } from "./InkControl"
+import { StyleControls } from "./StyleControls"
+import { AlignControl, FontControl, WordsControl } from "./TextControls"
 
-type Tab = "words" | "font" | "ink" | "size" | "more"
-const TEXT_TABS: [Tab, string][] = [["words", "Chữ"], ["font", "Phông"], ["ink", "Màu"], ["size", "Cỡ"], ["more", "Khác"]]
+type Tab = "words" | "font" | "ink" | "style" | "size" | "more"
+const TEXT_TABS: [Tab, string][] = [["words", "Chữ"], ["font", "Phông"], ["ink", "Màu"], ["style", "Kiểu"], ["size", "Cỡ"], ["more", "Khác"]]
 const IMAGE_TABS: [Tab, string][] = [["size", "Cỡ"], ["more", "Khác"]]
 const ACTION = "grid size-11 place-items-center hover:bg-sun"
 
@@ -38,7 +40,7 @@ export default function SelectionPanel({ object }: { object: ObjectInfo }) {
       ref={box}
       aria-label={`Chỉnh ${object.label}`}
       className={cn(
-        "absolute z-10 bg-white px-3 pb-3 max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t-[2.5px] max-lg:border-ink max-lg:pb-[env(safe-area-inset-bottom)] lg:right-4 lg:top-20 lg:w-76 lg:inked lg:transition-opacity",
+        "absolute z-10 bg-white px-3 pb-3 max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t-[2.5px] max-lg:border-ink max-lg:pb-[env(safe-area-inset-bottom)] lg:right-4 lg:top-20 lg:max-h-[calc(100dvh-10rem)] lg:w-76 lg:overflow-y-auto lg:inked lg:transition-opacity",
         moving && "lg:opacity-40"
       )}
     >
@@ -63,7 +65,8 @@ export default function SelectionPanel({ object }: { object: ObjectInfo }) {
         <>
           <div className={pane("words")}><WordsControl object={object} /></div>
           <div className={pane("font")}><FontControl object={object} /></div>
-          <div className={pane("ink")}><InkControl object={object} fabric={fabric} /></div>
+          <div className={pane("ink")}><InkControl key={object.id} object={object} fabric={fabric} /></div>
+          <div className={pane("style")}><StyleControls object={object} /></div>
         </>
       ) : (
         <p className="flex items-center gap-3 pt-3 max-lg:hidden">

@@ -2,12 +2,11 @@ import type { Canvas, FabricObject } from "fabric"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { withSvgSize } from "@/lib/design/svg-size"
 import { stackWords, WORDS_BOX } from "@/lib/design/words"
-import { inkOn, isLowContrast } from "@/lib/print/contrast"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { applyPrintClip } from "./constraints"
 import { DESIGN_FONTS, loadDesignFont } from "./fonts"
-import { changed, describe, setWidthCm, typedInPanel, userObjects } from "./objects"
-import type { DesignTemplate, TemplateLine } from "./templates"
+import { changed, describe, setWidthCm, userObjects } from "./objects"
+import { inksFor, type DesignTemplate, type TemplateLine } from "./templates"
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/svg+xml"]
@@ -45,11 +44,11 @@ async function place(easel: Easel, obj: FabricObject): Promise<void> {
   changed(easel.canvas, obj)
 }
 
-async function makeText(line: TemplateLine, layout: EditorLayout) {
-  const fabric = await import("fabric")
+async function makeText(line: TemplateLine, { layout, color }: Easel) {
+  const { Lettering } = await import("./lettering")
   const font = DESIGN_FONTS.find((f) => f.label === line.font) ?? DESIGN_FONTS[0]
   await loadDesignFont(font.family, font.weight)
-  const text = new fabric.IText(line.text, {
+  const text = new Lettering(line.text, {
     left: layout.width / 2,
     top: line.y,
     originX: "center",
@@ -59,10 +58,12 @@ async function makeText(line: TemplateLine, layout: EditorLayout) {
     fontSize: TEXT_SIZE,
     lineHeight: 1.05,
     textAlign: "center",
-    fill: line.color,
+    charSpacing: line.spacing ?? 0,
+    curve: line.curve ?? 0,
+    worn: line.worn ?? false,
+    ...inksFor(line, color),
     angle: line.angle ?? 0,
   })
-  typedInPanel(text)
   text.scale(Math.min(line.width / text.width, line.maxHeight ? line.maxHeight / text.height : Infinity))
   return text
 }
@@ -72,12 +73,12 @@ export async function addText(easel: Easel): Promise<void> {
   const line = {
     text: "Chữ của bạn",
     font: "Áp phích",
-    color: inkOn(easel.color).hex,
+    color: "ink",
     width: NEW_TEXT_WIDTH,
     maxHeight: spot.height * 0.8,
     y: spot.y,
   }
-  await place(easel, await makeText(line, easel.layout))
+  await place(easel, await makeText(line, easel))
 }
 
 /** The sentence typed on the home page, where the home page showed it */
@@ -85,7 +86,7 @@ export async function addSentence(easel: Easel, sentence: string): Promise<void>
   const text = stackWords(sentence)
   if (!text) return
   const { width, maxHeight, top } = WORDS_BOX
-  const own = await makeText({ text, font: "Áp phích", color: inkOn(easel.color).hex, width, maxHeight, y: 0 }, easel.layout)
+  const own = await makeText({ text, font: "Áp phích", color: "ink", width, maxHeight, y: 0 }, easel)
   own.set({ top: top + own.getScaledHeight() / 2 })
   await place(easel, own)
 }
@@ -118,10 +119,8 @@ export async function addFile(easel: Easel, file: File): Promise<void> {
 /** Adds a ready-made design to what is already there: a picture, or lines of text to rewrite */
 export async function addTemplate(easel: Easel, template: DesignTemplate): Promise<void> {
   if (template.kind === "picture") return addImage(easel, template.src, { label: template.name, vector: false })
-  const ink = inkOn(easel.color).hex
   for (const line of template.lines) {
-    const plain = line.color === "ink" || isLowContrast(line.color, easel.color.hex)
-    const own = await makeText({ ...line, color: plain ? ink : line.color }, easel.layout)
+    const own = await makeText(line, easel)
     await applyPrintClip(own, easel.layout)
     easel.canvas.add(own)
   }

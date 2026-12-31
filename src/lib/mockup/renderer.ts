@@ -1,7 +1,8 @@
 import type { DesignSide } from "@tshirt-platform/shared"
 import { fetchLayer } from "./api"
 import { luminance, toLinearRgb } from "./color"
-import { createProgram, dataTexture, imageTexture, type ImageKind } from "./gl"
+import { createProgram, dataTexture, imageTexture, tileTexture, type ImageKind } from "./gl"
+import { KNIT_SIZE, knitTile, pixelsPerMm } from "./knit"
 import { buildLookup } from "./mesh"
 import { FRAGMENT_SHADER, VERTEX_SHADER } from "./shader"
 import type { Mockup, MockupFile, View } from "./types"
@@ -31,6 +32,8 @@ export class MockupRenderer {
   private readonly layers = new Map<string, Layers>()
   private readonly art: Partial<Record<DesignSide, WebGLTexture>> = {}
   private readonly blank: WebGLTexture
+  /** By pixels per millimetre: photos of about the same scale share one */
+  private readonly knits = new Map<number, WebGLTexture>()
   /** Photos that may stay in memory; null until the first keep() */
   private wanted: string[] | null = null
   private disposed = false
@@ -129,6 +132,7 @@ export class MockupRenderer {
       ["uArt", this.art[side] ?? this.blank],
       ["uFront", layers.front ?? this.blank],
       ["uLookup", layers.lookup],
+      ["uKnit", this.knit(mockup)],
     ]
     textures.forEach(([name, texture], unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit)
@@ -153,6 +157,13 @@ export class MockupRenderer {
     }
     out.getContext("2d")?.drawImage(canvas, 0, 0, width, height, 0, 0, width, height)
     return true
+  }
+
+  private knit(mockup: Mockup): WebGLTexture {
+    const perMm = pixelsPerMm(mockup.mesh, mockup.width)
+    const made = this.knits.get(perMm) ?? tileTexture(this.gl, KNIT_SIZE, knitTile(perMm))
+    this.knits.set(perMm, made)
+    return made
   }
 
   private at(name: string): WebGLUniformLocation | null {

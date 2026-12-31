@@ -8,6 +8,7 @@ import {
   type DesignSide,
 } from "@tshirt-platform/shared"
 import { validateAllObjects, isUserObject, dpiLevel } from "@/lib/canvas/constraints"
+import { bareInk, isText } from "@/lib/canvas/objects"
 import { restoreCanvas } from "@/lib/canvas/scene"
 import { effectiveDpi, type EditorLayout } from "@/lib/print/editor-layout"
 import type { GarmentContext } from "@/lib/print/garment"
@@ -45,7 +46,7 @@ const textColors = (canvas: Canvas): string[] =>
   canvas
     .getObjects()
     .filter(isUserObject)
-    .flatMap((o) => ("text" in o && o.visible && typeof o.fill === "string" ? [o.fill] : []))
+    .flatMap((o) => (isText(o) && o.visible ? [bareInk(o)] : [])).filter((c) => c !== null)
 
 function countLowDpiImages(canvas: Canvas, layout: EditorLayout): number {
   return canvas

@@ -39,6 +39,16 @@ export function imageTexture(gl: WebGL2RenderingContext, image: ImageBitmap | HT
   return made
 }
 
+/** One byte per texel, repeated in both directions */
+export function tileTexture(gl: WebGL2RenderingContext, size: number, data: Uint8Array): WebGLTexture {
+  const made = texture(gl, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, size, size, 0, gl.RED, gl.UNSIGNED_BYTE, data)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  return made
+}
+
 /** Two floats per texel, read exactly */
 export function dataTexture(gl: WebGL2RenderingContext, width: number, height: number, data: Float32Array): WebGLTexture {
   const made = texture(gl, gl.NEAREST, gl.NEAREST)

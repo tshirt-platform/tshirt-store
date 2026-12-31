@@ -1,40 +1,35 @@
+"use client"
+
+import { useEffect, useRef } from "react"
 import type { GarmentColor } from "@tshirt-platform/shared"
-import { DESIGN_FONTS } from "@/lib/canvas/fonts"
+import { drawTemplate } from "@/lib/canvas/template-picture"
 import type { DesignTemplate } from "@/lib/canvas/templates"
-import { inkOn, isLowContrast } from "@/lib/print/contrast"
 
-/** Widths of these letters differ, so text is fitted by an average that errs on the small side */
-const LETTER_WIDTH: Record<string, number> = { "Áp phích": 0.47, Cao: 0.5, Khuôn: 0.62, "Bảng hiệu": 0.45, Gọn: 0.66, Khối: 0.82 }
-
-/** A template drawn with plain HTML. Its parent is a container as wide as the print area */
+/** A template as it will be printed on this cloth. Its parent is a container as wide as the print area */
 export function TemplateArt({ template, fabric }: { template: DesignTemplate; fabric: GarmentColor }) {
+  const box = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = box.current
+    if (!canvas || template.kind !== "text") return
+    // Its fonts are only fetched once it is about to be seen
+    const watch = new IntersectionObserver(
+      (seen) => {
+        if (!seen.some((e) => e.isIntersecting)) return
+        watch.disconnect()
+        void drawTemplate(canvas, template.lines, fabric)
+      },
+      { rootMargin: "400px" }
+    )
+    watch.observe(canvas)
+    return () => watch.disconnect()
+  }, [template, fabric])
+
   if (template.kind === "picture") {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={template.thumb} alt="" loading="lazy" className="mx-auto aspect-square w-[72%] object-contain" />
     )
   }
-  return (
-    <div className="flex flex-col items-center gap-[2cqw] pt-[2cqw]">
-      {template.lines.map((line) => {
-        const font = DESIGN_FONTS.find((f) => f.label === line.font)
-        const longest = Math.max(...line.text.split("\n").map((l) => l.length))
-        return (
-          <span
-            key={line.text}
-            className="block whitespace-pre text-center leading-[1.05]"
-            style={{
-              fontFamily: `"${font?.family}"`,
-              fontWeight: font?.weight,
-              color: line.color === "ink" || isLowContrast(line.color, fabric.hex) ? inkOn(fabric).hex : line.color,
-              fontSize: `${Math.min(60, line.width / 8 / longest / (LETTER_WIDTH[line.font] ?? 0.6)).toFixed(1)}cqw`,
-              rotate: `${line.angle ?? 0}deg`,
-            }}
-          >
-            {line.text}
-          </span>
-        )
-      })}
-    </div>
-  )
+  return <canvas ref={box} width={800} height={800} aria-hidden className="aspect-square w-full" />
 }

@@ -5,11 +5,12 @@ import { applyPrintClipAll, drawPrintAreaOverlay } from "@/lib/canvas/constraint
 import { mixHex } from "@/lib/mockup/color"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { loadSceneFonts } from "./fonts"
+import { STYLE_PROPS } from "./lettering-paint"
 import { typedInPanel } from "./objects"
 import { garmentPicture, type GarmentPicture } from "./garment-picture"
 
 /** Properties Fabric leaves out of its JSON unless asked */
-export const KEPT_PROPS = ["selectable", "evented", "label", "vector"]
+export const KEPT_PROPS = ["selectable", "evented", "label", "vector", ...STYLE_PROPS]
 const DYE_MS = 260
 
 interface Worn extends GarmentPicture {
@@ -85,7 +86,7 @@ export async function restoreCanvas(
   layout: EditorLayout,
   color: GarmentColor
 ): Promise<void> {
-  await loadSceneFonts(json)
+  await Promise.all([loadSceneFonts(json), import("./lettering")])
   const { backgroundImage, overlayImage } = canvas
   await canvas.loadFromJSON(json)
   canvas.getObjects().forEach(typedInPanel) // a saved scene does not say so

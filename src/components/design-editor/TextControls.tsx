@@ -6,19 +6,6 @@ import { editObject, removeObject } from "@/hooks/useSelection"
 import { DESIGN_FONTS, loadDesignFont, type DesignFont } from "@/lib/canvas/fonts"
 import { TEXT_FIELD_ID } from "@/lib/canvas/interaction"
 import { isText, setFont, setTextProps, type ObjectInfo } from "@/lib/canvas/objects"
-import { isLowContrast } from "@/lib/print/contrast"
-import { cn } from "@/lib/utils"
-
-const INKS: [string, string][] = [
-  ["Trắng", "#FFFFFF"],
-  ["Đen", "#141414"],
-  ["Đỏ", "#C8102E"],
-  ["Cam", "#F26B1D"],
-  ["Vàng", "#FFC917"],
-  ["Xanh lá", "#00A878"],
-  ["Xanh dương", "#1D4F91"],
-  ["Hồng", "#FF5FA8"],
-]
 
 type Props = { object: ObjectInfo }
 
@@ -78,35 +65,6 @@ export function FontControl({ object }: Props) {
           {font.label}
         </button>
       ))}
-    </div>
-  )
-}
-
-export function InkControl({ object, fabric }: Props & { fabric: string }) {
-  const current = object.text?.color?.toUpperCase()
-  const set = (fill: string, done = true) => editObject(object.id, (o) => isText(o) && setTextProps(o, { fill }), done)
-  return (
-    <div role="group" aria-label="Màu chữ" className="grid grid-cols-9 justify-items-center">
-      {INKS.map(([name, hex]) => {
-        const fades = isLowContrast(hex, fabric)
-        const label = fades ? `${name}, khó đọc trên áo này` : name
-        return (
-          <button key={hex} type="button" aria-label={label} title={label} aria-pressed={current === hex} onClick={() => set(hex)} className={cn("group h-11 w-full px-0.5 py-2", fades && "opacity-35")}>
-            <span className="inked mx-auto block aspect-square w-full max-w-7 rounded-full group-aria-pressed:shadow-[inset_0_0_0_3px_#fff]" style={{ backgroundColor: hex }} />
-          </button>
-        )
-      })}
-      <label title="Màu khác" className="relative h-11 w-full px-0.5 py-2">
-        <span className="inked mx-auto block aspect-square w-full max-w-7 rounded-full bg-[conic-gradient(#f33,#fc0,#3c6,#39f,#c3f,#f33)]" aria-hidden />
-        <input
-          type="color"
-          aria-label="Màu khác"
-          value={object.text?.color ?? "#141414"}
-          onChange={(e) => set(e.target.value, false)}
-          onBlur={(e) => set(e.target.value)}
-          className="absolute inset-0 size-full cursor-pointer opacity-0"
-        />
-      </label>
     </div>
   )
 }
