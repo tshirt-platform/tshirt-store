@@ -37,6 +37,7 @@ function SuccessContent() {
   }
 
   const free = order.total === 0
+  const adjustment = Math.round(order.total - order.subtotal - order.shippingTotal)
   const byTransfer = !free && order.payment !== "cod"
   const shown = order.displayId ? `#${order.displayId}` : orderId
 
@@ -95,6 +96,12 @@ function SuccessContent() {
             <dt className="text-muted-foreground">Phí vận chuyển</dt>
             <dd>{formatVND(order.shippingTotal)}</dd>
           </div>
+          {adjustment !== 0 && (
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Giảm giá và điều chỉnh</dt>
+              <dd>{formatVND(adjustment)}</dd>
+            </div>
+          )}
           <div className="flex justify-between text-base font-semibold">
             <dt>{byTransfer || free ? "Tổng cộng" : "Tổng cộng (thu khi nhận hàng)"}</dt>
             <dd>{formatVND(order.total)}</dd>

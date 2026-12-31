@@ -146,6 +146,10 @@ Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
 - `src/lib/payments/` holds the ways to pay (`/store/payment-options`) and the transfer of one order. Amounts at checkout are
   a preview with the server's rounding (`depositOf`); the payment page shows only what the server says
 - A transfer is paid after the order exists, on `/orders/[id]/payment`, which asks every few seconds until the money is there
+- The answer to "Đặt hàng" can get lost: a completed cart is recovered through `cart.complete` (`findPlacedOrder`), and the id of
+  the placed cart is kept (`tshirt_placed_cart`) so the cart page and a second tab can still open the order
+- The deposit percentage the customer saw travels in the cart metadata (`deposit_percent`); the server refuses when it changed
+- The QR picture for the share sheet comes from `/store/transfer-payments/:id/qr`, because vietqr.app sends no CORS headers
 
 ### 3D Scenes (three.js)
 - `src/lib/workshop/` draws the home page process, `src/lib/workshop/order/` the order page. Import `three` only from
