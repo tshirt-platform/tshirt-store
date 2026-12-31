@@ -36,7 +36,8 @@ export interface Layout {
 export const OUTLINE = 0.045
 /** Where the block shadow ends */
 export const BLOCK: [number, number] = [0.05, 0.065]
-const FULL_TURN = 1.9 // radians a curve of 100 spans
+const FULL_TURN = 1.9 // radians a line spans at a curve of 100
+const TIGHTEST = 1.8 // ems: letters on a smaller circle than this run into each other
 const BAND_PAD: [number, number] = [0.34, 0.2]
 const BAND_STEPS = 32
 /** Fabric's own ratio between the size of a font and the height of a line */
@@ -89,9 +90,16 @@ export function layLetters(pen: Pen, shape: LetteringShape): Layout {
   const [inkTop, inkBottom] = [-first.ascent, (lines.length - 1) * pitch + last.descent]
   const middle = (inkTop + inkBottom) / 2
 
-  const radius = shape.curve ? width / ((shape.curve / 100) * FULL_TURN) : 0
-  const bend = (x: number, y: number): [number, number] =>
-    radius ? [(radius - y) * Math.sin(x / radius), radius - (radius - y) * Math.cos(x / radius)] : [x, y]
+  // Lines lie on circles around one centre, each spaced along its own, so that none is squeezed
+  const across = (last.descent - first.ascent) / 2
+  const middleOf = (i: number) => i * pitch - middle + across
+  const up = Math.sign(shape.curve)
+  const tightest = Math.max(...lines.map((l, i) => up * middleOf(i) + Math.max(TIGHTEST * size, l.width / FULL_TURN)))
+  const radius = up ? tightest / (shape.curve / 100) : 0
+  const bend = (angle: number, y: number): [number, number] => [
+    (radius - y) * Math.sin(angle),
+    radius - (radius - y) * Math.cos(angle),
+  ]
 
   const points: [number, number][] = []
   const glyphs: Glyph[] = []
@@ -99,15 +107,17 @@ export function layLetters(pen: Pen, shape: LetteringShape): Layout {
     const y = i * pitch - middle
     const spare = shape.align === "left" ? 0 : shape.align === "right" ? width - line.width : (width - line.width) / 2
     const start = spare - width / 2
+    const own = radius - middleOf(i)
+    const put = (x: number, at: number) => (radius ? bend(x / own, at) : ([x, at] as [number, number]))
     if (!line.letters.length) return
     if (!radius && !gap) glyphs.push({ text: line.text, x: start, y, angle: 0 })
     for (const letter of line.letters) {
       const [from, to] = [start + letter.x, start + letter.x + letter.width]
-      for (const x of [from, (from + to) / 2, to]) points.push(bend(x, y - line.ascent), bend(x, y + line.descent))
+      for (const x of [from, (from + to) / 2, to]) points.push(put(x, y - line.ascent), put(x, y + line.descent))
       if (!radius && !gap) continue
       const centre = (from + to) / 2
-      const angle = radius ? centre / radius : 0
-      const [cx, cy] = bend(centre, y)
+      const angle = radius ? centre / own : 0
+      const [cx, cy] = put(centre, y)
       glyphs.push({ text: letter.text, x: cx - (letter.width / 2) * Math.cos(angle), y: cy - (letter.width / 2) * Math.sin(angle), angle })
     }
   })
@@ -118,9 +128,14 @@ export function layLetters(pen: Pen, shape: LetteringShape): Layout {
   const band: [number, number][] = []
   if (shape.banded) {
     const [px, py] = BAND_PAD.map((v) => v * size)
-    const [half, up, down] = [width / 2 + px, inkTop - middle - py - rim, inkBottom - middle + py + rim + dy]
-    for (let i = 0; i <= BAND_STEPS; i++) band.push(bend(-half + (2 * half * i) / BAND_STEPS, up))
-    for (let i = BAND_STEPS; i >= 0; i--) band.push(bend(-half + (2 * half * i) / BAND_STEPS, down))
+    const [upper, lower] = [inkTop - middle - py - rim, inkBottom - middle + py + rim + dy]
+    const turn = radius && Math.max(...lines.map((l, i) => Math.abs(l.width / 2 / (radius - middleOf(i))))) + px / Math.abs(radius)
+    const edge = (i: number, y: number): [number, number] => {
+      const side = (2 * i) / BAND_STEPS - 1
+      return radius ? bend(side * turn, y) : [side * (width / 2 + px), y]
+    }
+    for (let i = 0; i <= BAND_STEPS; i++) band.push(edge(i, upper))
+    for (let i = BAND_STEPS; i >= 0; i--) band.push(edge(i, lower))
   }
   const xs = [...points.flatMap(([x]) => [x - rim, x + rim + dx]), ...band.map(([x]) => x)]
   const ys = [...points.flatMap(([, y]) => [y - rim, y + rim + dy]), ...band.map(([, y]) => y)]

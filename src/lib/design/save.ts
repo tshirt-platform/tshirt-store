@@ -8,7 +8,7 @@ import {
   type DesignSide,
 } from "@tshirt-platform/shared"
 import { validateAllObjects, isUserObject, dpiLevel } from "@/lib/canvas/constraints"
-import { bareInk, isText } from "@/lib/canvas/objects"
+import { bareInk, isText, lostOnBand } from "@/lib/canvas/objects"
 import { restoreCanvas } from "@/lib/canvas/scene"
 import { effectiveDpi, type EditorLayout } from "@/lib/print/editor-layout"
 import type { GarmentContext } from "@/lib/print/garment"
@@ -28,6 +28,8 @@ export interface SideExport {
   printedCm: { width: number; height: number }
   /** Colours of the text on this side, to warn when it would vanish on the fabric */
   textColors: string[]
+  /** Some words cannot be told from the band behind them */
+  lostOnBand: boolean
 }
 
 function printedCm(canvas: Canvas, layout: EditorLayout): SideExport["printedCm"] {
@@ -46,7 +48,8 @@ const textColors = (canvas: Canvas): string[] =>
   canvas
     .getObjects()
     .filter(isUserObject)
-    .flatMap((o) => (isText(o) && o.visible ? [bareInk(o)] : [])).filter((c) => c !== null)
+    .flatMap((o) => (isText(o) && o.visible ? [bareInk(o)] : []))
+    .filter((c) => c !== null)
 
 function countLowDpiImages(canvas: Canvas, layout: EditorLayout): number {
   return canvas
@@ -98,6 +101,7 @@ export async function exportSides(
         lowDpiImages: countLowDpiImages(canvas, layout),
         printedCm: printedCm(canvas, layout),
         textColors: textColors(canvas),
+        lostOnBand: canvas.getObjects().some((o) => isUserObject(o) && o.visible && isText(o) && lostOnBand(o)),
       })
     }
   } finally {

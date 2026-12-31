@@ -5,6 +5,7 @@ import { serializeCanvas } from "@/lib/canvas/scene"
 import { exportRegion, type EditorLayout } from "@/lib/print/editor-layout"
 import { setPngDpi } from "./png-dpi"
 import { canEncodeStrips, encodePng } from "./png-encode"
+import { withoutCaches } from "./uncached"
 
 function toBlob(el: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
@@ -57,7 +58,7 @@ export async function exportArtworkPng(canvas: Canvas, layout: EditorLayout, mul
   canvas.viewportTransform = [1, 0, 0, 1, 0, 0]
   canvas.backgroundImage = canvas.overlayImage = undefined
   try {
-    if (multiplier === undefined && canEncodeStrips()) return await exportPrintFile(canvas, layout)
+    if (multiplier === undefined && canEncodeStrips()) return await withoutCaches(canvas, () => exportPrintFile(canvas, layout))
     const el = canvas.toCanvasElement(multiplier ?? layout.multiplier, { ...exportRegion(layout), filter: isUserObject })
     const blob = await toBlob(el)
     if (multiplier !== undefined) return blob

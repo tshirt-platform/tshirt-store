@@ -41,6 +41,21 @@ describe("layLetters", () => {
     expect(layLetters(pen, shape({ curve: -60 })).glyphs[0].angle).toBeGreaterThan(0)
   })
 
+  it("never runs letters into each other, however many lines are bent", () => {
+    for (const text of ["AB", "ABCD\nABC\nABCDE", "ABCDEFGH\nA\nAB\nABC"]) {
+      for (const curve of [-100, -60, 20, 60, 100]) {
+        const { glyphs } = layLetters(pen, shape({ text, curve, lineHeight: 0.9 }))
+        const middles = glyphs.map(({ x, y, angle }) => {
+          const [along, over] = [25, -30]
+          return [x + along * Math.cos(angle) - over * Math.sin(angle), y + along * Math.sin(angle) + over * Math.cos(angle)]
+        })
+        middles.forEach(([x, y], i) => {
+          for (const [u, v] of middles.slice(i + 1)) expect(Math.hypot(x - u, y - v), `${text} at ${curve}`).toBeGreaterThan(38)
+        })
+      }
+    }
+  })
+
   it("makes room for spacing, outline, shadow and band", () => {
     expect(layLetters(pen, shape({ spacing: 100 })).width).toBe(230)
     const plain = layLetters(pen, shape()).width

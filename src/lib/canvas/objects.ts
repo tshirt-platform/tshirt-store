@@ -49,8 +49,11 @@ export function bareInk(obj: FabricText): string | null {
   return obj.band || (rim && contrastRatio(fill, rim) >= MIN_TEXT_CONTRAST) ? null : fill
 }
 
+/** Words in nearly the colour of the band behind them, on any garment */
+export const lostOnBand = (obj: FabricText): boolean => isLettering(obj) && obj.band !== "" && isLowContrast(obj.fill, obj.band)
+
 const fades = (obj: FabricText, garmentHex: string): boolean =>
-  isLettering(obj) && obj.band ? isLowContrast(obj.fill, obj.band) : isLowContrast(bareInk(obj), garmentHex)
+  lostOnBand(obj) || isLowContrast(bareInk(obj), garmentHex)
 
 /** Gives words that cannot be read the ink that can */
 export function mendInk(obj: FabricObject, color: GarmentColor): void {

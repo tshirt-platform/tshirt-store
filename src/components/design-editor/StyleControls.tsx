@@ -5,7 +5,6 @@ import { isLettering, setStyle, type ObjectInfo } from "@/lib/canvas/objects"
 import type { LetteringStyle } from "@/lib/canvas/lettering-paint"
 import { Slider } from "./SizeControls"
 
-const SNAP = 5
 const curveName = (v: number) => (v === 0 ? "Thẳng" : v > 0 ? `Cong lên ${v}` : `Cong xuống ${-v}`)
 
 /** What makes words look drawn for the shirt: their curve, the room between letters, the wear */
@@ -16,7 +15,7 @@ export function StyleControls({ object }: { object: ObjectInfo }) {
     editObject(object.id, (o) => isLettering(o) && setStyle(o, change), done)
   return (
     <div className="grid gap-1">
-      <Slider label="Uốn" shown={curveName(style.curve)} min={-100} max={100} step={1} value={style.curve} onChange={(v) => set({ curve: Math.abs(v) < SNAP ? 0 : v })} />
+      <Slider label="Uốn" shown={curveName(style.curve)} min={-100} max={100} step={5} value={style.curve} onChange={(curve) => set({ curve })} />
       <Slider label="Giãn chữ" shown={`${Math.round(style.spacing / 10)}%`} min={0} max={300} step={10} value={style.spacing} onChange={(spacing) => set({ spacing })} />
       <label className="flex min-h-11 items-center justify-between text-[13px] text-ink-2">
         <span>
