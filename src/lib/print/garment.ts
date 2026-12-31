@@ -10,6 +10,7 @@ import {
 import { findVariant, type VariantChoice } from "@/lib/product/variants"
 import { buildEditorLayout, type EditorLayout } from "./editor-layout"
 import { garmentArt } from "./garment-art"
+import { sizeText } from "./garment-words"
 
 export interface GarmentContext {
   productId: string
@@ -63,7 +64,7 @@ export function colorProblem(garment: GarmentContext, color: GarmentColor): stri
   // The product could not be loaded: only the colour the variant came with is safe to order
   if (variants.length === 0) return !variantId || color.name === garment.color.name ? null : `${color.name}: chưa kiểm tra được`
   const variant = findVariant(variants, color.name, size)
-  if (!variant) return `${color.name}: không có size ${size}`
+  if (!variant) return `${color.name}: không có ${sizeText(size)}`
   return variant.price === null ? `${color.name}: chưa có giá` : null
 }
 

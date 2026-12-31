@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Loader2, Minus, Pencil, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatVND } from "@/lib/format"
+import { sizeText } from "@/lib/print/garment-words"
 import {
   clampQuantity,
   editDesignHref,
@@ -52,7 +53,7 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
             <h3 className="display text-3xl">{line.title}</h3>
             {design?.garment && (
               <p className="text-muted-foreground text-sm">
-                {design.garment.color_name} · size {design.garment.size}
+                {design.garment.color_name} · {sizeText(design.garment.size)}
               </p>
             )}
             {design && (

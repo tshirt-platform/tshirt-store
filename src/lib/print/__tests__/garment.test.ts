@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { layoutForGarment } from "../garment"
+import { sizeText } from "../garment-words"
 import { inferShirtType, resolveGarment } from "../resolve-garment"
 
 const metadata = {
@@ -20,10 +21,18 @@ describe("inferShirtType", () => {
     expect(inferShirtType("hoodie")).toBe("hoodie")
     expect(inferShirtType("polo-classic")).toBe("polo")
     expect(inferShirtType("tshirt-basic")).toBe("tshirt")
+    expect(inferShirtType("ao-dai-tay")).toBe("longsleeve")
     expect(inferShirtType("ao-tay-dai")).toBe("longsleeve")
     expect(inferShirtType("tote-canvas")).toBe("tote")
     expect(inferShirtType("tui-vai")).toBe("tote")
     expect(inferShirtType(null)).toBe("tshirt")
+  })
+})
+
+describe("sizeText", () => {
+  it("does not say size twice", () => {
+    expect(sizeText("M")).toBe("size M")
+    expect(sizeText("Một cỡ")).toBe("một cỡ")
   })
 })
 
