@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { layoutForGarment } from "../garment"
 import { sizeText } from "../garment-words"
-import { inferShirtType, resolveGarment } from "../resolve-garment"
+import { resolveGarment } from "../resolve-garment"
 
 const metadata = {
   print_config: {
@@ -16,23 +16,31 @@ const metadata = {
   },
 }
 
-describe("inferShirtType", () => {
-  it("reads the product handle", () => {
-    expect(inferShirtType("hoodie")).toBe("hoodie")
-    expect(inferShirtType("polo-classic")).toBe("polo")
-    expect(inferShirtType("tshirt-basic")).toBe("tshirt")
-    expect(inferShirtType("ao-dai-tay")).toBe("longsleeve")
-    expect(inferShirtType("ao-tay-dai")).toBe("longsleeve")
-    expect(inferShirtType("tote-canvas")).toBe("tote")
-    expect(inferShirtType("tui-vai")).toBe("tote")
-    expect(inferShirtType(null)).toBe("tshirt")
-  })
-})
-
 describe("sizeText", () => {
   it("does not say size twice", () => {
     expect(sizeText("M")).toBe("size M")
     expect(sizeText("Một cỡ")).toBe("một cỡ")
+  })
+})
+
+describe("what is chosen from the start", () => {
+  const one = { ...metadata.print_config, size_chart: [{ size: "Một cỡ", shoulder: 35, chest: 70, length: 40 }] }
+  const only = (color: string) => [{ id: "v1", color, size: "Một cỡ", price: 129000 }]
+  const colors = [
+    { name: "Trắng", hex: "#FFFFFF", is_dark: false, needs_underbase: false },
+    { name: "Kem", hex: "#E6DCC6", is_dark: false, needs_underbase: true },
+  ]
+  const resolve = (color: string, search = {}) =>
+    resolveGarment({ productId: "p", handle: "tote", metadata: { print_config: { ...one, shirt_type: "tote", colors } }, variants: only(color), search })
+
+  it("is a colour the product is sold in, white when there is a choice", () => {
+    expect(resolve("Kem")).toMatchObject({ color: { name: "Kem" }, size: "Một cỡ", variantId: "v1" })
+    expect(resolve("Trắng").color.name).toBe("Trắng")
+  })
+
+  it("ignores a size nobody sells, except for one already in the cart", () => {
+    expect(resolve("Kem", { size: "XYZ" }).size).toBe("Một cỡ")
+    expect(resolve("Kem", { size: "XYZ", edit: "true", lineItemId: "li" }).size).toBe("XYZ")
   })
 })
 

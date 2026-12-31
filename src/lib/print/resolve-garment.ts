@@ -3,13 +3,14 @@ import {
   DEFAULT_PRINT_CONFIG_META,
   derivePrintArea,
   findGarmentColor,
+  inferShirtType,
   parsePrintConfig,
   printableSides,
   toGarmentMeasurements,
+  type GarmentColor,
   type PrintConfigMeta,
-  type ShirtType,
 } from "@tshirt-platform/shared"
-import type { VariantChoice } from "@/lib/product/variants"
+import { findVariant, type VariantChoice } from "@/lib/product/variants"
 import { clampQuantity, withColor, type GarmentContext } from "./garment"
 
 export interface GarmentInput {
@@ -33,18 +34,19 @@ function first(v: string | string[] | undefined): string | null {
   return s ? s : null
 }
 
-/** A guess from the address, for products whose settings do not say what they are */
-export function inferShirtType(handle: string | null | undefined): ShirtType {
-  const h = (handle ?? "").toLowerCase()
-  if (h.includes("hoodie")) return "hoodie"
-  if (h.includes("polo")) return "polo"
-  if (/long-?sleeve|dai-tay|tay-dai/.test(h)) return "longsleeve"
-  if (/tote|(^|-)tui(-|$)/.test(h)) return "tote"
-  return "tshirt"
+/** The size asked for, if there is one like it; when everything comes in one size there is nothing to choose */
+function sizeFrom({ size_chart }: PrintConfigMeta, variants: VariantChoice[], asked: string | null): string | null {
+  // Without the list of variants there is nothing to hold it against
+  const known = variants.length === 0 || size_chart.some((r) => r.size === asked) || variants.some((v) => v.size === asked)
+  return asked && known ? asked : size_chart.length === 1 ? size_chart[0].size : null
 }
 
-/** Nothing to choose when everything comes in one size */
-const onlySize = ({ size_chart }: PrintConfigMeta): string | null => (size_chart.length === 1 ? size_chart[0].size : null)
+/** White shows a design best, but not when the product is never sold in it */
+function defaultColor({ colors }: PrintConfigMeta, variants: VariantChoice[]): GarmentColor {
+  const sold = colors.filter((c) => variants.some((v) => findVariant([v], c.name, v.size ?? "")))
+  const choice = sold.length > 0 ? sold : colors
+  return findGarmentColor("Trắng", choice) ?? choice[0] ?? DEFAULT_GARMENT_COLORS[0]
+}
 
 function parseQuantity(raw: string | null): number {
   const n = raw ? parseInt(raw, 10) : NaN
@@ -79,12 +81,10 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
   const parsed = configError === null ? candidate : null
   const config = parsed ?? { ...DEFAULT_PRINT_CONFIG_META, shirt_type: shirtType }
 
-  const colorName = first(input.search?.color)
-  const color =
-    findGarmentColor(colorName, config.colors) ??
-    findGarmentColor("Trắng", config.colors) ??
-    config.colors[0] ??
-    DEFAULT_GARMENT_COLORS[0]
+  const variants = input.variants ?? []
+  const editing = first(input.search?.edit) === "true"
+  const color = findGarmentColor(first(input.search?.color), config.colors) ?? defaultColor(config, variants)
+  const size = first(input.search?.size)
 
   const garment: GarmentContext = {
     productId: input.productId,
@@ -95,11 +95,12 @@ export function resolveGarment(input: GarmentInput): GarmentContext {
     configError,
     printBroken: configError !== null && hasFrames(raw),
     color,
-    size: first(input.search?.size) ?? onlySize(config),
+    // What is in the cart keeps its size, whatever became of it since
+    size: editing && size ? size : sizeFrom(config, variants, size),
     variantId: first(input.search?.variantId),
-    variants: input.variants ?? [],
+    variants,
     quantity: parseQuantity(first(input.search?.qty)),
-    editLineItemId: first(input.search?.edit) === "true" ? first(input.search?.lineItemId) : null,
+    editLineItemId: editing ? first(input.search?.lineItemId) : null,
   }
   // The URL's variant may not be the one for the colour on screen, and that colour is what gets printed
   return withColor(garment, color)

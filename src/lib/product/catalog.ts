@@ -2,6 +2,7 @@ import { cache } from "react"
 import {
   DEFAULT_GARMENT_COLORS,
   DEFAULT_PRINT_CONFIG_META,
+  inferShirtType,
   parsePrintConfig,
   printableSides,
   toGarmentMeasurements,
@@ -12,7 +13,6 @@ import {
 } from "@tshirt-platform/shared"
 import { medusa } from "@/lib/medusa"
 import { TYPE_LABEL } from "@/lib/print/garment-words"
-import { inferShirtType } from "@/lib/print/resolve-garment"
 import { getRegionId } from "./region"
 
 /** A product as the shop window shows it */
