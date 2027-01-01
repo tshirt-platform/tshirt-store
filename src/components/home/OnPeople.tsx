@@ -2,24 +2,29 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { mockupsForColor, type PrintConfigMeta } from "@tshirt-platform/shared"
+import { mockupsForColor } from "@tshirt-platform/shared"
 import { fetchMockups } from "@/lib/mockup/api"
 import { MockupRenderer } from "@/lib/mockup/renderer"
 import type { Mockup } from "@/lib/mockup/types"
 import { cropTo, restingCamera } from "@/lib/mockup/view"
+import { HEADING, headingSize } from "@/lib/site/fit-text"
+import { t } from "@/lib/texts"
+import { cn } from "@/lib/utils"
+import { useTryOn } from "./TryOn"
 
 interface Props {
-  ids: PrintConfigMeta["mockups"]
-  artwork: HTMLCanvasElement | null
-  hex: string
-  href: string
+  title: string
+  note: string
+  anchor: string
 }
 
 const PHOTO_WIDTH = 1000
 const CARD = { width: 740, height: 1000 }
 
 /** The visitor's sentence on photos of people, once they scroll near it. Left out where it cannot be drawn */
-export function OnPeople({ ids, artwork, hex, href }: Props) {
+export function OnPeople({ title, note, anchor }: Props) {
+  const { shirt, artwork, color, href } = useTryOn()
+  const [ids, hex] = [shirt?.mockups, color.hex]
   const box = useRef<HTMLElement>(null)
   const row = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
@@ -77,14 +82,14 @@ export function OnPeople({ ids, artwork, hex, href }: Props) {
 
   if (!offered || failed) return null
   return (
-    <section ref={box} aria-labelledby="on-people" className="bg-ink pt-20 text-white lg:pt-32">
-      <h2 id="on-people" className="display px-4 text-6xl lg:px-8 lg:text-[9rem]">Mặc lên trông thế này</h2>
+    <section ref={box} id={anchor} aria-labelledby="on-people" className="bg-ink pt-20 text-white lg:pt-32">
+      <h2 id="on-people" className={cn("display px-4 wrap-anywhere lg:px-8", headingSize(title, HEADING))}>{title}</h2>
       <div ref={row} className="mt-10 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] lg:mt-16 lg:justify-center">
         {(shown.length > 0 ? shown : [null, null]).map((m, i) => (
           <canvas
             key={m?.id ?? i}
             role="img"
-            aria-label={m ? `${m.name} mặc áo mang câu của bạn` : "Đang tải ảnh"}
+            aria-label={m ? t("home.onPeople.photo", { name: m.name }) : t("home.onPeople.loading")}
             width={CARD.width}
             height={CARD.height}
             className="h-auto w-[84vw] shrink-0 snap-center bg-ink-2 lg:w-auto lg:min-w-0 lg:flex-1"
@@ -92,10 +97,10 @@ export function OnPeople({ ids, artwork, hex, href }: Props) {
         ))}
       </div>
       <div className="flex flex-col gap-6 px-4 pb-16 pt-5 lg:flex-row-reverse lg:items-center lg:justify-between lg:px-8">
-        <Link href={href} className="h-14 self-start bg-pink px-7 leading-14 font-semibold text-ink shadow-[6px_6px_0_var(--sun)] transition-[translate,box-shadow] duration-100 active:translate-[3px] active:shadow-[3px_3px_0_var(--sun)]">
-          Thêm hình, đổi phông, soi gần
+        <Link href={href} className="h-14 self-start bg-pink px-7 leading-14 font-semibold shadow-[6px_6px_0_var(--sun)] transition-[translate,box-shadow] duration-100 active:translate-[3px] active:shadow-[3px_3px_0_var(--sun)]">
+          {t("home.onPeople.button")}
         </Link>
-        <p className="text-[15px] text-line">Ảnh minh họa. Hình in được ghép lên ảnh, chưa phải áo thật.</p>
+        {note && <p className="max-w-[60ch] text-[15px] text-white/80 wrap-anywhere">{note}</p>}
       </div>
     </section>
   )

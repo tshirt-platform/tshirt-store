@@ -1,23 +1,18 @@
-export const STEPS = [
-  ["Soi file", "Hình phải nằm gọn trong vùng in và đủ nét khi lên khổ thật. Sai thì báo bạn trước khi in."],
-  ["Ép phẳng", "Áo trơn được ép nóng một lượt. Vải phẳng thì mực mới ăn đều."],
-  ["In", "Đầu phun chạy từng đường, đưa mực thẳng vào sợi vải. Áo màu tối được lót một lớp trắng trước."],
-  ["Sấy", "Hơi nóng giữ mực lại trên vải. Áo ra khỏi máy được soi lại với bản bạn đã duyệt."],
-  ["Gói", "Gấp gọn, bỏ hộp, dán kín."],
-  ["Giao", "Lên xe, tới cửa nhà bạn."],
-] as const
+import { HEADING, headingSize } from "@/lib/site/fit-text"
+import type { ProcessSection } from "@/lib/site/types"
+import { cn } from "@/lib/utils"
 
 /** The same steps in writing, for visitors who want less motion or whose browser has no WebGL */
-export function ProcessList() {
+export function ProcessList({ section: { title, note, steps } }: { section: ProcessSection }) {
   return (
     <div className="px-4 py-20 lg:px-8 lg:py-32">
-      <h2 className="display text-6xl lg:text-[9rem]">Áo được in thế nào</h2>
-      <p className="mt-4 text-lg font-semibold">Quy trình dự kiến, áp dụng khi mở bán.</p>
+      <h2 className={cn("display wrap-anywhere", headingSize(title, HEADING))}>{title}</h2>
+      {note && <p className="mt-4 max-w-[60ch] text-lg font-semibold whitespace-pre-line wrap-anywhere">{note}</p>}
       <ol className="mt-10 lg:mt-16">
-        {STEPS.map(([name, text]) => (
-          <li key={name} className="grid gap-x-8 gap-y-2 border-t-[2.5px] border-ink py-6 lg:grid-cols-[1fr_1fr] lg:items-baseline">
-            <h3 className="display text-5xl lg:text-7xl">{name}</h3>
-            <p className="max-w-[34em] text-lg">{text}</p>
+        {steps.map(({ title, text }, i) => (
+          <li key={i} className="grid gap-x-8 gap-y-2 border-t-[2.5px] border-ink py-6 lg:grid-cols-[1fr_1fr] lg:items-baseline">
+            <h3 className={cn("display min-w-0 wrap-anywhere", headingSize(title, ["text-5xl lg:text-7xl", "text-4xl lg:text-5xl", "text-3xl lg:text-4xl"]))}>{title}</h3>
+            <p className="max-w-[34em] min-w-0 text-lg whitespace-pre-line wrap-anywhere">{text}</p>
           </li>
         ))}
       </ol>

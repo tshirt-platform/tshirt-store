@@ -10,8 +10,16 @@ export function heroShirt(catalog: CatalogItem[]): HeroProduct | null {
 
 export type HeroProduct = Pick<CatalogItem, "id" | "colors" | "garment" | "mockups">
 
+/** What a part of the home page that waits for the products is given */
+export interface CatalogPart {
+  title: string
+  note: string
+  anchor: string
+  coming: Promise<CatalogItem[]>
+}
+
 /** The templates on the home page, on the shop's own shirt once that is known */
-export async function TemplatesOn({ coming }: { coming: Promise<CatalogItem[]> }) {
+export async function TemplatesOn({ coming, ...words }: CatalogPart) {
   const { shirt, templates } = await ropeOf(coming)
-  return <TemplateRope templates={templates} product={shirt} />
+  return <TemplateRope templates={templates} product={shirt} {...words} />
 }
