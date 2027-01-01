@@ -4,13 +4,15 @@ import { offeredPictures } from "@/lib/ai-pictures/offer"
 import { resolveGarment, type GarmentInput } from "@/lib/print/resolve-garment"
 import { getProduct } from "@/lib/product/detail"
 import { toVariantChoices } from "@/lib/product/variants"
+import { privateMetadata } from "@/lib/site/metadata"
+import { getSite } from "@/lib/site/site"
 import { offeredTemplates } from "@/lib/templates/list"
+import { t } from "@/lib/texts"
 import { DesignEditorLoader } from "./DesignEditorLoader"
 
-export const metadata: Metadata = {
-  title: "Thiết kế",
-  // The editor is an app screen, not content
-  robots: { index: false, follow: false },
+export async function generateMetadata(): Promise<Metadata> {
+  await getSite()
+  return privateMetadata(t("meta.design"))
 }
 
 // The keyboard of a phone pushes the panel up instead of covering it
@@ -32,6 +34,7 @@ export default async function DesignPage(props: {
     }),
     offeredTemplates(productId),
     offeredPictures(),
+    getSite(),
   ])
   if (!product && !editing) notFound()
 

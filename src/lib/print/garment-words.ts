@@ -1,4 +1,5 @@
 import type { ShirtType } from "@tshirt-platform/shared"
+import { lazyTexts, t } from "@/lib/texts"
 
 /** What a customer calls the thing they are designing */
 export function nounOf(type: ShirtType): string {
@@ -15,14 +16,17 @@ export const sizeText = (size: string): string => (/cỡ|size/i.test(size) ? siz
 export const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 
 /** Kinds of products in the order the shop shows them, as the filter names them */
-export const TYPE_LABEL: Record<ShirtType, string> = {
-  tshirt: "Áo thun",
-  longsleeve: "Áo dài tay",
-  polo: "Áo polo",
-  hoodie: "Hoodie",
-  tote: "Túi vải",
-  other: "Khác",
-}
+export const TYPE_LABEL: Record<ShirtType, string> = lazyTexts({
+  tshirt: "type.tshirt",
+  longsleeve: "type.longsleeve",
+  polo: "type.polo",
+  hoodie: "type.hoodie",
+  tote: "type.tote",
+  other: "type.other",
+})
+
+/** The same, standing by itself: "Khác" alone says nothing outside a list */
+export const kindName = (type: ShirtType): string => (type === "other" ? t("type.otherProduct") : TYPE_LABEL[type])
 
 /** What a shop with these products sells, in as few words as cover it */
 export function nounsOf(types: ShirtType[]): string[] {

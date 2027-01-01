@@ -1,24 +1,31 @@
 import type { PrintMethod, PrintSetup } from "@tshirt-platform/shared"
 import { formatCm } from "@/lib/design/problems"
+import { lazyTexts, t } from "@/lib/texts"
 
 /** How each way of printing works, for someone who has never seen it done. True of the method, whatever the shop */
-const METHOD_WORDS: Record<PrintMethod, { name: string; how: string }> = {
-  dtf: { name: "In phim ép nhiệt", how: "Hình được in lên một lớp phim mỏng, rồi ép nóng cho dính chặt vào vải. In được ảnh chụp, chữ nhỏ và bao nhiêu màu cũng được." },
-  dtg: { name: "In thẳng lên vải", how: "Máy phun mực thẳng vào sợi vải như in lên giấy, nên hình mềm, sờ gần như không thấy cộm. In được ảnh chụp và nhiều màu." },
-  screen: { name: "In lụa", how: "Mỗi màu mực được kéo qua một khuôn riêng, lớp mực dày và đậm. Hợp với chữ và hình ít màu, không hợp với ảnh chụp." },
-  sublimation: { name: "In chuyển nhiệt", how: "Mực gặp nóng thì ngấm hẳn vào sợi vải, nên hình không cộm và không bong. In được ảnh chụp và nhiều màu." },
-  vinyl: { name: "Decal ép nhiệt", how: "Chữ và hình được cắt ra từ miếng decal màu rồi ép nóng lên vải. Hợp với tên, số áo và hình đơn giản, không in được ảnh chụp." },
-}
+const NAMES: Record<PrintMethod, string> = lazyTexts({
+  dtf: "method.dtf.name",
+  dtg: "method.dtg.name",
+  screen: "method.screen.name",
+  sublimation: "method.sublimation.name",
+  vinyl: "method.vinyl.name",
+})
+const HOW: Record<PrintMethod, string> = lazyTexts({
+  dtf: "method.dtf.how",
+  dtg: "method.dtg.how",
+  screen: "method.screen.how",
+  sublimation: "method.sublimation.how",
+  vinyl: "method.vinyl.how",
+})
 
 export function methodWords(setup: PrintSetup, lightClothOnly: boolean): { name: string; how: string; limits: string[] } {
-  const { name, how } = METHOD_WORDS[setup.method]
   return {
-    name,
-    how,
+    name: NAMES[setup.method],
+    how: HOW[setup.method],
     limits: [
-      ...(setup.max_colors === null ? [] : [`Một hình dùng nhiều nhất ${setup.max_colors} màu.`]),
-      ...(setup.min_line_mm > 0 ? [`Nét mảnh hơn ${formatCm(setup.min_line_mm)} mm dễ bị đứt. Trang thiết kế sẽ nhắc bạn.`] : []),
-      ...(lightClothOnly ? ["Chỉ hiện rõ trên vải sáng màu."] : []),
+      ...(setup.max_colors === null ? [] : [t("product.print.colors", { count: setup.max_colors })]),
+      ...(setup.min_line_mm > 0 ? [t("product.print.thin", { size: formatCm(setup.min_line_mm) })] : []),
+      ...(lightClothOnly ? [t("product.print.lightOnly")] : []),
     ],
   }
 }

@@ -9,27 +9,25 @@ import { ShopProvider } from "@/hooks/useShop"
 import { listed, TYPE_LABEL } from "@/lib/print/garment-words"
 import { getCatalog, typesIn } from "@/lib/product/catalog"
 import { browse, facetsOf } from "@/lib/product/shop"
+import { pageMetadata } from "@/lib/site/metadata"
+import { getSite } from "@/lib/site/site"
 import { filterCount, hrefOf, readQuery, withoutFilters, type SearchParams } from "@/lib/product/shop-query"
 
 type Props = { searchParams: Promise<SearchParams> }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const query = readQuery(await props.searchParams)
+  await getSite()
   const kinds = typesIn(await getCatalog().catch(() => [])).filter((t) => t !== "other").map((t) => TYPE_LABEL[t].toLowerCase())
   const title = "Sản phẩm"
   const description = `Chọn ${kinds.length > 0 ? listed(kinds, " hoặc ") : "một sản phẩm"} rồi tự thiết kế hình in trên đó.`
-  return {
-    title,
-    description,
-    // Every mix of filters is the same shop to a search engine; its further pages are not
-    alternates: { canonical: hrefOf({ ...withoutFilters(query), sort: "price", page: filterCount(query) > 0 ? 1 : query.page }) },
-    openGraph: { title: `${title} | TShirt Studio`, description },
-  }
+  // Every mix of filters is the same shop to a search engine; its further pages are not
+  return pageMetadata({ title, description, path: hrefOf({ ...withoutFilters(query), sort: "price", page: filterCount(query) > 0 ? 1 : query.page }) })
 }
 
 export default async function ProductsPage(props: Props) {
   const query = readQuery(await props.searchParams)
-  const catalog = await getCatalog()
+  const [catalog] = await Promise.all([getCatalog(), getSite()])
   const facets = facetsOf(catalog, query)
   const { items, total, page, pages } = browse(catalog, query)
   const tiles = facets.types.flatMap(({ value }) => {

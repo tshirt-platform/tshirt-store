@@ -1,5 +1,6 @@
 import { isFlatPanel, mockupsForColor, type DesignSide, type ShirtType } from "@tshirt-platform/shared"
 import type { Mockup, MockupsBySide } from "@/lib/mockup/types"
+import { lazyTexts } from "@/lib/texts"
 
 /** One way of looking at the product: on a person, lying flat, or as a model that turns */
 export type PreviewView =
@@ -7,7 +8,7 @@ export type PreviewView =
   | { kind: "flat"; key: string; label: string; side: DesignSide }
   | { kind: "turn"; key: "turn"; label: string }
 
-export const SIDE_LABEL: Record<DesignSide, string> = { front: "Mặt trước", back: "Mặt sau" }
+export const SIDE_LABEL: Record<DesignSide, string> = lazyTexts({ front: "side.front", back: "side.back" })
 
 /** What can be shown in this cloth colour, of the sides that are printed. Without photos there are flat pictures */
 export function viewsFor(mockups: MockupsBySide, hex: string, shirtType: ShirtType, sides: DesignSide[]): PreviewView[] {

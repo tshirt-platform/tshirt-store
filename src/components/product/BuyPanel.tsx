@@ -4,12 +4,14 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { ColorChoices } from "@/components/preview/ColorChoices"
+import { ClosedNote } from "@/components/site/ClosedShop"
 import { formatVND } from "@/lib/format"
 import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { colorProblem, sidesOf, sizeProblem, sizesOf, type GarmentContext } from "@/lib/print/garment"
 import { nounOf, sizeText } from "@/lib/print/garment-words"
 import { closedReason, colorsUnknown, madeColors, priceOf } from "@/lib/product/choice"
 import { designHref } from "@/lib/product/hrefs"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { printSizeText } from "./PrintFrame"
 
@@ -32,7 +34,7 @@ export function Price({ garment, className }: { garment: GarmentContext; classNa
   if (!price) return <span className={className}>Chưa có giá</span>
   return (
     <span className={cn("whitespace-nowrap tabular-nums", className)}>
-      {price.from && <span className="font-normal">từ </span>}
+      {price.from && <span className="font-normal">{t("price.from")} </span>}
       {formatVND(price.amount)}
     </span>
   )
@@ -42,10 +44,10 @@ export function Price({ garment, className }: { garment: GarmentContext; classNa
 function InShort({ garment }: { garment: GarmentContext }) {
   const sides = sidesOf(garment).map((side) => ({ name: SIDE_LABEL[side].toLowerCase(), size: printSizeText(garment, side).replaceAll(" ", "\u00a0") }))
   const alike = sides.length > 1 && sides.every((s) => s.size === sides[0].size)
-  const printed = alike ? `cả hai mặt, tới ${sides[0].size}` : sides.map((s) => `${s.name} tới ${s.size}`).join(", ")
+  const printed = alike ? t("product.fact.print.bothSides", { size: sides[0].size }) : sides.map((s) => t("product.fact.print.side", { side: s.name, size: s.size })).join(", ")
   const facts = [
-    ...(garment.usesDefaultConfig ? [] : [["#cach-in", "Hình in", printed]]),
-    ["#giao-hang", "Trả tiền", "các cách trả tiền và giao hàng"],
+    ...(garment.usesDefaultConfig ? [] : [["#cach-in", t("product.print"), printed]]),
+    ["#giao-hang", t("product.pay"), t("product.fact.pay")],
   ]
   return (
     <ul className="mt-8 border-t-[2.5px] border-ink">
@@ -87,10 +89,11 @@ export function BuyPanel({ garment, title, description, note, onColor, onSize }:
       <h1 className={cn("display wrap-anywhere", titleSize(title))}>{title}</h1>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-2.5">
         <Price garment={garment} className="text-3xl font-semibold" />
-        {garment.variants.some((v) => v.price !== null) && <span className="text-ink-2">giá dự kiến, đã gồm hình in</span>}
+        {garment.variants.some((v) => v.price !== null) && <span className="text-ink-2">{t("product.priceNote")}</span>}
       </p>
       {description && <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed whitespace-pre-line">{description}</p>}
       {closed && <p role="note" className="mt-5 bg-sun px-4 py-3 font-semibold">{closed}</p>}
+      {!closed && <ClosedNote className="mt-5" />}
 
       {colors.length > 0 && (
         <>

@@ -1,20 +1,25 @@
 import { Suspense } from "react"
+import { JsonLd } from "@/components/common/JsonLd"
 import { ShopFooter, ShopHeader } from "@/components/landing/Chrome"
 import { OutsideEditor } from "@/components/landing/EditorGate"
-import { Footer } from "@/components/landing/Footer"
-import { Header } from "@/components/landing/Header"
+import { ClosedBar } from "@/components/site/ClosedShop"
+import { organizationJsonLd } from "@/lib/seo"
+import { getSite } from "@/lib/site/site"
 
-export default function StoreLayout({ children }: { children: React.ReactNode }) {
+export default async function StoreLayout({ children }: { children: React.ReactNode }) {
+  const site = await getSite()
   return (
     <>
+      <JsonLd data={organizationJsonLd(site)} />
       <OutsideEditor>
-        <Suspense fallback={<Header />}>
+        <ClosedBar />
+        <Suspense fallback={<ShopHeader templates />}>
           <ShopHeader />
         </Suspense>
       </OutsideEditor>
       <main className="flex-1">{children}</main>
       <OutsideEditor>
-        <Suspense fallback={<Footer />}>
+        <Suspense fallback={<ShopFooter templates />}>
           <ShopFooter />
         </Suspense>
       </OutsideEditor>

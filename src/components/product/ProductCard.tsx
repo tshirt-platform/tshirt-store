@@ -6,6 +6,7 @@ import type { GarmentColor } from "@tshirt-platform/shared"
 import { formatVND } from "@/lib/format"
 import type { CardProduct } from "@/lib/product/catalog"
 import { sidesText, sizesText } from "@/lib/product/card-words"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { GarmentPicture } from "./GarmentPicture"
 import { ShopPhoto } from "./ShopPhoto"
@@ -48,7 +49,7 @@ export function ProductCard({ product, color: start, wanted = false, heading: He
         <div className="flex flex-1 flex-col px-3 pt-3 lg:px-4">
           <Heading className="display line-clamp-3 text-2xl wrap-anywhere sm:text-3xl lg:text-4xl" title={title.length > 40 ? title : undefined}>{title}</Heading>
           <p className="mt-1 text-lg font-semibold whitespace-nowrap tabular-nums">
-            {priceVaries && <span className="font-normal">từ </span>}
+            {priceVaries && <span className="font-normal">{t("price.from")} </span>}
             {formatVND(price)}
           </p>
           <p className="mt-1 text-sm text-ink-2">{[sizesText(sizes), sidesText(sides)].filter(Boolean).map((t) => t.replaceAll(" ", "\u00a0")).join(" · ")}</p>

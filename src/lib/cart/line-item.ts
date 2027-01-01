@@ -8,6 +8,7 @@ import {
   type DesignSide,
   type GarmentColor,
 } from "@tshirt-platform/shared"
+import { lazyTexts } from "@/lib/texts"
 
 /** The slice of a Medusa cart line item this store reads */
 export interface CartLine {
@@ -89,7 +90,7 @@ export function itemCount(lines: CartLine[]): number {
   return lines.reduce((sum, l) => sum + l.quantity, 0)
 }
 
-const SIDE_LABEL = { front: "Mặt trước", back: "Mặt sau" } as const
+const SIDE_LABEL = lazyTexts({ front: "side.front", back: "side.back" })
 export const sideLabel = (side: "front" | "back") => SIDE_LABEL[side]
 
 /** Image to show for a design: the preview, falling back to the print file */

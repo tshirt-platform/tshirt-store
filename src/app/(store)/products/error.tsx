@@ -1,7 +1,8 @@
 "use client"
 
 import { RouteError, type RouteErrorProps } from "@/components/common/RouteError"
+import { t } from "@/lib/texts"
 
 export default function ProductsError(props: RouteErrorProps) {
-  return <RouteError {...props} title="Chưa lấy được sản phẩm" advice="Cửa hàng đang không trả lời. Bạn thử lại sau ít phút nhé. Áo trong giỏ và thiết kế đã lưu vẫn còn." />
+  return <RouteError {...props} title={t("error.products.title")} advice={t("error.products.advice")} />
 }
