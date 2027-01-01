@@ -70,6 +70,7 @@ function Part({ block, top }: { block: Block; top: number }): ReactNode {
               {block.rows.map((row, i) => (
                 <tr key={i} className="border-b border-line last:border-b-0">
                   {row.map((cell, n) => <td key={n} className="min-w-28 px-3 py-2.5 align-top"><Words nodes={cell} /></td>)}
+                  {row.length < block.head.length && <td colSpan={block.head.length - row.length} />}
                 </tr>
               ))}
             </tbody>

@@ -31,7 +31,7 @@ export function ProgressTracker({ progress }: { progress: Progress }) {
                 <span
                   className={cn(
                     "flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold",
-                    done && "border-leaf bg-leaf text-white",
+                    done && "border-leaf bg-leaf",
                     current && "border-ink bg-ink text-white",
                     failed && "border-destructive bg-destructive text-white",
                     !done && !current && !failed && "border-border text-muted-foreground"

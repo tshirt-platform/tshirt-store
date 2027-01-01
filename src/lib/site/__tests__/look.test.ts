@@ -1,11 +1,14 @@
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { contrastRatio } from "@/lib/print/contrast"
 import { DEFAULT_COLORS } from "../colors"
+import { readingPairs } from "../derive-colors"
 import { CAPTION, posterLines } from "../fit-text"
 import { cssVariables, paletteOf } from "../palette"
 import type { BrandColors } from "../types"
+import shared from "./derive-colors.json"
 
 describe("the palette", () => {
   it("is that of globals.css for the usual colours", () => {
@@ -18,17 +21,34 @@ describe("the palette", () => {
     for (const [name, value] of Object.entries(cssVariables(DEFAULT_COLORS))) expect(value, name).toBe(valueOf(name))
   })
 
-  const shops: [string, Partial<BrandColors>][] = [
-    ["navy", { ink: "#101840", accent: "#1f3bd6", leaf: "#0b5d3b", sun: "#ffe08a", background: "#ffffff" }],
-    ["night", { ink: "#f5f0e6", accent: "#ff6a3d", leaf: "#2dd4a7", sun: "#f2c14e", background: "#14161c" }],
-    ["pale", { ink: "#cccccc", accent: "#fff5f9", leaf: "#eafff6", sun: "#ffffff", background: "#ffffff" }],
-    ["all one grey", { ink: "#808080", accent: "#808080", leaf: "#808080", sun: "#808080", background: "#808080" }],
-  ]
-  it.each(shops)("can be read whatever the shop chose: %s", (_name, colors) => {
-    const p = paletteOf({ ...DEFAULT_COLORS, ...colors })
-    for (const [words, ground] of [[p.ink, p.background], [p.ink, p.paper], [p.paper, p.ink], [p.onAccent, p.accent], [p.onLeaf, p.leaf], [p.onSun, p.sun], [p.ink2, p.background], [p.select, p.paper]]) {
-      expect(contrastRatio(words, ground), `${words} on ${ground}`).toBeGreaterThanOrEqual(4)
+  const unreadable = (colors: BrandColors) => {
+    const all = paletteOf(colors)
+    return readingPairs()
+      .map(([words, ground]) => ({ pair: `${words} on ${ground}`, ratio: contrastRatio(String(all[words]), String(all[ground])) }))
+      .filter(({ ratio }) => ratio < 4.5)
+  }
+
+  it("can be read with the usual colours", () => expect(unreadable(DEFAULT_COLORS)).toEqual([]))
+  it.each(shared.middling)("gives a middling ground %s one side, light or dark", (background) => {
+    expect(unreadable({ ...DEFAULT_COLORS, background })).toEqual([])
+    expect(unreadable({ ...DEFAULT_COLORS, ink: "#ffffff", background })).toEqual([])
+  })
+
+  it("can be read whatever the shop chose", () => {
+    const levels = [0, 51, 102, 119, 136, 153, 204, 255].map((v) => v.toString(16).padStart(2, "0"))
+    const every = levels.flatMap((r) => levels.flatMap((g) => levels.map((b) => `#${r}${g}${b}`)))
+    const bad: string[] = []
+    for (const color of every) {
+      for (const ink of [DEFAULT_COLORS.ink, "#ffffff", "#767676", "#ffd0e0"]) {
+        const shops = [{ ...DEFAULT_COLORS, ink, background: color }, { ...DEFAULT_COLORS, ink, accent: color, leaf: color, sun: color }, { ink, accent: color, leaf: color, sun: color, background: color }]
+        for (const shop of shops) for (const { pair, ratio } of unreadable(shop)) bad.push(`${JSON.stringify(shop)}: ${pair} ${ratio}`)
+      }
     }
+    expect(bad.slice(0, 5)).toEqual([])
+  })
+
+  it("is worked out by the same file as in tshirt-backend (if it changed: copy it and derive-colors.json there)", () => {
+    expect(createHash("sha256").update(readFileSync(path.resolve(__dirname, "../derive-colors.ts"))).digest("hex")).toBe(shared.hash)
   })
 })
 

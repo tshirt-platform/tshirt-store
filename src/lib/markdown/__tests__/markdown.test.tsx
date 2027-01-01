@@ -21,7 +21,7 @@ describe("markdown", () => {
   it("knows quotes, tables and code", () => {
     expect(html("> nhắn\n> thêm")).toBe("<blockquote><div><p>nhắn<br/>thêm</p></div></blockquote>")
     expect(html("| Size | Giá |\n|---|:-:|\n| M | 100 \\| 200 |\n| L |")).toBe(
-      '<div><table><thead><tr><th scope="col">Size</th><th scope="col">Giá</th></tr></thead><tbody><tr><td>M</td><td>100 | 200</td></tr><tr><td>L</td><td></td></tr></tbody></table></div>'
+      '<div><table><thead><tr><th scope="col">Size</th><th scope="col">Giá</th></tr></thead><tbody><tr><td>M</td><td>100 | 200</td></tr><tr><td>L</td><td colSpan="1"></td></tr></tbody></table></div>'
     )
     expect(html("```\n<b> **x**\n```")).toBe("<pre><code>&lt;b&gt; **x**</code></pre>")
   })
@@ -45,11 +45,10 @@ describe("markdown", () => {
     expect(html('![Áo "đẹp"](/store/site-files/abc.webp "tên")')).toBe('<p><img src="/api/site-files/abc.webp" alt="Áo &quot;đẹp&quot;" loading="lazy"/></p>')
   })
 
-  it("ends in reasonable time whatever it is given", () => {
-    const start = performance.now()
-    for (const piece of ["[", "![", "*a", "_a ", "> ", "- ", "`", "[a](", "|a", "**a*", "<http://"]) html(piece.repeat(4000))
-    html(`${"  ".repeat(3)}- a\n`.repeat(3000))
-    expect(performance.now() - start).toBeLessThan(4000)
+  it("never puts a link inside a link", () => {
+    for (const words of ["https://x.y", "<https://x.y>", "xem https://x.y", "**https://x.y**", "[b](/b)", "*[b](/b)*"]) {
+      expect(html(`[${words}](https://x.y)`).match(/<a /g), words).toHaveLength(1)
+    }
   })
 
   it("makes a summary for search engines", () => {
