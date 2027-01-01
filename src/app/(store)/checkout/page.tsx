@@ -20,6 +20,7 @@ import { splitTotal } from "@/lib/payments/amounts"
 import { useDelivery } from "@/hooks/useDelivery"
 import { usePaymentOptions } from "@/hooks/usePaymentOptions"
 import { usePlacedOrder } from "@/hooks/usePlacedOrder"
+import { t } from "@/lib/texts"
 
 const FORM_ID = "checkout-form"
 
@@ -67,7 +68,7 @@ export default function CheckoutPage() {
       setPlaced(true)
       show(cart.id, order)
     } catch (e) {
-      toast.error(friendlyError(e, "Không đặt được hàng, vui lòng thử lại"))
+      toast.error(friendlyError(e, t("checkout.error.order")))
       setSubmitting(false)
       // The shop may just have switched this way to pay off, or changed the deposit
       pay.reload()
@@ -79,35 +80,35 @@ export default function CheckoutPage() {
   if (status === "error") {
     return (
       <div className="flex flex-col items-center gap-3 py-24 text-center">
-        <p className="text-sm text-destructive">Không tải được giỏ hàng</p>
-        <Button variant="outline" onClick={() => void useCartStore.getState().hydrate()}>Thử lại</Button>
+        <p className="text-sm text-destructive">{t("cart.error.load")}</p>
+        <Button variant="outline" onClick={() => void useCartStore.getState().hydrate()}>{t("checkout.retry")}</Button>
       </div>
     )
   }
 
   // After the order the cart is empty on purpose; keep the page (and its overlay) until the success page loads
   if (items.length === 0 && !placed) {
-    return <p className="text-muted-foreground py-24 text-center text-sm">Đang tải…</p>
+    return <p className="text-muted-foreground py-24 text-center text-sm">{t("checkout.loading")}</p>
   }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
-      <h1 className="mb-6 display text-6xl lg:text-8xl">Thanh toán</h1>
+      <h1 className="mb-6 display text-6xl lg:text-8xl">{t("checkout.title")}</h1>
       <ClosedNote cart className="mb-6" />
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="space-y-8">
           <CheckoutForm id={FORM_ID} disabled={submitting} onSubmit={submit} onEmail={setEmail} />
 
           <section className="space-y-3">
-            <h2 className="display text-3xl">Vận chuyển</h2>
+            <h2 className="display text-3xl">{t("checkout.shipping")}</h2>
             {delivery.error && (
               <p role="alert" className="text-sm text-destructive">{delivery.error}</p>
             )}
             {!delivery.choices && !delivery.error && (
-              <p className="text-muted-foreground text-sm">Đang tải phương thức vận chuyển…</p>
+              <p className="text-muted-foreground text-sm">{t("checkout.shipping.loading")}</p>
             )}
             {delivery.choices?.length === 0 && (
-              <p className="text-sm text-destructive">Hiện chưa có phương thức vận chuyển khả dụng.</p>
+              <p className="text-sm text-destructive">{t("checkout.shipping.none")}</p>
             )}
             {delivery.choices && delivery.choices.length > 0 && (
               <ShippingChoices choices={delivery.choices} value={delivery.id} onChange={delivery.choose} />
@@ -115,16 +116,16 @@ export default function CheckoutPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="display text-3xl">Thanh toán</h2>
+            <h2 className="display text-3xl">{t("checkout.payment")}</h2>
             {pay.error && (
               <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
                 {pay.error}
-                <Button type="button" variant="outline" size="sm" onClick={pay.reload}>Thử lại</Button>
+                <Button type="button" variant="outline" size="sm" onClick={pay.reload}>{t("checkout.retry")}</Button>
               </p>
             )}
-            {!pay.options && !pay.error && <p className="text-muted-foreground text-sm">Đang tải cách thanh toán…</p>}
-            {pay.options?.length === 0 && <p className="text-sm text-destructive">Hiện chưa có cách thanh toán khả dụng.</p>}
-            {total === 0 && <p className="text-sm">Đơn này đã được giảm hết, bạn không phải trả tiền.</p>}
+            {!pay.options && !pay.error && <p className="text-muted-foreground text-sm">{t("checkout.payment.loading")}</p>}
+            {pay.options?.length === 0 && <p className="text-sm text-destructive">{t("checkout.payment.none")}</p>}
+            {total === 0 && <p className="text-sm">{t("checkout.payment.free")}</p>}
             {pay.options && total !== 0 && <PaymentMethods options={pay.options} value={pay.chosen?.id ?? null} onChange={pay.choose} total={total} />}
           </section>
         </div>
@@ -146,7 +147,7 @@ export default function CheckoutPage() {
       {submitting && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-background/80 backdrop-blur-sm" role="status">
           <Loader2 className="size-8 animate-spin" aria-hidden />
-          <p className="text-sm font-semibold">Đang xử lý đơn hàng...</p>
+          <p className="text-sm font-semibold">{t("checkout.working")}</p>
         </div>
       )}
     </div>

@@ -1,14 +1,16 @@
 "use client"
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
+import { friendlyError } from "@/lib/errors"
 import { lookupOrder, recallLookup, rememberLookup, type TrackedOrder } from "@/lib/orders/api"
 import { deriveProgress } from "@/lib/orders/status"
+import { t } from "@/lib/texts"
 
 /** Ten lookups in ten minutes are allowed per address, which a household or an office shares */
 const CHECK_EVERY_MS = 4 * 60 * 1000
 
 const subscribe = () => () => {}
-const reason = (e: unknown) => (e instanceof Error ? e.message : "Không tải được đơn hàng")
+const reason = (e: unknown) => friendlyError(e, t("lookup.error.failed"))
 
 /** An order opened with the email remembered in this tab. Once shown it stays, whatever happens to later lookups */
 export function useTrackedOrder(id: string) {

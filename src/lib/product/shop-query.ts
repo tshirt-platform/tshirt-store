@@ -1,7 +1,8 @@
 import type { ShirtType } from "@tshirt-platform/shared"
 import { TYPE_LABEL } from "@/lib/print/garment-words"
+import { lazyTexts } from "@/lib/texts"
 
-export const SORTS = { price: "Giá thấp trước", "-price": "Giá cao trước", new: "Mới nhất", name: "Tên A đến Z" } as const
+export const SORTS = lazyTexts({ price: "shop.sort.cheap", "-price": "shop.sort.dear", new: "shop.sort.new", name: "shop.sort.name" })
 export type Sort = keyof typeof SORTS
 
 /** What the customer asked the shop for. It lives in the address, so Back and a shared link bring it back */

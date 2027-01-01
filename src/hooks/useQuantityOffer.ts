@@ -2,10 +2,11 @@
 
 import { useEffect } from "react"
 import { selectItems, useCartStore } from "@/lib/cart/cart.store"
-import { itemCount, pieceWord } from "@/lib/cart/line-item"
+import { itemCount, onlyShirts } from "@/lib/cart/line-item"
 import { tierFor, type QuantityTier } from "@/lib/discounts/tiers"
 import type { GarmentContext } from "@/lib/print/garment"
-import { nounOf } from "@/lib/print/garment-words"
+import { isShirt } from "@/lib/print/garment-words"
+import { t } from "@/lib/texts"
 import { useQuantityTiers } from "./useQuantityTiers"
 
 export interface QuantityOffer {
@@ -26,6 +27,6 @@ export function useQuantityOffer(garment: GarmentContext): QuantityOffer {
   }, [])
   const inCart = itemCount(items)
   const count = inCart + garment.quantity
-  const shirts = nounOf(garment.shirtType) === "áo" && (items.length === 0 || pieceWord(items) === "áo")
-  return { tiers, count, inCart, tier: tierFor(tiers, count), piece: shirts ? "áo" : "sản phẩm" }
+  const shirts = isShirt(garment.shirtType) && (items.length === 0 || onlyShirts(items))
+  return { tiers, count, inCart, tier: tierFor(tiers, count), piece: shirts ? t("noun.shirt") : t("noun.product") }
 }

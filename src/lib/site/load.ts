@@ -2,6 +2,7 @@ import { serverWide } from "@/lib/server-wide"
 import { setOverrides, usableOverrides } from "@/lib/texts/overrides"
 import { DEFAULT_SITE } from "./defaults"
 import { readPage, readSite } from "./schema"
+import { setMaxQuantity } from "./selling"
 import type { ContentPage, Site } from "./types"
 import { callForContent } from "./upstream"
 
@@ -22,13 +23,19 @@ interface Kept {
 // The texts in use are kept for the whole process too; the two have to change together
 const kept = serverWide<Kept>("site", () => ({ last: null, failedAt: -Infinity, asking: null }))
 
+/** What code outside of components asks for as well */
+function apply({ texts, selling }: Site): void {
+  setOverrides(usableOverrides(texts))
+  setMaxQuantity(selling.maxQuantity)
+}
+
 async function ask(): Promise<Site> {
   try {
     const res = await callForContent("/site")
     if (!res.ok) throw new Error(`The backend answered ${res.status}`)
     const site = readSite(await res.json())
     kept.last = { at: Date.now(), site }
-    setOverrides(usableOverrides(site.texts))
+    apply(site)
     return site
   } catch (e) {
     console.error("[site]", e)
@@ -42,7 +49,7 @@ async function ask(): Promise<Site> {
 /** The last answer for a while, then what is true of any shop */
 function standIn(): Site {
   if (kept.last && Date.now() - kept.last.at < STALE_MS) return kept.last.site
-  if (kept.last) setOverrides({})
+  if (kept.last) apply(DEFAULT_SITE)
   kept.last = null
   return DEFAULT_SITE
 }

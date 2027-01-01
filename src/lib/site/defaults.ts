@@ -1,4 +1,5 @@
 import { DEFAULT_COLORS } from "./colors"
+import { DEFAULT_MAX_QUANTITY } from "./selling"
 import type { HomeSection, Site } from "./types"
 
 const SECTIONS: HomeSection[] = [
@@ -63,6 +64,7 @@ export const DEFAULT_SITE: Site = {
     ],
   },
   delivery: null,
+  selling: { maxQuantity: DEFAULT_MAX_QUANTITY, perPage: 12 },
   sections: SECTIONS,
   texts: {},
   pages: [],

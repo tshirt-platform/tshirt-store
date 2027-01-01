@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { Search, X } from "lucide-react"
 import { useShop } from "@/hooks/useShop"
+import { t } from "@/lib/texts"
 
 const PAUSE_MS = 350
 
@@ -39,21 +40,21 @@ export function SearchBox() {
         look(words)
       }}
     >
-      <label htmlFor="shop-search" className="sr-only">Tìm sản phẩm</label>
+      <label htmlFor="shop-search" className="sr-only">{t("search.label")}</label>
       <input
         id="shop-search"
         type="search"
         value={typed}
         maxLength={80}
         autoComplete="off"
-        placeholder="Tìm áo, túi, màu…"
+        placeholder={t("search.placeholder")}
         onChange={(e) => setTyped(e.target.value)}
         className="min-w-0 flex-1 bg-transparent px-4 text-lg font-semibold outline-offset-[-5px] placeholder:font-normal placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
       />
       {typed && (
         <button
           type="button"
-          aria-label="Xoá chữ đang tìm"
+          aria-label={t("search.clear")}
           onClick={() => {
             setTyped("")
             look("")
@@ -63,7 +64,7 @@ export function SearchBox() {
           <X className="size-5" aria-hidden />
         </button>
       )}
-      <button type="submit" aria-label="Tìm" className="grid w-14 place-items-center bg-ink text-white outline-offset-[-7px] hover:bg-black">
+      <button type="submit" aria-label={t("search.button")} className="grid w-14 place-items-center bg-ink text-white outline-offset-[-7px] hover:bg-black">
         <Search className="size-5" aria-hidden />
       </button>
     </form>

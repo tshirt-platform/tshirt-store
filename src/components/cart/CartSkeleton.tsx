@@ -1,8 +1,9 @@
 import { Skeleton } from "@/components/ui/skeleton"
+import { t } from "@/lib/texts"
 
 export function CartSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]" role="status" aria-label="Đang tải giỏ hàng">
+    <div className="grid gap-6 lg:grid-cols-[1fr_340px]" role="status" aria-label={t("cart.loading")}>
       <ul className="space-y-3">
         {[0, 1].map((i) => (
           <li key={i} className="flex gap-4 inked bg-white p-4">

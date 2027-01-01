@@ -8,6 +8,7 @@ import {
   type ShirtType,
 } from "@tshirt-platform/shared"
 import { findVariant, offeredSizes, whyNot, type VariantChoice } from "@/lib/product/variants"
+import { maxQuantity } from "@/lib/site/selling"
 import { t } from "@/lib/texts"
 import { buildEditorLayout, type EditorLayout } from "./editor-layout"
 import { garmentArt } from "./garment-art"
@@ -87,7 +88,7 @@ export const isColorAvailable = (garment: GarmentContext, color: GarmentColor): 
   colorProblem(garment, color) === null
 
 export function clampQuantity(n: number): number {
-  return Math.min(100, Math.max(1, Math.round(n)))
+  return Math.min(maxQuantity(), Math.max(1, Math.round(n)))
 }
 
 /** The sides this product is printed on, front first */

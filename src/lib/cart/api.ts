@@ -1,5 +1,7 @@
 import * as discounts from "@/lib/discounts/api"
+import { ShownError } from "@/lib/errors"
 import { medusa } from "@/lib/medusa"
+import { t } from "@/lib/texts"
 import type { CartLine } from "./line-item"
 
 export interface Cart {
@@ -105,7 +107,7 @@ export async function loadExistingCart(): Promise<Cart | null> {
 
 async function createCart(): Promise<Cart> {
   const { regions } = await medusa.store.region.list({ limit: 1 })
-  if (regions.length === 0) throw new Error("Chưa có khu vực bán hàng")
+  if (regions.length === 0) throw new ShownError(t("cart.error.noRegion"))
   const { cart } = await medusa.store.cart.create({ region_id: regions[0].id }, WITH_PRODUCT)
   storeCartId(cart.id)
   return asCart(cart)

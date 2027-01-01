@@ -3,7 +3,7 @@
 import { repair } from "@/hooks/useSelection"
 import { firstProblem, surfaceOf } from "@/lib/design/problems"
 import type { GarmentContext } from "@/lib/print/garment"
-import { PRINT_BROKEN_MESSAGE } from "@/lib/print/garment-words"
+import { printBrokenMessage } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { t } from "@/lib/texts"
@@ -15,7 +15,7 @@ export default function EditorNote({ garment }: { garment: GarmentContext }) {
   const moving = useDesignStore((s) => s.moving)
   const problem = moving ? null : firstProblem(objects, garment.color, layout ? surfaceOf(garment, layout) : undefined)
   const sheetHeight = useEditorUi((s) => s.sheetHeight)
-  const text = problem?.message ?? (garment.printBroken ? PRINT_BROKEN_MESSAGE : garment.configError ? t("note.defaultSizes") : null)
+  const text = problem?.message ?? (garment.printBroken ? printBrokenMessage() : garment.configError ? t("note.defaultSizes") : null)
   return (
     <div
       role="status"

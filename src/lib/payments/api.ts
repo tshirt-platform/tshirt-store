@@ -1,4 +1,7 @@
+import { askStore } from "@/lib/backend"
 import { env } from "@/lib/env"
+import { BackendError } from "@/lib/errors"
+import { t } from "@/lib/texts"
 
 export const PAY_METHODS = ["cod", "deposit", "full"] as const
 export type PayMethod = (typeof PAY_METHODS)[number]
@@ -26,28 +29,22 @@ export interface TransferPayment {
   transfer: { bank: string; account: string; holder: string; memo: string; amount: number; qr_url: string } | null
 }
 
-async function get<T>(path: string, fallback: string): Promise<{ status: number; body: T & { message?: string } }> {
-  const res = await fetch(`${env.NEXT_PUBLIC_MEDUSA_URL}${path}`, {
-    headers: { "x-publishable-api-key": env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY },
-    cache: "no-store",
-  })
-  const body = (await res.json().catch(() => ({}))) as T & { message?: string }
-  if (!res.ok && res.status !== 404) throw new Error(body.message ?? `${fallback} (${res.status})`)
-  return { status: res.status, body }
-}
-
 const isKnown = (o: PaymentOption) => PAY_METHODS.includes(o.id)
 
 export async function listPaymentOptions(): Promise<PaymentOption[]> {
-  const { body } = await get<{ payment_options?: PaymentOption[] }>("/store/payment-options", "Không tải được cách thanh toán")
-  return (body.payment_options ?? []).filter(isKnown)
+  const { payment_options } = await askStore<{ payment_options: PaymentOption[] }>("/payment-options")
+  return (payment_options ?? []).filter(isKnown)
 }
 
 /** Null when there is no such order, or it is not paid by transfer */
 export async function fetchTransferPayment(orderId: string): Promise<TransferPayment | null> {
-  const path = `/store/transfer-payments/${encodeURIComponent(orderId)}`
-  const { status, body } = await get<{ payment?: TransferPayment }>(path, "Không kiểm tra được thanh toán")
-  return status === 404 ? null : (body.payment ?? null)
+  try {
+    const { payment } = await askStore<{ payment: TransferPayment }>(`/transfer-payments/${encodeURIComponent(orderId)}`)
+    return payment ?? null
+  } catch (e) {
+    if (e instanceof BackendError && e.status === 404) return null
+    throw e
+  }
 }
 
 /** The QR picture as a file for the phone's share sheet; null when it cannot be had */
@@ -56,7 +53,7 @@ export async function fetchQrFile(orderId: string): Promise<File | null> {
     const res = await fetch(`${env.NEXT_PUBLIC_MEDUSA_URL}/store/transfer-payments/${encodeURIComponent(orderId)}/qr`, {
       headers: { "x-publishable-api-key": env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY },
     })
-    return res.ok ? new File([await res.blob()], "ma-qr-chuyen-khoan.png", { type: "image/png" }) : null
+    return res.ok ? new File([await res.blob()], `${t("qr.fileName")}.png`, { type: "image/png" }) : null
   } catch {
     return null
   }

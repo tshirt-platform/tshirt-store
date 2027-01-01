@@ -6,6 +6,7 @@ import type { GarmentColor } from "@tshirt-platform/shared"
 import { sizeProblem, sizesOf, withColor, withSize, type GarmentContext } from "@/lib/print/garment"
 import { madeColorNamed, recolored } from "@/lib/product/choice"
 import { normalize } from "@/lib/product/variants"
+import { t } from "@/lib/texts"
 
 function remember(garment: GarmentContext): void {
   const url = new URL(window.location.href)
@@ -29,7 +30,7 @@ export function useProductChoice(start: GarmentContext) {
   }, [start, askedColor, askedSize])
 
   // From an old link, or one written by hand
-  const missing = askedColor && !madeColorNamed(start, askedColor) ? `Sản phẩm này không làm màu ${askedColor.slice(0, 40)}.` : null
+  const missing = askedColor && !madeColorNamed(start, askedColor) ? t("buy.color.missing", { color: askedColor.slice(0, 40) }) : null
 
   return {
     garment,

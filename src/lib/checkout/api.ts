@@ -1,10 +1,12 @@
 import { medusa } from "@/lib/medusa"
 import { discountsOf, type Discount } from "@/lib/discounts/view"
-import { DISCOUNT_WORDS } from "@/lib/discounts/words"
-import { isNetworkError } from "@/lib/errors"
+import { askStore } from "@/lib/backend"
+import { BackendError, isNetworkError, ShownError } from "@/lib/errors"
 import { splitTotal } from "@/lib/payments/amounts"
 import { fetchTransferPayment, paymentPath, type PayMethod, type PaymentOption } from "@/lib/payments/api"
 import { formatVND } from "@/lib/format"
+import { readRefusal } from "@/lib/refusals"
+import { t } from "@/lib/texts"
 import type { CheckoutFormValues } from "./schema"
 
 export interface PlacedOrder {
@@ -117,7 +119,7 @@ export function summarizeOrder(order: CompletedOrder, wardName: string, province
 
 /**
  * Address → shipping → payment session → complete. A transfer is paid after the order exists, on its own page.
- * Throws with a message the customer can read.
+ * What it throws is for `friendlyError`.
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
   try {
@@ -129,7 +131,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
     })
     if (placed) return placed
     // Medusa counts the uses of a code as the very last thing, and says so in English
-    throw e instanceof Error && /^promotion /i.test(e.message) ? new Error(DISCOUNT_WORDS.ranOut) : e
+    throw e instanceof Error && /^promotion /i.test(e.message) ? new ShownError(t("checkout.error.codeRanOut")) : e
   }
 }
 
@@ -152,7 +154,7 @@ async function order(input: PlaceOrderInput): Promise<PlacedOrder> {
 
   const { cart } = await medusa.store.cart.retrieve(cartId)
   const total = Math.round(cart.total)
-  if (total !== input.total) throw new Error(DISCOUNT_WORDS.totalChanged(formatVND(total)))
+  if (total !== input.total) throw new ShownError(t("checkout.error.total", { total: formatVND(total) }))
   // Nothing to pay: Medusa takes the order without a payment, and a way to pay would only confuse
   if (total > 0) await medusa.store.payment.initiatePaymentSession(cart, { provider_id: payment.provider_id })
 
@@ -164,11 +166,10 @@ async function order(input: PlaceOrderInput): Promise<PlacedOrder> {
 
 /** Completing a cart again returns the order it became */
 async function completeCart(cartId: string): Promise<CompletedOrder> {
-  const result = await medusa.store.cart.complete(cartId)
-  if (result.type !== "order") {
-    throw new Error(result.error?.message ?? "Không hoàn tất được đơn hàng")
-  }
-  return result.order as unknown as CompletedOrder
+  const answer = await askStore<{ order: CompletedOrder; error: unknown }>(`/carts/${encodeURIComponent(cartId)}/complete`, { method: "POST" })
+  // Trouble with a payment comes with a status of 200
+  if (!answer.order) throw new BackendError(200, readRefusal(answer.error))
+  return answer.order
 }
 
 /** The order a cart has already become, paid the way it was placed; null while the cart is still open */

@@ -52,11 +52,11 @@ export function ProductCard({ product, color: start, wanted = false, heading: He
             {priceVaries && <span className="font-normal">{t("price.from")} </span>}
             {formatVND(price)}
           </p>
-          <p className="mt-1 text-sm text-ink-2">{[sizesText(sizes), sidesText(sides)].filter(Boolean).map((t) => t.replaceAll(" ", "\u00a0")).join(" · ")}</p>
-          {soldOut && <p className="mt-2 w-fit bg-ink px-2 py-0.5 text-sm font-semibold text-white">Đang hết hàng</p>}
+          <p className="mt-1 text-sm text-ink-2">{[sizesText(sizes), sidesText(sides)].filter(Boolean).map((words) => words.replaceAll(" ", "\u00a0")).join(" · ")}</p>
+          {soldOut && <p className="mt-2 w-fit bg-ink px-2 py-0.5 text-sm font-semibold text-white">{t("card.soldOut")}</p>}
         </div>
       </Link>
-      <div role="group" aria-label={`Màu ${title}`} className="mt-auto flex min-h-11 flex-wrap items-center px-1.5 pt-1.5 pb-2.5 lg:px-2.5">
+      <div role="group" aria-label={t("card.colors", { product: title })} className="mt-auto flex min-h-11 flex-wrap items-center px-1.5 pt-1.5 pb-2.5 lg:px-2.5">
         {colors.slice(0, SHOWN_COLORS).map((c) => {
           const active = chosen && c.name === color.name
           return (
@@ -66,7 +66,7 @@ export function ProductCard({ product, color: start, wanted = false, heading: He
           )
         })}
         {rest > 0 && (
-          <Link href={href} aria-label={`${title}: còn ${rest} màu nữa`} className="grid h-8 min-w-8 place-items-center px-1 text-sm font-semibold underline-offset-4 hover:underline sm:h-9">
+          <Link href={href} aria-label={t("card.moreColors", { product: title, count: rest })} className="grid h-8 min-w-8 place-items-center px-1 text-sm font-semibold underline-offset-4 hover:underline sm:h-9">
             +{rest}
           </Link>
         )}

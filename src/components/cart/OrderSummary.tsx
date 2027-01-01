@@ -29,27 +29,27 @@ export function OrderSummary({ cart, pending }: Props) {
   const { subtotal, discounts, other, total } = cartTotals(cart, false)
   return (
     <aside className="h-fit inked bg-white p-5 lg:sticky lg:top-24">
-      <h2 className="display text-3xl">Tóm tắt đơn hàng</h2>
+      <h2 className="display text-3xl">{t("cart.summary")}</h2>
       <TierHint tiers={tiers} count={count} piece={piece} className="mt-4" />
       <dl className={cn("mt-4 space-y-2 text-sm transition-opacity", pending && "opacity-50")} aria-busy={pending}>
         <div className="flex justify-between">
-          <dt className="text-muted-foreground">Tạm tính ({count} sản phẩm)</dt>
+          <dt className="text-muted-foreground">{t("cart.subtotal", { count })}</dt>
           <dd>{formatVND(subtotal)}</dd>
         </div>
         <DiscountRows discounts={discounts} other={other} piece={piece} />
         <div className="flex justify-between">
-          <dt className="text-muted-foreground">Phí vận chuyển</dt>
-          <dd className="text-muted-foreground">Tính khi thanh toán</dd>
+          <dt className="text-muted-foreground">{t("money.delivery")}</dt>
+          <dd className="text-muted-foreground">{t("cart.delivery")}</dd>
         </div>
         <div className="flex justify-between border-t border-line pt-3 text-base font-semibold">
-          <dt>Tổng cộng</dt>
+          <dt>{t("money.total")}</dt>
           <dd>{formatVND(total)}</dd>
         </div>
       </dl>
       <CodeField beforeDelivery />
       <ClosedNote cart className="mt-5" />
       <Button asChild={open} disabled={!open} size="lg" className="mt-5 w-full">
-        {open ? <Link href="/checkout">Tiến hành thanh toán</Link> : <span>{t("closed.button")}</span>}
+        {open ? <Link href="/checkout">{t("cart.checkout")}</Link> : <span>{t("closed.button")}</span>}
       </Button>
     </aside>
   )

@@ -8,8 +8,9 @@ import {
   type DesignSide,
   type GarmentColor,
 } from "@tshirt-platform/shared"
-import { nounOf } from "@/lib/print/garment-words"
-import { lazyTexts } from "@/lib/texts"
+import { isShirt } from "@/lib/print/garment-words"
+import { maxQuantity } from "@/lib/site/selling"
+import { lazyTexts, t } from "@/lib/texts"
 
 /** The slice of a Medusa cart line item this store reads */
 export interface CartLine {
@@ -95,25 +96,24 @@ export function itemCount(lines: CartLine[]): number {
 const SIDE_LABEL = lazyTexts({ front: "side.front", back: "side.back" })
 export const sideLabel = (side: "front" | "back") => SIDE_LABEL[side]
 
+/** Whether these are shirts and nothing else */
+export const onlyShirts = (lines: CartLine[]): boolean =>
+  lines.length > 0 && lines.every((l) => {
+    const type = parsePrintConfig(l.product?.metadata?.print_config)?.shirt_type
+    return type !== undefined && isShirt(type)
+  })
+
 /** What to count the lines in: "áo" when that is all there is */
-export function pieceWord(lines: CartLine[]): string {
-  const nouns = new Set(lines.map((l) => {
-    const config = parsePrintConfig(l.product?.metadata?.print_config)
-    return config?.shirt_type ? nounOf(config.shirt_type) : "sản phẩm"
-  }))
-  return nouns.size === 1 && nouns.has("áo") ? "áo" : "sản phẩm"
-}
+export const pieceWord = (lines: CartLine[]): string => (onlyShirts(lines) ? t("noun.shirt") : t("noun.product"))
 
 /** Image to show for a design: the preview, falling back to the print file */
 export function previewOf(design: DesignAsset): string {
   return design.preview_url ?? design.png_url
 }
 
-export const MAX_LINE_QUANTITY = 100
-
 export function clampQuantity(n: number): number {
   if (!Number.isFinite(n)) return 1
-  return Math.min(MAX_LINE_QUANTITY, Math.max(1, Math.floor(n)))
+  return Math.min(maxQuantity(), Math.max(1, Math.floor(n)))
 }
 
 /** Where to send a customer to change a saved design */

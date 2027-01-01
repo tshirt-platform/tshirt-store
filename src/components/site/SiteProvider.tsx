@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import { fetchShopState, type ShopState } from "@/lib/site/client-state"
+import { setMaxQuantity } from "@/lib/site/selling"
 import type { ShopStatus } from "@/lib/site/types"
 import { setOverrides } from "@/lib/texts/overrides"
 
@@ -10,6 +11,11 @@ const Status = createContext<ShopStatus>({ open: true, notice: "" })
 
 /** Whether the shop takes orders, and what it says about it when not */
 export const useShopStatus = (): ShopStatus => useContext(Status)
+
+function apply({ texts, maxQuantity }: ShopState): void {
+  setOverrides(texts)
+  setMaxQuantity(maxQuantity)
+}
 
 // With the 30 seconds of the server an edit is seen within a minute
 const FRESH_MS = 30_000
@@ -30,7 +36,7 @@ export function SiteProvider({ state, children }: { state: ShopState; children: 
     setGiven(state)
     setStatus(state.status)
     // On the server they are in use already, for every visitor alike
-    if (typeof window !== "undefined") setOverrides(state.texts)
+    if (typeof window !== "undefined") apply(state)
   }
 
   useEffect(() => {
@@ -44,7 +50,7 @@ export function SiteProvider({ state, children }: { state: ShopState; children: 
       askedAt.current = Date.now()
       const fresh = await fetchShopState(left.signal)
       if (!fresh || left.signal.aborted) return
-      setOverrides(fresh.texts)
+      apply(fresh)
       setStatus(fresh.status)
     }
     void ask()

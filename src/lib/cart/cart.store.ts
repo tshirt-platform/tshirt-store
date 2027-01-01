@@ -1,4 +1,6 @@
 import { create } from "zustand"
+import { friendlyError, ShownError } from "@/lib/errors"
+import { t } from "@/lib/texts"
 import * as api from "./api"
 import { clampQuantity, itemCount, type CartLine } from "./line-item"
 import { typedCode } from "./totals"
@@ -36,8 +38,6 @@ interface CartState {
 /** What is changed when it is not a line. Like a line, it is not repeated on a new cart once this one is ordered */
 const WHOLE_CART = "cart"
 
-const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
-
 export const useCartStore = create<CartState>((set, get) => {
   // One change at a time: an answer that overtook another would put old amounts back
   let last: Promise<unknown> = Promise.resolve()
@@ -67,7 +67,7 @@ export const useCartStore = create<CartState>((set, get) => {
   ): Promise<void> {
     if (!get().cart) await get().hydrate()
     const previous = get().cart
-    if (!previous) throw new Error(get().error ?? "Không mở được giỏ hàng")
+    if (!previous) throw new ShownError(get().error ?? t("cart.error.open"))
 
     set({ busyLineId: lineId, error: null, ...(optimistic ? { cart: optimistic(previous) } : {}) })
     try {
@@ -79,9 +79,9 @@ export const useCartStore = create<CartState>((set, get) => {
         set({ cart: null, busyLineId: null })
         await get().hydrate()
         if (lineId === null && get().cart) return mutate(null, null, run)
-        throw new Error("Giỏ hàng này đã được đặt thành đơn")
+        throw new ShownError(t("cart.error.ordered"))
       }
-      set({ ...(optimistic ? { cart: previous } : {}), busyLineId: null, error: message(e, "Không cập nhật được giỏ hàng") })
+      set({ ...(optimistic ? { cart: previous } : {}), busyLineId: null, error: friendlyError(e, t("cart.error.update")) })
       throw e
     }
   }
@@ -103,7 +103,7 @@ export const useCartStore = create<CartState>((set, get) => {
         const cart = stored.items.length > 0 ? await inTurn(() => api.refreshDiscounts(stored.id)).catch(() => stored) : stored
         set({ cart, status: "ready", placedCartId: api.readPlacedCartId(), ...lost(stored, cart) })
       } catch (e) {
-        set({ status: "error", error: message(e, "Không tải được giỏ hàng") })
+        set({ status: "error", error: friendlyError(e, t("cart.error.load")) })
       }
     },
 
@@ -128,7 +128,7 @@ export const useCartStore = create<CartState>((set, get) => {
     replaceDesign: (lineId, metadata) =>
       mutate(lineId, null, (id, cart) => {
         const line = cart.items.find((l) => l.id === lineId)
-        if (!line) throw new Error("Sản phẩm không còn trong giỏ hàng")
+        if (!line) throw new ShownError(t("cart.error.gone"))
         return api.updateLine(id, lineId, { quantity: line.quantity, metadata })
       }),
 

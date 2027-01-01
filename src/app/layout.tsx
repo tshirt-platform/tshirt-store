@@ -28,12 +28,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const { brand, status, texts } = await getSite()
+  const { brand, status, texts, selling } = await getSite()
   const look = { ...cssVariables(brand.colors), ...headingVariables(brand.headingFont), colorScheme: paletteOf(brand.colors).dark ? "dark" : "light" }
   return (
     <html lang="vi" style={look} className={`${fontClasses} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <SiteProvider state={{ status, texts: usableOverrides(texts) }}>
+        <SiteProvider state={{ status, texts: usableOverrides(texts), maxQuantity: selling.maxQuantity }}>
           {children}
           <Toaster />
         </SiteProvider>

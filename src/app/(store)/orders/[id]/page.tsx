@@ -16,11 +16,12 @@ import { orderLabel } from "@/lib/orders/api"
 import { paymentPath } from "@/lib/payments/api"
 import { boughtOf } from "@/lib/orders/artwork"
 import {
-  PAYMENT_METHOD_LABEL,
   deriveProgress,
   paymentLines,
+  paymentMethodLabel,
   trackingNumbers,
 } from "@/lib/orders/status"
+import { t } from "@/lib/texts"
 
 export default function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -28,7 +29,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
 
   if (!order && !error && !unknown) {
     return (
-      <div className="flex justify-center py-24" role="status" aria-label="Đang tải đơn hàng">
+      <div className="flex justify-center py-24" role="status" aria-label={t("order.loading")}>
         <Loader2 className="size-6 animate-spin" aria-hidden />
       </div>
     )
@@ -37,9 +38,9 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   if (!order) {
     return (
       <div className="mx-auto max-w-md px-4 py-12">
-        <h1 className="display text-6xl lg:text-8xl">Xem đơn hàng</h1>
+        <h1 className="display text-6xl lg:text-8xl">{t("order.ask.title")}</h1>
         <p className="text-muted-foreground mt-1 mb-6 text-sm">
-          {error ?? "Nhập email đã dùng khi đặt hàng để xem đơn này."}
+          {error ?? t("order.ask.advice")}
         </p>
         <OrderLookupForm
           initialOrder={id}
@@ -57,7 +58,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   const address = order.shipping_address
   const payNow = order.payment.transfer?.waiting === true && !progress.cancelled
 
-  const title = `Đơn hàng ${orderLabel(order)}`
+  const title = t("order.title", { number: orderLabel(order) })
 
   return (
     <>
@@ -71,36 +72,36 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
       )}
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <p>Đặt ngày {new Intl.DateTimeFormat("vi-VN", { dateStyle: "long" }).format(new Date(order.created_at))}</p>
+          <p>{t("order.date", { date: new Intl.DateTimeFormat("vi-VN", { dateStyle: "long" }).format(new Date(order.created_at)) })}</p>
           <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={refreshing}>
             <RefreshCw className={refreshing ? "size-4 animate-spin" : "size-4"} aria-hidden />
-            Cập nhật
+            {t("order.refresh")}
           </Button>
-          {error && <p role="alert" className="w-full text-sm text-destructive">Chưa cập nhật được: {error}</p>}
+          {error && <p role="alert" className="w-full text-sm text-destructive">{t("order.notRefreshed", { reason: error })}</p>}
         </header>
 
         {payNow && (
           <section className="flex flex-wrap items-center justify-between gap-3 border-[2.5px] border-ink bg-sun p-4">
             <p className="font-semibold">{paymentLines(order.payment)[0]}</p>
-            <Button asChild><Link href={paymentPath(order.id)}>Chuyển khoản</Link></Button>
+            <Button asChild><Link href={paymentPath(order.id)}>{t("order.transfer")}</Link></Button>
           </section>
         )}
 
         <section className="inked bg-white p-5">
-          <h2 className="mb-4 display text-3xl">Sản phẩm</h2>
+          <h2 className="mb-4 display text-3xl">{t("order.items")}</h2>
           <OrderItems items={order.items} jobs={order.jobs} />
           <dl className="mt-5 space-y-1.5 border-t border-line pt-4 text-sm">
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Tạm tính</dt>
+              <dt className="text-muted-foreground">{t("money.subtotal")}</dt>
               <dd>{formatVND(order.subtotal)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Phí vận chuyển</dt>
+              <dt className="text-muted-foreground">{t("money.delivery")}</dt>
               <dd>{formatVND(order.shipping_total)}</dd>
             </div>
             <DiscountRows discounts={order.discounts ?? []} other={(order.adjustment ?? 0) + sumOf(order.discounts ?? [])} />
             <div className="flex justify-between text-base font-semibold">
-              <dt>Tổng cộng</dt>
+              <dt>{t("money.total")}</dt>
               <dd>{formatVND(order.total)}</dd>
             </div>
           </dl>
@@ -108,7 +109,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
 
         <div className="grid gap-6 sm:grid-cols-2">
           <section className="inked bg-white p-5 text-sm">
-            <h2 className="mb-2 display text-3xl">Giao đến</h2>
+            <h2 className="mb-2 display text-3xl">{t("order.address")}</h2>
             {address ? (
               <p className="text-muted-foreground">
                 {address.name} · {address.phone}
@@ -116,14 +117,14 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
                 {[address.line, address.ward, address.province].filter(Boolean).join(", ")}
               </p>
             ) : (
-              <p className="text-muted-foreground">Chưa có địa chỉ</p>
+              <p className="text-muted-foreground">{t("order.noAddress")}</p>
             )}
-            {order.note && <p className="text-muted-foreground mt-2">Ghi chú: {order.note}</p>}
+            {order.note && <p className="text-muted-foreground mt-2">{t("order.note", { note: order.note })}</p>}
           </section>
           <section className="inked bg-white p-5 text-sm">
-            <h2 className="mb-2 display text-3xl">Thanh toán</h2>
+            <h2 className="mb-2 display text-3xl">{t("order.payment")}</h2>
             <p className="text-muted-foreground">
-              {PAYMENT_METHOD_LABEL[order.payment.method] ?? order.payment.method}
+              {paymentMethodLabel(order.payment.method)}
               {paymentLines(order.payment, progress.step === 3, progress.cancelled).map((line) => <span key={line} className="block">{line}</span>)}
             </p>
           </section>
@@ -131,7 +132,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
 
         <p className="text-center text-sm">
           <Link href="/orders" className="text-muted-foreground underline">
-            Tra cứu đơn hàng khác
+            {t("order.another")}
           </Link>
         </p>
       </div>

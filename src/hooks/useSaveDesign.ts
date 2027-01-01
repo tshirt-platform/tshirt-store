@@ -12,7 +12,7 @@ import { clearDraft } from "@/lib/design/draft"
 import { buildCartMetadata, type UploadedSide } from "@/lib/design/save"
 import { newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
 import { friendlyError } from "@/lib/errors"
-import { capital, nounOf, PRINT_BROKEN_MESSAGE, sizeText } from "@/lib/print/garment-words"
+import { capital, nounOf, printBrokenMessage, sizeText } from "@/lib/print/garment-words"
 import { t } from "@/lib/texts"
 
 /**
@@ -29,7 +29,7 @@ export function useSaveDesign() {
     if (!canvas || !garment) return
 
     if (garment.printBroken) {
-      toast.error(PRINT_BROKEN_MESSAGE)
+      toast.error(printBrokenMessage())
       return
     }
     const editing = garment.editLineItemId !== null

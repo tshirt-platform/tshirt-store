@@ -12,13 +12,13 @@ const HOMES_OF_WORDS = /^lib\/texts\/|^lib\/site\/defaults\.ts$|__tests__|^test\
 const DATA: Record<string, string[]> = {
   // Names that templates store for a font, the same in the backend; and letters that make a font load
   "lib/canvas/fonts.ts": ["Áp phích", "Cao", "Gọn", "Tròn", "Khối", "Khuôn", "Cổ điển", "Bảng hiệu", "Cọ", "Viết tay", "Aăâđêôơư ÁẮẤẾỐỚỨ ạậệộợự 0123"],
+  // Names of colours that a shop gives its variants: which one a card shows first
+  "components/product/ProductGrid.tsx": ["Đỏ", "Trắng", "Xanh lá", "Vàng"],
+  // What customers type in the search
+  "lib/product/search-words.ts": ["màu", "mầu", "cỡ"],
   // The title of a page that only the admin shows, inside a frame
   "app/template-preview/page.tsx": ["Xem thử mẫu"],
 }
-
-/** Parts of the shop whose words are still on their way to the catalog. Take a line out once it is done */
-const PENDING =
-  /^app\/\(store\)\/(cart|checkout|orders|products)\/|^components\/(cart|checkout|orders|payments|discounts|shop|product)\/|^lib\/(cart|checkout|orders|payments|discounts|product)\/|^lib\/print\/garment-words\.ts|^lib\/(errors|format)\.ts|^components\/ui\/dialog\.tsx|^hooks\/(useDelivery|usePaymentOptions|usePlacedOrder|useProductChoice|useQuantityOffer|useTrackedOrder|useTransferPayment)\.ts/
 
 const VIETNAMESE = /[À-ÖØ-öø-ỹ]/
 /** Attributes that are seen or read aloud, in whatever language */
@@ -51,7 +51,7 @@ describe("the code", () => {
   it("has no words for visitors outside the catalog", () => {
     const files = (readdirSync(SRC, { recursive: true }) as string[]).map((f) => f.replaceAll("\\", "/"))
     const left = files
-      .filter((f) => /\.tsx?$/.test(f) && !HOMES_OF_WORDS.test(f) && !PENDING.test(f))
+      .filter((f) => /\.tsx?$/.test(f) && !HOMES_OF_WORDS.test(f))
       .flatMap((f) => wordsIn(f, readFileSync(path.join(SRC, f), "utf8")).filter((w) => !DATA[f]?.includes(w)).map((w) => `${f}: ${w}`))
     expect(left).toEqual([])
   }, 30_000)
