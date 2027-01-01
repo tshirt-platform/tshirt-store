@@ -59,6 +59,7 @@ export default function DesignEditorRoot({ garment, offered, pictures }: Props) 
   const live = useDesignStore((s) => (s.garment?.productId === garment.productId && s.garment.editLineItemId === garment.editLineItemId ? s.garment : null))
   const { state: preview, open, close } = usePreview()
   const previewing = preview.phase !== "closed"
+  const loading = preview.phase === "loading"
   const exporting = useDesignStore((s) => s.exporting)
   const { opening, failed } = useLoadSavedDesign(garment.editLineItemId)
   const draft = useRestoreDraft()
@@ -66,9 +67,9 @@ export default function DesignEditorRoot({ garment, offered, pictures }: Props) 
   useDesignShortcuts(!previewing && !exporting && !covered)
 
   useEffect(() => {
-    useEditorUi.setState({ editor: { hidden: previewing, show: close } })
+    useEditorUi.setState({ editor: { hidden: previewing, busy: loading, show: close } })
     return () => useEditorUi.setState({ editor: null })
-  }, [previewing, close])
+  }, [previewing, loading, close])
 
   // Before the garment, whose arrival looks up the template of a link
   useEffect(() => useTemplates.setState(offered), [offered])

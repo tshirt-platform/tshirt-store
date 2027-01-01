@@ -6,7 +6,9 @@ const UNANSWERED = "tshirt.ai-pictures.sent.v1"
 /** The server forgets pictures after a week */
 const KEEP_MS = 6 * 24 * 3600_000
 
-const lastSchema = z.object({ id: z.string().min(1), prompt: z.string(), at: z.number() })
+const jobSchema = z.object({ id: z.string().min(1), prompt: z.string(), at: z.number() })
+/** `before` is the request to go back to when this one comes to nothing */
+const lastSchema = jobSchema.extend({ before: jobSchema.nullish() })
 export type LastPictures = z.infer<typeof lastSchema>
 
 const unansweredSchema = z.object({ key: z.uuid(), prompt: z.string().min(1), at: z.number() })
