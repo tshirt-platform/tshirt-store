@@ -1,9 +1,10 @@
 "use client"
 
 import { useRef } from "react"
-import { ImagePlus, Layers, Sparkles, Type } from "lucide-react"
+import { ImagePlus, Layers, Sparkles, Type, WandSparkles } from "lucide-react"
 import { useAddToDesign } from "@/hooks/useAddToDesign"
 import { selectObject } from "@/hooks/useSelection"
+import { useAiPictures } from "@/lib/store/ai-pictures.store"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi, type EditorPanel } from "@/lib/store/editor-ui.store"
 import { useTemplates } from "@/lib/store/templates.store"
@@ -18,6 +19,7 @@ export default function ToolRail({ hidden, canRecolor }: { hidden: boolean; canR
   const { addPicture, addWords } = useAddToDesign()
   const { panel, togglePanel } = useEditorUi()
   const hasTemplates = useTemplates((s) => s.templates.length > 0)
+  const canDraw = useAiPictures((s) => s.offer !== null)
   const fabric = useDesignStore((s) => s.garment?.color.hex)
 
   const opener = (name: EditorPanel) => ({
@@ -46,6 +48,11 @@ export default function ToolRail({ hidden, canRecolor }: { hidden: boolean; canR
       {hasTemplates && (
         <button {...opener("templates")} className={TOOL}>
           <Sparkles className="size-6" aria-hidden /> Mẫu
+        </button>
+      )}
+      {canDraw && (
+        <button {...opener("ai")} className={TOOL}>
+          <WandSparkles className="size-6" aria-hidden /> Vẽ AI
         </button>
       )}
       {canRecolor && (

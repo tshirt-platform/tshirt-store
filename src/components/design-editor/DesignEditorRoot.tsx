@@ -6,8 +6,10 @@ import { useDesignShortcuts } from "@/hooks/useDesignShortcuts"
 import { useRestoreDraft } from "@/hooks/useRestoreDraft"
 import { useLoadSavedDesign } from "@/hooks/useLoadSavedDesign"
 import { usePreview } from "@/hooks/usePreview"
+import type { PictureOffer } from "@/lib/ai-pictures/offer"
 import type { GarmentContext } from "@/lib/print/garment"
 import { nounOf } from "@/lib/print/garment-words"
+import { useAiPictures } from "@/lib/store/ai-pictures.store"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { useTemplates, type OfferedTemplates } from "@/lib/store/templates.store"
@@ -49,7 +51,9 @@ function Workbench({ garment, onPreview }: { garment: GarmentContext; onPreview:
   )
 }
 
-export default function DesignEditorRoot({ garment, offered }: { garment: GarmentContext; offered: OfferedTemplates }) {
+type Props = { garment: GarmentContext; offered: OfferedTemplates; pictures: PictureOffer }
+
+export default function DesignEditorRoot({ garment, offered, pictures }: Props) {
   const setGarment = useDesignStore((s) => s.setGarment)
   // The store's copy follows the colour and size chosen here; the prop is how it started
   const live = useDesignStore((s) => (s.garment?.productId === garment.productId && s.garment.editLineItemId === garment.editLineItemId ? s.garment : null))
@@ -61,8 +65,14 @@ export default function DesignEditorRoot({ garment, offered }: { garment: Garmen
   const covered = opening || draft.phase !== "idle"
   useDesignShortcuts(!previewing && !exporting && !covered)
 
+  useEffect(() => {
+    useEditorUi.setState({ editor: { hidden: previewing, show: close } })
+    return () => useEditorUi.setState({ editor: null })
+  }, [previewing, close])
+
   // Before the garment, whose arrival looks up the template of a link
   useEffect(() => useTemplates.setState(offered), [offered])
+  useEffect(() => useAiPictures.setState({ offer: pictures }), [pictures])
 
   // Once: the page hands over the same garment anew when it is refreshed, and starting again would wipe the design.
   // Another product or cart line gets an editor of its own, see DesignEditorLoader

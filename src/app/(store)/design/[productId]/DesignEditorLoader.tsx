@@ -1,6 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import type { PictureOffer } from "@/lib/ai-pictures/offer"
 import type { GarmentContext } from "@/lib/print/garment"
 import type { OfferedTemplates } from "@/lib/store/templates.store"
 
@@ -19,9 +20,10 @@ const DesignEditorRoot = dynamic(
 interface DesignEditorLoaderProps {
   garment: GarmentContext
   offered: OfferedTemplates
+  pictures: PictureOffer
 }
 
-export function DesignEditorLoader({ garment, offered }: DesignEditorLoaderProps) {
+export function DesignEditorLoader({ garment, offered, pictures }: DesignEditorLoaderProps) {
   // A new editor for each design: one that is reused could keep the art of the design before
-  return <DesignEditorRoot key={`${garment.productId}|${garment.editLineItemId ?? ""}`} garment={garment} offered={offered} />
+  return <DesignEditorRoot key={`${garment.productId}|${garment.editLineItemId ?? ""}`} garment={garment} offered={offered} pictures={pictures} />
 }

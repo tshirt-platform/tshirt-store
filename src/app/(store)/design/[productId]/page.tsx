@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { notFound } from "next/navigation"
+import { offeredPictures } from "@/lib/ai-pictures/offer"
 import { resolveGarment, type GarmentInput } from "@/lib/print/resolve-garment"
 import { getProduct } from "@/lib/product/detail"
 import { toVariantChoices } from "@/lib/product/variants"
@@ -24,12 +25,13 @@ export default async function DesignPage(props: {
   const blank = resolveGarment({ productId, search })
   const editing = blank.editLineItemId !== null
   // The design in a cart line can be looked at while the shop's server is away; a new one would start on the wrong garment
-  const [product, offered] = await Promise.all([
+  const [product, offered, pictures] = await Promise.all([
     getProduct(productId).catch((e: unknown) => {
       if (editing) return null
       throw e
     }),
     offeredTemplates(productId),
+    offeredPictures(),
   ])
   if (!product && !editing) notFound()
 
@@ -39,5 +41,5 @@ export default async function DesignPage(props: {
 
   // A cart line edited with stand-in measurements would be printed in the wrong place
   const lost = product === null
-  return <DesignEditorLoader garment={lost ? { ...garment, printBroken: true } : garment} offered={offered} />
+  return <DesignEditorLoader garment={lost ? { ...garment, printBroken: true } : garment} offered={offered} pictures={pictures} />
 }

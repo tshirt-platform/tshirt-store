@@ -8,10 +8,11 @@ import { colorProblem, type GarmentContext } from "@/lib/print/garment"
 import { designColors } from "@/lib/product/choice"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
+import AiPictures from "./AiPictures"
 import LayerList from "./LayerList"
 import TemplateList from "./TemplateList"
 
-const TITLE = { templates: "Mẫu có sẵn", layers: "Lớp", colors: "Màu vải" }
+const TITLE = { templates: "Mẫu có sẵn", ai: "Vẽ bằng AI", layers: "Lớp", colors: "Màu vải" }
 
 /** Opens beside the shirt on a desktop and under it on a phone, never over it */
 export default function SidePanel({ garment }: { garment: GarmentContext }) {
@@ -42,6 +43,7 @@ export default function SidePanel({ garment }: { garment: GarmentContext }) {
       </div>
       <div className="min-h-0 overflow-y-auto px-3 pb-3">
         {panel === "templates" && <TemplateList fabric={garment.color} />}
+        {panel === "ai" && <AiPictures fabric={garment.color} />}
         {panel === "layers" && <LayerList />}
         {panel === "colors" && (
           <ColorChoices

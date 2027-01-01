@@ -117,6 +117,17 @@ export async function addFile(easel: Easel, file: File): Promise<void> {
   }
 }
 
+/** A picture made for the customer. The scene holds it like their own file, so it outlives the one on the server */
+export async function addDrawnPicture(easel: Easel, picture: Blob, about: string): Promise<void> {
+  const url = URL.createObjectURL(picture)
+  try {
+    await addImage(easel, url, { label: about, vector: false })
+  } catch {
+    URL.revokeObjectURL(url)
+    throw new Error("Chưa đặt được ảnh này lên áo. Hãy thử lại.")
+  }
+}
+
 /**
  * Like a customer's own file: held as a blob, a saved design carries the picture along and no longer needs the
  * template it came from
