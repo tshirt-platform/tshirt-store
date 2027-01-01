@@ -11,12 +11,13 @@ const Status = createContext<ShopStatus>({ open: true, notice: "" })
 /** Whether the shop takes orders, and what it says about it when not */
 export const useShopStatus = (): ShopStatus => useContext(Status)
 
-const FRESH_MS = 60_000
+// With the 30 seconds of the server an edit is seen within a minute
+const FRESH_MS = 30_000
 
 /**
  * Gives the browser the shop's own texts before anything below is drawn, so that the first render is the same as
  * the server's. The layout is not asked for again when the visitor goes to another page, so an open tab asks for
- * itself: when it is used again or moves on, at most once a minute.
+ * itself: when it is used again or moves on, at most every half minute.
  */
 export function SiteProvider({ state, children }: { state: ShopState; children: ReactNode }) {
   const [given, setGiven] = useState<ShopState | null>(null)
