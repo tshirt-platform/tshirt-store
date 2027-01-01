@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { friendlyError } from "@/lib/errors"
 import { listPaymentOptions, type PayMethod, type PaymentOption } from "@/lib/payments/api"
+import { t } from "@/lib/texts"
 
 /** The ways to pay the shop offers now, and the one the customer picked: the first until they choose */
 export function usePaymentOptions() {
@@ -19,7 +20,7 @@ export function usePaymentOptions() {
         setOptions(list)
         setError(null)
       },
-      (e: unknown) => live && setError(friendlyError(e, "Không tải được cách thanh toán"))
+      (e: unknown) => live && setError(friendlyError(e, t("checkout.error.payment")))
     )
     return () => {
       live = false

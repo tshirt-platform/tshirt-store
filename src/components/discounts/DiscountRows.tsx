@@ -1,12 +1,13 @@
 import { formatVND } from "@/lib/format"
-import { DISCOUNT_WORDS } from "@/lib/discounts/words"
+import { discountName } from "@/lib/discounts/words"
 import type { Discount } from "@/lib/discounts/view"
+import { t } from "@/lib/texts"
 
 interface Props {
   discounts: Discount[]
   /** What else lies between the lines and the total; 0 leaves the row out */
   other?: number
-  /** "áo" or "sản phẩm" */
+  /** What the cart is counted in, see pieceWord */
   piece?: string
 }
 
@@ -16,13 +17,13 @@ export function DiscountRows({ discounts, other = 0, piece }: Props) {
     <>
       {discounts.map((d) => (
         <div key={d.code} className="flex justify-between gap-3">
-          <dt className="min-w-0 text-muted-foreground wrap-anywhere">{DISCOUNT_WORDS.name(d, piece)}</dt>
+          <dt className="min-w-0 text-muted-foreground wrap-anywhere">{discountName(d, piece)}</dt>
           <dd className="shrink-0 font-semibold">−{formatVND(d.amount)}</dd>
         </div>
       ))}
       {other !== 0 && (
         <div className="flex justify-between gap-3">
-          <dt className="text-muted-foreground">{DISCOUNT_WORDS.other}</dt>
+          <dt className="text-muted-foreground">{t("money.other")}</dt>
           <dd className="shrink-0">{formatVND(other)}</dd>
         </div>
       )}

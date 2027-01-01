@@ -5,6 +5,7 @@ import { toGarmentMeasurements, type DesignSide } from "@tshirt-platform/shared"
 import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { sidesOf, type GarmentContext } from "@/lib/print/garment"
 import { madeColors } from "@/lib/product/choice"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { GarmentPicture } from "./GarmentPicture"
 import { PrintFrame } from "./PrintFrame"
@@ -31,6 +32,12 @@ function Thumb({ label, active, onClick, children }: { label: string; active: bo
   )
 }
 
+function describe(garment: GarmentContext, product: string, shown: DesignSide | null): string {
+  if (!shown) return t("buy.view.photoOf", { product })
+  const side = SIDE_LABEL[shown].toLowerCase()
+  return madeColors(garment).length > 0 ? t("buy.view.drawingColor", { product, side, color: garment.color.name }) : t("buy.view.drawing", { product, side })
+}
+
 /** The product from the front and the back in the colour being chosen, and the shop's photos */
 export function ProductStage({ garment, title, photos, view, onView, onBroken }: Props) {
   const measurements = toGarmentMeasurements(garment.config)
@@ -45,7 +52,7 @@ export function ProductStage({ garment, title, photos, view, onView, onBroken }:
       <div className="flex flex-col lg:sticky lg:top-16 lg:h-[calc(100svh-7rem)]">
         <div
           role="img"
-          aria-label={side ? `${title}, ${SIDE_LABEL[side].toLowerCase()}${madeColors(garment).length > 0 ? `, màu ${garment.color.name}` : ""}` : `Ảnh ${title}`}
+          aria-label={describe(garment, title, side)}
           className={cn("relative min-h-0 overflow-clip max-lg:aspect-square lg:flex-1", roomy)}
         >
           {side ? (
@@ -56,17 +63,17 @@ export function ProductStage({ garment, title, photos, view, onView, onBroken }:
             photo && <Photo key={photo} src={photo} alt="" onBroken={onBroken} className="size-full object-contain" />
           )}
           {side && !garment.usesDefaultConfig && !printed.includes(side) && (
-            <p className="absolute top-4 left-4 bg-ink px-3 py-1.5 text-[15px] font-semibold text-white lg:left-8">{SIDE_LABEL[side]} không in</p>
+            <p className="absolute top-4 left-4 bg-ink px-3 py-1.5 text-[15px] font-semibold text-white lg:left-8">{t("buy.view.notPrinted", { side: SIDE_LABEL[side] })}</p>
           )}
         </div>
-        <div role="group" aria-label="Chọn hình để xem" className="flex shrink-0 gap-3 overflow-x-auto px-4 pt-1 pb-4 lg:px-8 lg:pb-6">
+        <div role="group" aria-label={t("buy.views")} className="flex shrink-0 gap-3 overflow-x-auto px-4 pt-1 pb-4 lg:px-8 lg:pb-6">
           {SIDES.map((s) => (
             <Thumb key={s} label={SIDE_LABEL[s]} active={side === s} onClick={() => onView(s)}>
               <GarmentPicture garment={measurements} hex={garment.color.hex} side={s} />
             </Thumb>
           ))}
           {photos.map((url, i) => (
-            <Thumb key={url} label={`Ảnh ${i + 1}`} active={photo === url} onClick={() => onView({ photo: url })}>
+            <Thumb key={url} label={t("buy.view.photo", { number: i + 1 })} active={photo === url} onClick={() => onView({ photo: url })}>
               <Photo src={url} alt="" onBroken={onBroken} className="size-full object-cover" />
             </Thumb>
           ))}

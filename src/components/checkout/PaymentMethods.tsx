@@ -2,6 +2,7 @@ import { Banknote, HandCoins, QrCode } from "lucide-react"
 import { splitTotal } from "@/lib/payments/amounts"
 import type { PayMethod, PaymentOption } from "@/lib/payments/api"
 import { formatVND } from "@/lib/format"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 
 interface Props {
@@ -16,21 +17,19 @@ const ICON: Record<PayMethod, typeof Banknote> = { cod: Banknote, deposit: HandC
 
 function wordsOf(option: PaymentOption, total: number | null): { title: string; hint: string } {
   const split = total === null ? null : splitTotal(option, total)
-  if (option.id === "cod") return { title: "Thanh toán khi nhận hàng (COD)", hint: "Trả tiền mặt cho người giao khi nhận áo" }
-  if (option.id === "full") {
-    return { title: "Chuyển khoản đủ", hint: "Quét mã QR sau khi đặt hàng, lúc nhận áo không phải trả gì" }
-  }
+  if (option.id === "cod") return { title: t("pay.cod.title"), hint: t("pay.cod.hint") }
+  if (option.id === "full") return { title: t("pay.full.title"), hint: t("pay.full.hint") }
   return {
-    title: `Đặt cọc ${option.percent}% bằng chuyển khoản`,
+    title: t("pay.deposit.title", { percent: option.percent ?? "" }),
     hint: split
-      ? `Chuyển trước ${formatVND(split.now)}, trả ${formatVND(split.later)} khi nhận áo`
-      : "Chuyển một phần trước, phần còn lại trả khi nhận áo",
+      ? t("pay.deposit.hint", { now: formatVND(split.now), later: formatVND(split.later) })
+      : t("pay.deposit.hintLoading"),
   }
 }
 
 export function PaymentMethods({ options, value, onChange, total }: Props) {
   return (
-    <div role="radiogroup" aria-label="Phương thức thanh toán" className="space-y-2">
+    <div role="radiogroup" aria-label={t("checkout.payment.choices")} className="space-y-2">
       {options.map((option) => {
         const Icon = ICON[option.id]
         const { title, hint } = wordsOf(option, total)

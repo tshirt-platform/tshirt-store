@@ -8,6 +8,7 @@ import { sideLabel } from "@/lib/cart/line-item"
 import type { TrackedItem, TrackedJob } from "@/lib/orders/api"
 import { jobLabel } from "@/lib/orders/status"
 import { sizeText } from "@/lib/print/garment-words"
+import { t } from "@/lib/texts"
 
 function OrderItem({ item, jobs }: { item: TrackedItem; jobs: TrackedJob[] }) {
   const [zoom, setZoom] = useState(false)
@@ -20,7 +21,7 @@ function OrderItem({ item, jobs }: { item: TrackedItem; jobs: TrackedJob[] }) {
         type="button"
         disabled={item.designs.length === 0}
         onClick={() => setZoom(true)}
-        aria-label={`Xem thiết kế ${item.title}`}
+        aria-label={t("order.line.view", { product: item.title })}
         className="bg-muted relative size-20 shrink-0 overflow-hidden border border-line enabled:cursor-zoom-in"
       >
         {cover && <Image src={cover} alt="" fill unoptimized sizes="80px" className="object-contain" />}
@@ -29,14 +30,13 @@ function OrderItem({ item, jobs }: { item: TrackedItem; jobs: TrackedJob[] }) {
         <p className="font-semibold">{item.title}</p>
         {garment && <p className="text-muted-foreground text-sm">{garment}</p>}
         <p className="text-muted-foreground text-sm">
-          SL {item.quantity} × {formatVND(item.unit_price)}
+          {t("order.line.price", { count: item.quantity, price: formatVND(item.unit_price) })}
         </p>
         {jobs.length > 0 && (
           <ul className="mt-1.5 flex flex-wrap gap-1.5">
             {jobs.map((j) => (
               <li key={j.id} className="border border-line px-2 py-0.5 text-sm">
-                {j.side ? `${sideLabel(j.side)}: ` : ""}
-                {jobLabel(j.status)}
+                {j.side ? t("order.line.job", { side: sideLabel(j.side), state: jobLabel(j.status) }) : jobLabel(j.status)}
               </li>
             ))}
           </ul>

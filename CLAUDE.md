@@ -178,6 +178,18 @@ No text a visitor can read or hear is written in a component. They are in `lib/t
 - Server and browser each keep one map of replaced texts, set before anything is drawn. An edit shows within 30 s on a new
   page and within a minute in an open tab (on its next navigation or when it is looked at again). Brand and menus of an open tab change on reload
 
+- `no-words-in-code.test.ts` reads all files and fails on a text outside the catalog. Its `DATA` list is for what is no text, such as names of colours
+- A noun is a text too ("áo" may become anything), so never compare one: `isShirt(type)`, `garment.shirtType === "other"`
+- Order numbers go through `orderNumber()`, and what a customer typed through `orderRef()`: a shop may write "DH-12" for "#12"
+
+### Errors Shown to Visitors
+- Every catch ends in `friendlyError(e, t("..."))`. Never show `e.message`: browsers, the SDK and Medusa speak English
+- An error we throw ourselves with a text for the customer is a `ShownError`
+- The backend sends a stable `code` beside its message, sometimes with `values`. `lib/refusals.ts` holds our text for each; a code it
+  does not know shows the backend's message. A new code there gets a line here
+- The Medusa SDK drops the code. Use `askStore()` (`lib/backend.ts`) for our own routes and wherever a refusal matters (completing a cart)
+- The most of one item (`maxQuantity()`) and products on a page (`selling.perPage` of `getSite()`) are settings of the shop
+
 ### Design Templates
 - They come from the backend; a shop edits them in its admin. `templatesFor(productId?)` in `lib/templates/list.ts` is the only way to list them (server only, kept for 30 s). It answers `[]` when there are none or the backend is away, and the page then leaves that part out. `offeredTemplates` also says which of the two it was
 - Pictures go through `/api/design-templates/:id/(picture|thumb)` so they never taint a canvas. The editor embeds them, so a saved scene outlives its template

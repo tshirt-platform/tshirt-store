@@ -1,5 +1,7 @@
+import { askStore } from "@/lib/backend"
 import type { Discount } from "@/lib/discounts/view"
-import { env } from "@/lib/env"
+import { ShownError } from "@/lib/errors"
+import { t } from "@/lib/texts"
 
 export interface TrackedJob {
   id: string
@@ -51,24 +53,27 @@ export interface TrackedOrder {
   jobs: TrackedJob[]
 }
 
+/** The order number the way this shop writes it, "#12" unless it chose something else */
+export const orderNumber = (number: number): string => t("order.number", { number: String(number) })
+
 /** The order number as customers know it, or the full id when there is no number */
-export const orderLabel = (o: Pick<TrackedOrder, "id" | "display_id">) => (o.display_id ? `#${o.display_id}` : o.id)
+export const orderLabel = (o: Pick<TrackedOrder, "id" | "display_id">) => (o.display_id ? orderNumber(o.display_id) : o.id)
+
+/** What a customer typed, as the backend knows the order: "DH-12" is 12 in a shop that writes numbers that way */
+export function orderRef(typed: string): string {
+  const text = typed.trim()
+  const [before, after = ""] = t("order.number", { number: "\n" }).toLowerCase().split("\n").map((s) => s.trim())
+  const low = text.toLowerCase()
+  if (!low.startsWith(before) || !low.endsWith(after)) return text
+  const number = text.slice(before.length, text.length - after.length).trim()
+  return /^\d+$/.test(number) ? number : text
+}
 
 /** Looks an order up by number and email; no account is involved */
-export async function lookupOrder(input: { order: string; email: string }): Promise<TrackedOrder> {
-  const res = await fetch(`${env.NEXT_PUBLIC_MEDUSA_URL}/store/order-lookup`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-publishable-api-key": env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY,
-    },
-    body: JSON.stringify({ order: input.order.trim(), email: input.email.trim() }),
-  })
-  const body = (await res.json().catch(() => ({}))) as { order?: TrackedOrder; message?: string }
-  if (!res.ok || !body.order) {
-    throw new Error(body.message ?? `Không tra cứu được đơn hàng (${res.status})`)
-  }
-  return body.order
+export async function lookupOrder({ order, email }: { order: string; email: string }): Promise<TrackedOrder> {
+  const found = await askStore<{ order: TrackedOrder }>("/order-lookup", { method: "POST", body: { order: orderRef(order), email: email.trim() } })
+  if (!found.order) throw new ShownError(t("lookup.error.failed"))
+  return found.order
 }
 
 const LOOKUP_KEY = "tshirt_order_lookup"

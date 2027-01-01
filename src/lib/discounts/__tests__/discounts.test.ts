@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { cartTotals, typedCode } from "@/lib/cart/totals"
 import { afterTier, nextTier, readTiers, tierFor, tierFrom } from "../tiers"
 import { discountsOf, sumOf } from "../view"
-import { DISCOUNT_WORDS } from "../words"
+import { discountName } from "../words"
 
 const TIERS = readTiers({ tiers: [{ from: 10, percent: 10 }, { from: 5, percent: 5 }] })
 
@@ -12,8 +12,9 @@ describe("discounts by quantity", () => {
     expect([1, 5, 10].map((n) => nextTier(TIERS, n)?.from ?? null)).toEqual([5, 10, null])
   })
 
-  it("says how many more it takes", () => {
-    expect(DISCOUNT_WORDS.more(TIERS[1].from - 7, "áo", TIERS[1])).toBe("Thêm 3 áo nữa để được giảm 10%.")
+  it("is named by what the cart is counted in, and a code by itself", () => {
+    expect(discountName({ code: "GIAM-TU-5-AO", tier_from: 5, amount: 1 }, "áo")).toBe("Giảm theo số lượng (từ 5 áo)")
+    expect(discountName({ code: "SALE10", tier_from: null, amount: 1 })).toBe("Mã SALE10")
   })
 
   it("never shows a part of a dong", () => {

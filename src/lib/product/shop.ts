@@ -5,9 +5,7 @@ import { pricedVariants } from "./choice"
 import { searchFor, wordsOf } from "./search-words"
 import type { ShopQuery } from "./shop-query"
 import { bySize } from "./sizes"
-import { normalize, whyNot } from "./variants"
-
-export const PER_PAGE = 12
+import { normalize, obstacleTo } from "./variants"
 
 export interface Choice<T> {
   value: T
@@ -41,7 +39,7 @@ function indexOf(p: CatalogItem): Indexed {
     colors: new Set(p.colors.map((c) => normalize(c.name))),
     sizes: new Set(p.sizes.map(normalize)),
     offers: p.offers.flatMap((o) =>
-      o.price === null ? [] : [{ color: o.color && normalize(o.color), size: o.size && normalize(o.size), price: o.price, open: whyNot(o) === null }]
+      o.price === null ? [] : [{ color: o.color && normalize(o.color), size: o.size && normalize(o.size), price: o.price, open: obstacleTo(o) === null }]
     ),
   }
   indexed.set(p, made)
@@ -79,13 +77,13 @@ const ORDER: Record<ShopQuery["sort"], (a: CatalogItem, b: CatalogItem) => numbe
 }
 
 /** One page of what was asked for. What is sold out comes last, whatever the order */
-export function browse(catalog: CatalogItem[], query: ShopQuery) {
+export function browse(catalog: CatalogItem[], query: ShopQuery, perPage: number) {
   const found = catalog
     .filter(matcher(query))
     .sort((a, b) => Number(a.soldOut) - Number(b.soldOut) || ORDER[query.sort](a, b))
-  const pages = Math.max(1, Math.ceil(found.length / PER_PAGE))
+  const pages = Math.max(1, Math.ceil(found.length / perPage))
   const page = Math.min(query.page, pages)
-  return { items: found.slice((page - 1) * PER_PAGE, page * PER_PAGE), total: found.length, page, pages }
+  return { items: found.slice((page - 1) * perPage, page * perPage), total: found.length, page, pages }
 }
 
 const STEPS = [10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000, 5_000_000]

@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useCartStore } from "@/lib/cart/cart.store"
 import { typedCode } from "@/lib/cart/totals"
-import { DISCOUNT_WORDS } from "@/lib/discounts/words"
 import { friendlyError } from "@/lib/errors"
+import { t } from "@/lib/texts"
 
 interface Props {
   disabled?: boolean
@@ -43,11 +43,11 @@ export function CodeField({ disabled, email, beforeDelivery }: Props) {
   function submit(e: FormEvent) {
     e.preventDefault()
     const wanted = typed.trim()
-    if (!wanted) return setError(DISCOUNT_WORDS.empty)
-    void run(() => useCartStore.getState().applyCode(wanted, email), DISCOUNT_WORDS.failed)
+    if (!wanted) return setError(t("discount.error.typeCode"))
+    void run(() => useCartStore.getState().applyCode(wanted, email), t("discount.error.failed"))
   }
 
-  const message = error ?? (dropped && !code ? DISCOUNT_WORDS.dropped(dropped) : null)
+  const message = error ?? (dropped && !code ? t("discount.dropped", { code: dropped }) : null)
   return (
     <div className="mt-4 border-t border-line pt-4 text-sm">
       {code ? (
@@ -55,23 +55,23 @@ export function CodeField({ disabled, email, beforeDelivery }: Props) {
           <Tag className="size-4 shrink-0" aria-hidden />
           <p className="min-w-0 flex-1">
             <span className="block font-semibold wrap-anywhere">{code}</span>
-            {beforeDelivery && !counts && <span className="text-muted-foreground block">{DISCOUNT_WORDS.atShipping}</span>}
+            {beforeDelivery && !counts && <span className="text-muted-foreground block">{t("discount.atShipping")}</span>}
           </p>
           <Button
             type="button"
             variant="ghost"
             size="icon"
             className="size-11"
-            aria-label={DISCOUNT_WORDS.remove(code)}
+            aria-label={t("discount.remove", { code })}
             disabled={working || disabled}
-            onClick={() => void run(() => useCartStore.getState().removeCode(), DISCOUNT_WORDS.notRemoved)}
+            onClick={() => void run(() => useCartStore.getState().removeCode(), t("discount.error.notRemoved"))}
           >
             {working ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <X className="size-4" aria-hidden />}
           </Button>
         </div>
       ) : (
         <form onSubmit={submit} noValidate>
-          <label htmlFor="discount-code" className="mb-1.5 block font-semibold">{DISCOUNT_WORDS.label}</label>
+          <label htmlFor="discount-code" className="mb-1.5 block font-semibold">{t("discount.label")}</label>
           <div className="flex gap-2">
             <Input
               id="discount-code"
@@ -80,7 +80,7 @@ export function CodeField({ disabled, email, beforeDelivery }: Props) {
                 setTyped(e.target.value)
                 setError(null)
               }}
-              placeholder={DISCOUNT_WORDS.placeholder}
+              placeholder={t("discount.placeholder")}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
@@ -91,7 +91,7 @@ export function CodeField({ disabled, email, beforeDelivery }: Props) {
               className="min-w-0 flex-1 uppercase placeholder:normal-case"
             />
             <Button type="submit" variant="outline" disabled={working || disabled} className="h-auto min-h-11 shrink-0">
-              {working ? <Loader2 className="size-4 animate-spin" aria-label={DISCOUNT_WORDS.apply} /> : DISCOUNT_WORDS.apply}
+              {working ? <Loader2 className="size-4 animate-spin" aria-label={t("discount.apply")} /> : t("discount.apply")}
             </Button>
           </div>
         </form>

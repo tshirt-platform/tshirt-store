@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { useCartStore } from "@/lib/cart/cart.store"
 import { listShippingChoices, type ShippingChoice } from "@/lib/checkout/shipping"
 import { friendlyError } from "@/lib/errors"
+import { t } from "@/lib/texts"
 
 /**
  * The ways of delivery and the one that is chosen: the cheapest until the customer picks. The choice goes onto the
@@ -22,7 +23,7 @@ export function useDelivery() {
     useCartStore.getState().setDelivery(id).catch((e: unknown) => {
       // Back to the one the amounts belong to
       setPicked(null)
-      toast.error(friendlyError(e, "Không chọn được cách giao hàng, vui lòng thử lại"))
+      toast.error(friendlyError(e, t("checkout.error.chooseShipping")))
     })
   }, [])
 
@@ -37,7 +38,7 @@ export function useDelivery() {
         // Chosen on an earlier visit, unless the shop does not offer it any more
         if (list.length > 0 && !list.some((c) => c.id === current)) choose(list[0].id)
       })
-      .catch((e: unknown) => live && setError(friendlyError(e, "Không tải được phương thức vận chuyển")))
+      .catch((e: unknown) => live && setError(friendlyError(e, t("checkout.error.shipping"))))
     return () => {
       live = false
     }

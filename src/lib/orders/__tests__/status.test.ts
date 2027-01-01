@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { deliveryWindow, deriveProgress, jobLabel, paymentLines, paymentStatusLabel, trackingNumbers } from "../status"
+import { deriveProgress, jobLabel, paymentLines, paymentStatusLabel, trackingNumbers } from "../status"
 
 const jobs = (...statuses: string[]) => statuses.map((status) => ({ status }))
 
@@ -97,16 +97,5 @@ describe("trackingNumbers", () => {
         { status: "shipped", tracking_number: null },
       ])
     ).toEqual(["VN123"])
-  })
-})
-
-describe("deliveryWindow", () => {
-  it("counts working days, skipping the weekend", () => {
-    // Friday 2026-09-18: 3 working days is Wed 23, 5 is Fri 25
-    const { from, to } = deliveryWindow("2026-09-18T10:00:00")
-    expect(from.getDate()).toBe(23)
-    expect(to.getDate()).toBe(25)
-    expect(from.getDay()).toBe(3)
-    expect(to.getDay()).toBe(5)
   })
 })

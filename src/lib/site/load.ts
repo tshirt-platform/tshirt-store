@@ -3,6 +3,7 @@ import { setOverrides, usableOverrides } from "@/lib/texts/overrides"
 import { DEFAULT_SITE } from "./defaults"
 import { setDesignSettings } from "./design"
 import { readPage, readSite } from "./schema"
+import { setMaxQuantity } from "./selling"
 import type { ContentPage, Site } from "./types"
 import { callForContent } from "./upstream"
 
@@ -24,9 +25,10 @@ interface Kept {
 const kept = serverWide<Kept>("site", () => ({ last: null, failedAt: -Infinity, asking: null }))
 
 /** What code outside of components asks for as well */
-function apply({ texts, design }: Site): void {
+function apply({ texts, selling, design }: Site): void {
   setOverrides(usableOverrides(texts))
   setDesignSettings(design)
+  setMaxQuantity(selling.maxQuantity)
 }
 
 async function ask(): Promise<Site> {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const sdk = vi.hoisted(() => ({
-  cart: { update: vi.fn(), addShippingMethod: vi.fn(), retrieve: vi.fn(), complete: vi.fn() },
+  cart: { update: vi.fn(), addShippingMethod: vi.fn(), retrieve: vi.fn() },
   fulfillment: { listCartOptions: vi.fn() },
   payment: { initiatePaymentSession: vi.fn() },
 }))
@@ -18,7 +18,9 @@ vi.stubGlobal("window", {
   },
 })
 
+import { friendlyError } from "@/lib/errors"
 import { recallLookup } from "@/lib/orders/api"
+import { t } from "@/lib/texts"
 import { recallOrder, rememberOrder } from "../remembered"
 import {
   afterOrderPath,
@@ -42,8 +44,11 @@ const form = {
 const COD = { id: "cod" as const, provider_id: "pp_system_default", percent: null }
 const OPEN = { id: "cart_1", total: 423000 }
 const CASH = { payment: "cod" as const, transferFirst: 0 }
-const fetchMock = vi.fn()
-vi.stubGlobal("fetch", fetchMock)
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+/** POST /store/carts/:id/complete, and the other route the store asks by itself: where the transfer of an order stands */
+const complete = vi.fn()
+const transfer = vi.fn()
+vi.stubGlobal("fetch", (url: string) => (url.endsWith("/store/carts/cart_1/complete") ? complete() : transfer(url)))
 
 const order: CompletedOrder = {
   id: "order_1",
@@ -62,7 +67,8 @@ beforeEach(() => {
   sdk.cart.update.mockReset().mockResolvedValue({})
   sdk.cart.addShippingMethod.mockReset().mockResolvedValue({})
   sdk.cart.retrieve.mockReset().mockResolvedValue({ cart: OPEN })
-  sdk.cart.complete.mockReset().mockResolvedValue({ type: "order", order })
+  complete.mockReset().mockImplementation(async () => reply({ type: "order", order }))
+  transfer.mockReset().mockImplementation(async () => reply({}, 404))
   sdk.fulfillment.listCartOptions.mockReset()
   sdk.payment.initiatePaymentSession.mockReset().mockResolvedValue({})
 })
@@ -109,7 +115,7 @@ describe("placeOrder", () => {
       sdk.cart.update,
       sdk.cart.addShippingMethod,
       sdk.payment.initiatePaymentSession,
-      sdk.cart.complete,
+      complete,
     ].map((f) => f.mock.invocationCallOrder[0])
     expect([...calls].sort((a, b) => a - b)).toEqual(calls)
 
@@ -135,15 +141,14 @@ describe("placeOrder", () => {
   it("shows the order that exists when its answer had got lost, paid the way it was placed", async () => {
     sdk.cart.update.mockRejectedValue(new Error("Cart cart_1 is already completed."))
     sdk.cart.retrieve.mockResolvedValue({ cart: { id: "cart_1", completed_at: "2026-12-31" } })
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ payment: { plan: "deposit", due: 212000 } })))
+    transfer.mockResolvedValue(reply({ payment: { plan: "deposit", due: 212000 } }))
     expect(await placeOrder(input)).toMatchObject({ id: "order_1", payment: "deposit", transferFirst: 212000 })
     expect(sdk.payment.initiatePaymentSession).not.toHaveBeenCalled()
   })
 
   it("does so at once when only the last answer was lost", async () => {
-    sdk.cart.complete.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    complete.mockRejectedValueOnce(new TypeError("Failed to fetch"))
     sdk.cart.retrieve.mockResolvedValueOnce({ cart: OPEN }).mockResolvedValue({ cart: { id: "cart_1", completed_at: "2026-12-31" } })
-    fetchMock.mockResolvedValue(new Response("{}", { status: 404 }))
     expect(await placeOrder(input)).toMatchObject({ id: "order_1", payment: "cod", transferFirst: 0 })
   })
 
@@ -157,20 +162,20 @@ describe("placeOrder", () => {
   it("does not order for another total than the customer saw", async () => {
     sdk.cart.retrieve.mockResolvedValue({ cart: { ...OPEN, total: 480000 } })
     await expect(placeOrder(input)).rejects.toThrow(/480\.000/)
-    expect(sdk.cart.complete).not.toHaveBeenCalled()
+    expect(complete).not.toHaveBeenCalled()
   })
 
   it("asks for no payment when everything was taken off", async () => {
     sdk.cart.retrieve.mockResolvedValue({ cart: { ...OPEN, total: 0 } })
-    sdk.cart.complete.mockResolvedValue({ type: "order", order: { ...order, total: 0 } })
+    complete.mockResolvedValue(reply({ type: "order", order: { ...order, total: 0 } }))
     const placed = await placeOrder({ ...input, total: 0, payment: { id: "deposit", provider_id: "pp_sepay_deposit", percent: 50 } })
     expect(sdk.payment.initiatePaymentSession).not.toHaveBeenCalled()
     expect(placed).toMatchObject({ total: 0, payment: "cod", transferFirst: 0 })
   })
 
   it("says in Vietnamese that a code ran out at the last moment", async () => {
-    sdk.cart.complete.mockRejectedValue(new Error("Promotion usage exceeds the limit."))
-    await expect(placeOrder(input)).rejects.toThrow(/hết lượt dùng/)
+    complete.mockResolvedValue(reply({ type: "not_allowed", message: "Promotion usage exceeds the limit." }, 400))
+    await expect(placeOrder(input)).rejects.toThrow(/hết lượt/)
   })
 
   it("does not send an empty note", async () => {
@@ -181,19 +186,22 @@ describe("placeOrder", () => {
   it("stops before completing when a step fails", async () => {
     sdk.cart.addShippingMethod.mockRejectedValue(new Error("no shipping"))
     await expect(placeOrder(input)).rejects.toThrow("no shipping")
-    expect(sdk.cart.complete).not.toHaveBeenCalled()
+    expect(complete).not.toHaveBeenCalled()
   })
 
-  it("surfaces Medusa's reason when the cart does not become an order", async () => {
-    sdk.cart.complete.mockResolvedValue({ type: "cart", error: { message: "Hết hàng" } })
-    await expect(placeOrder(input)).rejects.toThrow("Hết hàng")
+  it("keeps the code of a refusal, whether it comes with an error or with an open cart", async () => {
+    const shown = () => placeOrder(input).catch((e: unknown) => friendlyError(e, "fallback"))
+    complete.mockResolvedValue(reply({ type: "not_allowed", code: "deposit_changed", message: "x", values: { percent: 40 } }, 400))
+    expect(await shown()).toMatch(/40%/)
+    complete.mockResolvedValue(reply({ type: "cart", error: { message: "Not enough", code: "insufficient_inventory" } }))
+    expect(await shown()).toBe(t("fault.stock"))
   })
 })
 
 describe("after the order", () => {
   it("finds nothing for a cart that is still open", async () => {
     expect(await findPlacedOrder("cart_1")).toBeNull()
-    expect(sdk.cart.complete).not.toHaveBeenCalled()
+    expect(complete).not.toHaveBeenCalled()
   })
 
   it("goes to the transfer only when there is something to transfer", () => {

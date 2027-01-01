@@ -10,6 +10,7 @@ import { OrderSummary } from "@/components/cart/OrderSummary"
 import { PlacedOrderNotice } from "@/components/cart/PlacedOrderNotice"
 import { useCartStore, selectItems } from "@/lib/cart/cart.store"
 import { friendlyError } from "@/lib/errors"
+import { t } from "@/lib/texts"
 
 export default function CartPage() {
   const status = useCartStore((s) => s.status)
@@ -25,12 +26,12 @@ export default function CartPage() {
   }, [])
 
   const run = (task: Promise<void>) => task.catch((e: unknown) =>
-    toast.error(friendlyError(e, "Không cập nhật được giỏ hàng"))
+    toast.error(friendlyError(e, t("cart.error.update")))
   )
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
-      <h1 className="mb-6 display text-6xl lg:text-8xl">Giỏ hàng</h1>
+      <h1 className="mb-6 display text-6xl lg:text-8xl">{t("cart.title")}</h1>
 
       <PlacedOrderNotice />
 
@@ -39,7 +40,7 @@ export default function CartPage() {
       {status === "error" && (
         <div className="flex flex-col items-center gap-3 py-20 text-center">
           <p className="text-sm text-destructive">{error}</p>
-          <Button variant="outline" onClick={() => void hydrate()}>Thử lại</Button>
+          <Button variant="outline" onClick={() => void hydrate()}>{t("cart.retry")}</Button>
         </div>
       )}
 

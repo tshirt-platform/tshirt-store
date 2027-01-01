@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { Label } from "@/components/ui/label"
+import { t } from "@/lib/texts"
 
 interface Props {
   id: string
@@ -14,7 +15,7 @@ export function Field({ id, label, error, optional, children }: Props) {
     <div className="space-y-1.5">
       <Label htmlFor={id}>
         {label}
-        {optional && <span className="text-muted-foreground font-normal"> (không bắt buộc)</span>}
+        {optional && <span className="text-muted-foreground font-normal"> {t("form.optional")}</span>}
       </Label>
       {children}
       {error && (

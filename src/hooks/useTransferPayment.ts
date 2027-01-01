@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { friendlyError } from "@/lib/errors"
 import { fetchTransferPayment, type TransferPayment } from "@/lib/payments/api"
+import { t } from "@/lib/texts"
 
 const OFTEN_MS = 4_000
 /** Someone who left the page open overnight should not keep asking every few seconds */
@@ -35,7 +36,7 @@ export function useTransferPayment(orderId: string) {
         setError(null)
         again = found?.status === "waiting" || found?.status === "partial"
       } catch (e) {
-        if (live) setError(friendlyError(e, "Không kiểm tra được thanh toán"))
+        if (live) setError(friendlyError(e, t("transfer.error.check")))
       } finally {
         asking = false
         // Coming back from the banking app asks at once, see below

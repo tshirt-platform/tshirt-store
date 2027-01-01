@@ -5,7 +5,9 @@ import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field } from "@/components/checkout/Field"
-import { lookupOrder, type TrackedOrder } from "@/lib/orders/api"
+import { friendlyError } from "@/lib/errors"
+import { lookupOrder, orderNumber, type TrackedOrder } from "@/lib/orders/api"
+import { t } from "@/lib/texts"
 
 interface Props {
   initialOrder?: string
@@ -21,7 +23,7 @@ export function OrderLookupForm({ initialOrder = "", onFound }: Props) {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!order.trim() || !email.trim()) {
-      setError("Nhập mã đơn hàng và email đã dùng khi đặt hàng")
+      setError(t("lookup.error.incomplete"))
       return
     }
     setBusy(true)
@@ -29,23 +31,23 @@ export function OrderLookupForm({ initialOrder = "", onFound }: Props) {
     try {
       onFound(await lookupOrder({ order, email }), email.trim())
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tra cứu được đơn hàng")
+      setError(friendlyError(err, t("lookup.error.failed")))
       setBusy(false)
     }
   }
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <Field id="lookup-order" label="Mã đơn hàng">
+      <Field id="lookup-order" label={t("lookup.number")}>
         <Input
           id="lookup-order"
           value={order}
           onChange={(e) => setOrder(e.target.value)}
-          placeholder="Ví dụ: #12"
+          placeholder={t("lookup.number.example", { number: orderNumber(12) })}
           autoComplete="off"
         />
       </Field>
-      <Field id="lookup-email" label="Email đặt hàng">
+      <Field id="lookup-email" label={t("lookup.email")}>
         <Input
           id="lookup-email"
           type="email"
@@ -60,7 +62,7 @@ export function OrderLookupForm({ initialOrder = "", onFound }: Props) {
         </p>
       )}
       <Button type="submit" size="lg" className="w-full" disabled={busy}>
-        {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Tra cứu đơn hàng"}
+        {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : t("lookup.button")}
       </Button>
     </form>
   )

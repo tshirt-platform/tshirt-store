@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import { mixed, relatedTo, toCatalogItem, type CatalogItem } from "../catalog"
-import { browse, facetsOf, PER_PAGE, priceBands } from "../shop"
+import { browse, facetsOf, priceBands } from "../shop"
 import { filterCount, hrefOf, readQuery, samePrice, toggled } from "../shop-query"
 
 vi.mock("@/lib/medusa", () => ({ medusa: {} }))
@@ -41,7 +41,8 @@ const tee = product("tee", "Áo thun cổ tròn", "tshirt-basic", [
 const polo = product("polo", "Polo công ty", "polo", [{ color: "Đen", size: "M", price: 300_000 }], "2026-03-01")
 const gone = product("gone", "Áo hết hàng", "tshirt-basic", [{ color: "Đỏ", size: "M", price: 90_000, left: 0 }], "2026-02-01")
 const catalog = [gone, tee, polo]
-const ids = (search: Record<string, string | string[]>) => browse(catalog, readQuery(search)).items.map((p) => p.id)
+const PER_PAGE = 12
+const ids = (search: Record<string, string | string[]>) => browse(catalog, readQuery(search), PER_PAGE).items.map((p) => p.id)
 
 describe("the address of the shop", () => {
   it("brings back everything that was asked for", () => {
@@ -86,8 +87,8 @@ describe("browse", () => {
 
   it("goes to the last page when asked for one beyond it", () => {
     const many = Array.from({ length: PER_PAGE + 1 }, (_, i) => ({ ...tee, id: `t${i}` }))
-    expect(browse(many, readQuery({ page: "99" }))).toMatchObject({ page: 2, pages: 2, total: PER_PAGE + 1, items: [{ id: `t${PER_PAGE}` }] })
-    expect(browse([], readQuery({}))).toMatchObject({ page: 1, pages: 1, total: 0 })
+    expect(browse(many, readQuery({ page: "99" }), PER_PAGE)).toMatchObject({ page: 2, pages: 2, total: PER_PAGE + 1, items: [{ id: `t${PER_PAGE}` }] })
+    expect(browse([], readQuery({}), PER_PAGE)).toMatchObject({ page: 1, pages: 1, total: 0 })
   })
 })
 

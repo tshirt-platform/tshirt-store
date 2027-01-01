@@ -93,6 +93,10 @@ const site = z.object({
     footer: items(readMenuItem).catch(D.menus.footer),
   }).catch(D.menus),
   delivery: z.object({ min_days: days, max_days: days }).transform((d) => ({ min: Math.min(d.min_days, d.max_days), max: Math.max(d.min_days, d.max_days) })).nullable().catch(null),
+  selling: z.object({
+    max_quantity: z.number().int().min(1).max(100_000).catch(D.selling.maxQuantity),
+    per_page: z.number().int().min(1).max(200).catch(D.selling.perPage),
+  }).transform((s) => ({ maxQuantity: s.max_quantity, perPage: s.per_page })).catch(D.selling),
   home: z.object({ sections: items(readSection).transform(onceEach) }).transform((h) => h.sections).catch(D.sections),
   design: z.unknown().transform(readDesign),
   texts: z.record(z.string(), z.unknown()).transform((t) => Object.fromEntries(Object.entries(t).filter((e): e is [string, string] => typeof e[1] === "string"))).catch({}),

@@ -4,6 +4,7 @@ import type { GarmentMeasurements, ShirtType } from "@tshirt-platform/shared"
 import { GarmentPicture } from "@/components/product/GarmentPicture"
 import { useShop } from "@/hooks/useShop"
 import { TYPE_LABEL } from "@/lib/print/garment-words"
+import { t } from "@/lib/texts"
 
 export interface TypeTile {
   type: ShirtType
@@ -19,10 +20,10 @@ export function TypeTiles({ tiles, total }: { tiles: TypeTile[]; total: number }
   if (tiles.length === 0) return null
   const all = query.types.length === 0
   return (
-    <div role="group" aria-label="Loại sản phẩm" className="flex overflow-x-auto border-b-[2.5px] border-ink bg-white [scrollbar-width:none]">
+    <div role="group" aria-label={t("shop.types")} className="flex overflow-x-auto border-b-[2.5px] border-ink bg-white [scrollbar-width:none]">
       <button type="button" aria-pressed={all} onClick={() => ask({ types: [] })} className={TILE}>
         <span className="display grid h-14 place-items-center text-4xl tabular-nums lg:h-18 lg:text-5xl" aria-hidden>{total}</span>
-        Tất cả
+        {t("shop.types.all")}
       </button>
       {tiles.map(({ type, garment }) => {
         const active = query.types.includes(type)
