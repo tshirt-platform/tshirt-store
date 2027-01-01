@@ -1,4 +1,5 @@
 import { DEFAULT_COLORS } from "./colors"
+import { DEFAULT_DESIGN } from "./design-defaults"
 import type { HomeSection, Site } from "./types"
 
 const SECTIONS: HomeSection[] = [
@@ -64,6 +65,7 @@ export const DEFAULT_SITE: Site = {
   },
   delivery: null,
   sections: SECTIONS,
+  design: DEFAULT_DESIGN,
   texts: {},
   pages: [],
 }

@@ -9,8 +9,12 @@ import { nounOf } from "@/lib/print/garment-words"
 import { posterLines } from "@/lib/site/fit-text"
 import type { HeroSection } from "@/lib/site/types"
 import { t } from "@/lib/texts"
+import { cn } from "@/lib/utils"
 import { HeroShirt } from "./HeroShirt"
 import { useTryOn } from "./TryOn"
+
+/** Swatches that fit side by side on a phone */
+const ONE_ROW = 7
 
 /** Type a sentence and see it on a shirt. The shop's own poster stands behind it, as large as its words allow */
 export function Hero({ section, anchor }: { section: HeroSection; anchor: string }) {
@@ -50,7 +54,7 @@ export function Hero({ section, anchor }: { section: HeroSection; anchor: string
           />
           <button type="submit" className="max-w-1/2 truncate bg-ink px-6 text-lg font-semibold whitespace-nowrap text-white hover:bg-black">{button}</button>
         </div>
-        <ColorChoices noun={nounOf("tshirt")} colors={colors} selected={color} unavailable={() => null} onPick={pick} className="-ml-1.5 mt-4 flex-nowrap gap-0 max-lg:justify-between" />
+        <ColorChoices noun={nounOf("tshirt")} colors={colors} selected={color} unavailable={() => null} onPick={pick} className={cn("-ml-1.5 mt-4 gap-0", colors.length <= ONE_ROW && "flex-nowrap max-lg:justify-between")} />
         <Link href={href} className="mt-2 inline-flex h-11 items-center gap-2 font-semibold underline decoration-2 underline-offset-4">
           {t("home.hero.continue")} <ArrowRight className="size-5" aria-hidden />
         </Link>

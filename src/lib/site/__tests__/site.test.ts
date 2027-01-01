@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined)
   // What is kept for the whole process outlives the modules
   const all = globalThis as unknown as Record<symbol, unknown>
-  for (const name of ["site", "texts"]) delete all[Symbol.for(`tshirt-store.${name}`)]
+  for (const name of ["site", "texts", "design"]) delete all[Symbol.for(`tshirt-store.${name}`)]
 })
 afterEach(() => {
   vi.useRealTimers()

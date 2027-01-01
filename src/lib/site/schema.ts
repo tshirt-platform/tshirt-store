@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { DEFAULT_COLORS } from "./colors"
 import { DEFAULT_SITE } from "./defaults"
+import { readDesign } from "./design-schema"
 import { safeHref, sitePicture } from "./links"
 import { CONTACT_FIELDS, type Contact, type ContentPage, type HomeSection, type MenuItem, type PageLink, type Site } from "./types"
 
@@ -93,6 +94,7 @@ const site = z.object({
   }).catch(D.menus),
   delivery: z.object({ min_days: days, max_days: days }).transform((d) => ({ min: Math.min(d.min_days, d.max_days), max: Math.max(d.min_days, d.max_days) })).nullable().catch(null),
   home: z.object({ sections: items(readSection).transform(onceEach) }).transform((h) => h.sections).catch(D.sections),
+  design: z.unknown().transform(readDesign),
   texts: z.record(z.string(), z.unknown()).transform((t) => Object.fromEntries(Object.entries(t).filter((e): e is [string, string] => typeof e[1] === "string"))).catch({}),
   pages: items(readPageLink, 500).catch([]),
 })

@@ -12,7 +12,7 @@ import {
   Saira_Stencil_One,
 } from "next/font/google"
 import { within } from "@/lib/abort"
-import type { TextKey } from "@/lib/texts"
+import { designSettings } from "@/lib/site/design"
 
 // next/font needs one literal call per font. Files are only fetched when a font is first drawn.
 const bigShoulders = Big_Shoulders({ subsets: ["vietnamese"], preload: false })
@@ -35,25 +35,40 @@ const nameOf = (font: { style: { fontFamily: string } }) => font.style.fontFamil
 export interface DesignFont {
   family: string
   weight: number
-  /** What templates call it, here and in the backend. Never shown and never changed */
+  /** What templates and the shop's settings call it, here and in the backend. Never changed; customers read `name` */
   label: string
-  /** What the customer reads */
-  name: TextKey & `font.${string}`
 }
 
-/** Fonts a customer can print with. All of them have Vietnamese letters */
+/** Every font there is to print with. All of them have Vietnamese letters. A shop chooses which it offers */
 export const DESIGN_FONTS: DesignFont[] = [
-  { family: nameOf(bigShoulders), weight: 850, label: "Áp phích", name: "font.poster" },
-  { family: nameOf(oswald), weight: 600, label: "Cao", name: "font.tall" },
-  { family: nameOf(beVietnam), weight: 600, label: "Gọn", name: "font.neat" },
-  { family: nameOf(baloo), weight: 700, label: "Tròn", name: "font.round" },
-  { family: nameOf(bungee), weight: 400, label: "Khối", name: "font.block" },
-  { family: nameOf(stencil), weight: 400, label: "Khuôn", name: "font.stencil" },
-  { family: nameOf(playfair), weight: 800, label: "Cổ điển", name: "font.classic" },
-  { family: nameOf(lobster), weight: 400, label: "Bảng hiệu", name: "font.sign" },
-  { family: nameOf(pacifico), weight: 400, label: "Cọ", name: "font.brush" },
-  { family: nameOf(dancing), weight: 700, label: "Viết tay", name: "font.handwriting" },
+  { family: nameOf(bigShoulders), weight: 850, label: "Áp phích" },
+  { family: nameOf(oswald), weight: 600, label: "Cao" },
+  { family: nameOf(beVietnam), weight: 600, label: "Gọn" },
+  { family: nameOf(baloo), weight: 700, label: "Tròn" },
+  { family: nameOf(bungee), weight: 400, label: "Khối" },
+  { family: nameOf(stencil), weight: 400, label: "Khuôn" },
+  { family: nameOf(playfair), weight: 800, label: "Cổ điển" },
+  { family: nameOf(lobster), weight: 400, label: "Bảng hiệu" },
+  { family: nameOf(pacifico), weight: 400, label: "Cọ" },
+  { family: nameOf(dancing), weight: 700, label: "Viết tay" },
 ]
+
+export type NamedFont = DesignFont & { name: string }
+
+/** What the customer chooses from, in the shop's order and by the shop's names. `inUse` is there too if no longer offered */
+export function offeredFonts(inUse?: string): NamedFont[] {
+  const named = designSettings().fonts.flatMap(({ id, name, on }) => {
+    const font = DESIGN_FONTS.find((f) => f.label === id)
+    return font && (on || font.family === inUse) ? [{ ...font, name, on }] : []
+  })
+  return named.some((f) => f.on) ? named : DESIGN_FONTS.map((f) => ({ ...f, name: f.label }))
+}
+
+/** For new words */
+export function defaultFont(): DesignFont {
+  const offered = offeredFonts()
+  return offered.find((f) => f.label === designSettings().defaultFont) ?? offered[0]
+}
 
 /** Fonts only old designs use. Naming one here keeps its files in the build */
 export const RETIRED_FONTS = [nameOf(inter)]

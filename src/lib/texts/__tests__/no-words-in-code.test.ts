@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 const SRC = path.resolve(__dirname, "../../..")
 
 /** The catalog itself, what a shop starts with (edited in its admin), stand-ins of tests */
-const HOMES_OF_WORDS = /^lib\/texts\/|^lib\/site\/defaults\.ts$|__tests__|^test\//
+const HOMES_OF_WORDS = /^lib\/texts\/|^lib\/site\/(design-)?defaults\.ts$|__tests__|^test\//
 
 /** What has no catalog entry and why. Anything new belongs in lib/texts/catalog, not here */
 const DATA: Record<string, string[]> = {

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react"
 import { AlignCenter, AlignLeft, AlignRight } from "lucide-react"
 import { editObject, removeObject } from "@/hooks/useSelection"
-import { DESIGN_FONTS, loadDesignFont, type DesignFont } from "@/lib/canvas/fonts"
+import { loadDesignFont, offeredFonts, type DesignFont } from "@/lib/canvas/fonts"
 import { TEXT_FIELD_ID } from "@/lib/canvas/interaction"
 import { isText, setFont, setTextProps, type ObjectInfo } from "@/lib/canvas/objects"
 import { t } from "@/lib/texts"
@@ -53,7 +53,7 @@ export function FontControl({ object }: Props) {
   }
   return (
     <div role="group" aria-label={t("font.group")} className="grid gap-1 max-lg:-mx-3 max-lg:auto-cols-[4.5rem] max-lg:grid-flow-col max-lg:overflow-x-auto max-lg:px-3 lg:grid-cols-5">
-      {DESIGN_FONTS.map((font) => (
+      {offeredFonts(object.text?.family).map((font) => (
         <button
           key={font.family}
           type="button"
@@ -64,7 +64,7 @@ export function FontControl({ object }: Props) {
           <span className="block overflow-hidden text-xl leading-7 whitespace-nowrap" style={{ fontFamily: `"${font.family}"`, fontWeight: font.weight }} aria-hidden>
             {t("font.sample")}
           </span>
-          <span className="line-clamp-2 px-0.5 wrap-anywhere">{t(font.name)}</span>
+          <span className="line-clamp-2 px-0.5 wrap-anywhere">{font.name}</span>
         </button>
       ))}
     </div>

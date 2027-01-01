@@ -1,10 +1,11 @@
 import { showpiece, type CatalogItem } from "@/lib/product/catalog"
+import { designSettings } from "@/lib/site/design"
 import { ropeOf } from "@/lib/templates/rope"
 import { TemplateRope } from "./TemplateRope"
 
 /** What the top of the page needs to know of the shirt it prints on; the rest would only make the page heavier */
 export function heroShirt(catalog: CatalogItem[]): HeroProduct | null {
-  const shirt = showpiece(catalog)
+  const shirt = showpiece(catalog, designSettings().productId)
   return shirt && { id: shirt.id, colors: shirt.colors, garment: shirt.garment, mockups: shirt.mockups }
 }
 

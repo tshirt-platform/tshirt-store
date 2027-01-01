@@ -1,3 +1,5 @@
+import type { DesignSettings } from "./design"
+
 export interface BrandColors {
   ink: string
   accent: string
@@ -69,6 +71,7 @@ export interface Site {
   /** Working days until the shirt arrives; null when the shop promises none */
   delivery: { min: number; max: number } | null
   sections: HomeSection[]
+  design: DesignSettings
   /** Raw overrides of interface texts; lib/texts decides which are usable */
   texts: Record<string, string>
   pages: PageLink[]

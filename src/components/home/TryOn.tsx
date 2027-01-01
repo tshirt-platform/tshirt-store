@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { DEFAULT_GARMENT_COLORS, findGarmentColor, type GarmentColor } from "@tshirt-platform/shared"
 import { useWordsArtwork } from "@/hooks/useWordsArtwork"
+import { designSettings } from "@/lib/site/design"
 import { useHomeShirt } from "@/lib/store/home-shirt.store"
 import { t } from "@/lib/texts"
 import type { HeroProduct } from "./TemplatesOn"
@@ -27,11 +28,9 @@ export function useTryOn(): TryOnState {
   return state
 }
 
-const SHOWN_COLORS = 7
-
 /** The first few colours, with the one the shop starts with always among them */
 function shownColors(all: GarmentColor[]): GarmentColor[] {
-  const shown = all.slice(0, SHOWN_COLORS)
+  const shown = all.slice(0, designSettings().homeColors)
   const first = findGarmentColor(t("start.color"), all)
   return !first || shown.includes(first) ? shown : [...shown.slice(0, -1), first]
 }

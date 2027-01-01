@@ -5,7 +5,7 @@ import { stackWords, TALL, wordsBox } from "@/lib/design/words"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { t } from "@/lib/texts"
 import { applyPrintClip } from "./constraints"
-import { DESIGN_FONTS, loadDesignFont } from "./fonts"
+import { defaultFont, DESIGN_FONTS, loadDesignFont } from "./fonts"
 import { changed, describe, setWidthCm, userObjects } from "./objects"
 import { MAX_REDRAWN_PIXELS } from "./printed-dpi"
 import { fitLines, inksFor, type DesignTemplate, type TemplateLine } from "./templates"
@@ -49,7 +49,7 @@ async function place(easel: Easel, obj: FabricObject): Promise<void> {
 
 async function makeText(line: TemplateLine, { layout, color }: Easel) {
   const { Lettering } = await import("./lettering")
-  const font = DESIGN_FONTS.find((f) => f.label === line.font) ?? DESIGN_FONTS[0]
+  const font = DESIGN_FONTS.find((f) => f.label === line.font) ?? defaultFont()
   await loadDesignFont(font.family, font.weight)
   const text = new Lettering(line.text, {
     left: layout.width / 2 + (line.x ?? 0),
@@ -75,7 +75,7 @@ export async function addText(easel: Easel): Promise<void> {
   const spot = freeSpot(easel)
   const line = {
     text: t("start.words"),
-    font: DESIGN_FONTS[0].label,
+    font: defaultFont().label,
     color: "ink",
     width: NEW_TEXT_WIDTH,
     maxHeight: spot.height * 0.8,
@@ -89,7 +89,7 @@ export async function addSentence(easel: Easel, sentence: string): Promise<void>
   const text = stackWords(sentence)
   if (!text) return
   const { width, maxHeight, topFor } = wordsBox(easel.layout)
-  const own = await makeText({ text, font: DESIGN_FONTS[0].label, color: "ink", width, maxHeight, y: 0 }, easel)
+  const own = await makeText({ text, font: defaultFont().label, color: "ink", width, maxHeight, y: 0 }, easel)
   own.set({ top: topFor(own.getScaledHeight()) + own.getScaledHeight() / 2 })
   await place(easel, own)
 }

@@ -4,19 +4,9 @@ import { useState } from "react"
 import { editObject } from "@/hooks/useSelection"
 import { isLettering, isText, setStyle, setTextProps, type ObjectInfo } from "@/lib/canvas/objects"
 import { isLowContrast } from "@/lib/print/contrast"
+import { designSettings } from "@/lib/site/design"
 import { lazyTexts, t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
-
-const INKS = [
-  ["ink.white", "#FFFFFF"],
-  ["ink.black", "#141414"],
-  ["ink.red", "#C8102E"],
-  ["ink.orange", "#F26B1D"],
-  ["ink.yellow", "#FFC917"],
-  ["ink.green", "#00A878"],
-  ["ink.blue", "#1D4F91"],
-  ["ink.pink", "#FF5FA8"],
-] as const
 
 type Part = "fill" | "outline" | "block" | "band"
 const PARTS: Record<Part, string> = lazyTexts({ fill: "ink.fill", outline: "ink.outline", block: "ink.block", band: "ink.band" })
@@ -59,8 +49,7 @@ export function InkControl({ object, fabric }: { object: ObjectInfo; fabric: str
             <span className="inked mx-auto block aspect-square w-full max-w-7 rounded-full bg-[linear-gradient(135deg,#fff_46%,#c8102e_46%_54%,#fff_54%)] group-aria-pressed:shadow-[inset_0_0_0_3px_var(--ink)]" />
           </button>
         )}
-        {INKS.map(([key, hex]) => {
-          const name = t(key)
+        {designSettings().inks.map(({ name, hex }) => {
           const fades = !carried && isLowContrast(hex, behind)
           const label = fades && part === "fill" ? t("ink.hard", { color: name }) : name
           return (

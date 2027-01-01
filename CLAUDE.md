@@ -168,8 +168,11 @@ No text a visitor can read or hear is written in a component. They are in `lib/t
 - A link or bold part inside a sentence: `rich("product.pay", { link: <Link …>{t("product.payLink")}</Link> })`
 - At module level `t()` would keep the first answer for ever (ESLint refuses it). Use `lazyTexts({ front: "side.front" })`, which reads on each access
 - Vietnamese has no plurals: one text with `{count}`. Where the wording differs (none, one), use two keys and choose in code
-- Words that are stored or compared stay data and get a text next to them: a font's `label` is its id in saved scenes, `name` is the key
-  customers see. The same goes for colour names. `start.color` names the colour shown first; a garment without it starts with its first one
+- Words that are stored or compared stay data and get a text next to them: a font's `label` is its id in templates and settings, and
+  the shop gives it the name customers see. The same goes for colour names. `start.color` names the colour shown first; a garment without it starts with its first one
+- Inks, fonts, the home page shirt and its number of colours are settings, not texts: `designSettings()` in `lib/site/design.ts`, edited under
+  "Trình thiết kế". Like `t()` it works everywhere but not at module level. They are only an offer: scenes keep their own hex and font family,
+  so look a stored font up in `DESIGN_FONTS` (all there are) and list choices with `offeredFonts()`. New words use `defaultFont()`
 - A fault only a developer understands is an `InternalError` (`lib/internal-error.ts`): its reason is in `cause`, so customers never read it
 - `no-words-in-code.test.ts` fails on Vietnamese outside the catalog. Real data words go on its list with the reason
 - Server and browser each keep one map of replaced texts, set before anything is drawn. An edit shows within 30 s on a new
