@@ -33,19 +33,25 @@ export function usePreview() {
   const [state, setState] = useState<PreviewState>({ phase: "closed" })
   const renderer = useRef<MockupRenderer | null>(null)
 
+  /** Goes up when the preview is closed, so that one still being made does not come up afterwards */
+  const closings = useRef(0)
+
   const close = useCallback(() => {
+    closings.current += 1
     renderer.current?.dispose()
     renderer.current = null
     setState({ phase: "closed" })
   }, [])
-  useEffect(() => () => renderer.current?.dispose(), [])
+  useEffect(() => close, [close])
 
   const open = useCallback(async () => {
     const { garment } = useDesignStore.getState()
     if (!garment) return
+    const before = closings.current
+    const closed = () => closings.current !== before
     try {
       const sides = await collectSides(ARTWORK_SCALE)
-      if (!sides) return
+      if (!sides || closed()) return
       if (sides.length === 0) {
         toast.error(EMPTY_DESIGN_MESSAGE)
         return
@@ -55,6 +61,7 @@ export function usePreview() {
       const place = (side: DesignSide) =>
         placeArtwork(sides.find((s) => s.side === side)?.png ?? null, printed.includes(side) ? layoutForGarment(garment, side) : null)
       const [mockups, front, back] = await Promise.all([fetchMockups(garment.config.mockups), place("front"), place("back")])
+      if (closed()) return
 
       renderer.current?.dispose()
       renderer.current = null
@@ -66,6 +73,7 @@ export function usePreview() {
       }
       setState({ phase: "ready", preview: { sides, mockups, artwork: { front, back }, renderer: renderer.current } })
     } catch (e) {
+      if (closed()) return
       toast.error(friendlyError(e, "Không thể tạo bản xem trước"))
       close()
     }

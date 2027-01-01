@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import type { DesignSide } from "@tshirt-platform/shared"
 import { useCartStore } from "@/lib/cart/cart.store"
 import { useDesignStore } from "@/lib/store/design.store"
+import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { collectSides, EMPTY_DESIGN_MESSAGE } from "@/lib/design/collect"
 import { clearDraft } from "@/lib/design/draft"
 import { buildCartMetadata, type UploadedSide } from "@/lib/design/save"
@@ -41,6 +42,7 @@ export function useSaveDesign() {
     }
 
     setWorking(true)
+    useEditorUi.setState({ saving: true })
     try {
       const sides = await collectSides()
       if (!sides) return
@@ -84,6 +86,7 @@ export function useSaveDesign() {
       toast.error(friendlyError(e, "Không thể lưu thiết kế"))
     } finally {
       setWorking(false)
+      useEditorUi.setState({ saving: false })
     }
   }, [router])
 

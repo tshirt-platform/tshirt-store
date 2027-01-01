@@ -140,6 +140,56 @@ describe("what must not be lost", () => {
     expect(last().id).toBe("aipic_1")
   })
 
+  it("finds the earlier pictures when a job is found to have failed after a reload", async () => {
+    await first()
+    vi.resetModules()
+    kept.set("tshirt.ai-pictures.v1", JSON.stringify({ id: "aipic_2", prompt: "chó", at: Date.now(), before: last() }))
+    const { findPictures, state } = await load()
+    fetchMock.mockResolvedValueOnce(job("failed", { id: "aipic_2", message: "Hãy thử lại." }))
+    await settle(findPictures())
+    expect(last().id).toBe("aipic_1")
+    expect(state()).toMatchObject({ phase: "failed", lost: true })
+    fetchMock.mockResolvedValueOnce(job("done", { pictures: 1 })).mockImplementation(async () => picture())
+    expect(await settle(findPictures())).toBe(true)
+  })
+
+  it("remembers the request before each new one, one level deep", async () => {
+    const { drawPictures } = await first()
+    for (const id of ["aipic_2", "aipic_3"]) {
+      fetchMock.mockResolvedValueOnce(job("done", { id, pictures: 1 })).mockImplementationOnce(async () => picture())
+      await settle(drawPictures("light"))
+    }
+    expect(last()).toMatchObject({ id: "aipic_3", before: { id: "aipic_2" } })
+    expect(last().before).not.toHaveProperty("before")
+  })
+
+  it("leaves a newer request of another tab alone", async () => {
+    const { drawPictures } = await first()
+    fetchMock.mockResolvedValueOnce(job("running", { id: "aipic_2" })).mockImplementationOnce(async () => {
+      kept.set("tshirt.ai-pictures.v1", JSON.stringify({ id: "other-tab", prompt: "x", at: Date.now() }))
+      return job("failed", { id: "aipic_2", message: "x" })
+    })
+    await settle(drawPictures("light"))
+    expect(last().id).toBe("other-tab")
+  })
+
+  it("keeps the key of an unanswered request when another one is refused", async () => {
+    const { drawPictures, state } = await load()
+    const { useAiPictures } = await import("@/lib/store/ai-pictures.store")
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    await settle(drawPictures("light"))
+    useAiPictures.setState({ prompt: "con chó" })
+    fetchMock.mockResolvedValueOnce(Response.json({ message: "Ảnh trước vẫn đang được vẽ." }, { status: 429 }))
+    await settle(drawPictures("light"))
+    useAiPictures.setState({ prompt: "mèo phi hành gia" })
+    fetchMock.mockResolvedValueOnce(job("failed", { message: "x" }))
+    await settle(drawPictures("light"))
+    const [a, b, c] = posts().map((p) => p.request_key)
+    expect(c).toBe(a)
+    expect(b).not.toBe(a)
+    expect(state().phase).toBe("failed")
+  })
+
   it("uses the same key after a reload when the answer never came", async () => {
     const one = await load()
     // The page is closed while the request is on its way
