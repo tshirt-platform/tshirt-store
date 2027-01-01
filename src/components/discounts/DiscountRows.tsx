@@ -17,7 +17,7 @@ export function DiscountRows({ discounts, other = 0, piece }: Props) {
       {discounts.map((d) => (
         <div key={d.code} className="flex justify-between gap-3">
           <dt className="min-w-0 text-muted-foreground wrap-anywhere">{DISCOUNT_WORDS.name(d, piece)}</dt>
-          <dd className="shrink-0 font-semibold text-leaf">−{formatVND(d.amount)}</dd>
+          <dd className="shrink-0 font-semibold">−{formatVND(d.amount)}</dd>
         </div>
       ))}
       {other !== 0 && (
