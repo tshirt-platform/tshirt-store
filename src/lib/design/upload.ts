@@ -1,6 +1,8 @@
 import type { DesignSide } from "@tshirt-platform/shared"
 import { SceneBroken } from "@/lib/canvas/scene-broken"
 import { env } from "@/lib/env"
+import { BackendError, ShownError } from "@/lib/errors"
+import { readRefusal, refusalText } from "@/lib/refusals"
 import { t } from "@/lib/texts"
 import { embedSceneImages, restoreSceneImages } from "./scene-images"
 
@@ -35,11 +37,12 @@ export async function uploadDesignFile(
     body: blob,
   })
   if (!res.ok) {
-    const reason = await res.json().then((b: { message?: string }) => b.message).catch(() => undefined)
-    throw new Error(reason ? t("save.refused", { reason }) : t("save.status", { status: res.status }))
+    const refusal = readRefusal(await res.json().catch(() => null))
+    if (refusalText(refusal)) throw new BackendError(res.status, refusal)
+    throw new ShownError(refusal.message ? t("save.refused", { reason: refusal.message }) : t("save.status", { status: res.status }))
   }
   const { url } = (await res.json()) as { url?: string }
-  if (!url) throw new Error(t("save.noAddress"))
+  if (!url) throw new ShownError(t("save.noAddress"))
   return url
 }
 
@@ -51,10 +54,8 @@ export async function uploadDesignScene(json: string, request: { designId: strin
 
 const SCENE_URL = /\/designs\/([A-Za-z0-9-]{8,64})\/(front|back)\.json$/
 
-export class SceneUnavailable extends Error {
-  constructor(readonly status: number) {
-    super(t("open.status", { status }))
-  }
+export class SceneUnavailable extends BackendError {
+  override name = "SceneUnavailable"
 }
 
 /**
@@ -66,7 +67,7 @@ export async function fetchDesignScene(jsonUrl: string): Promise<string> {
   const res = match
     ? await fetch(designFileUrl(match[1], match[2] as DesignSide, "json"), { headers: headers() })
     : await fetch(jsonUrl)
-  if (!res.ok) throw new SceneUnavailable(res.status)
+  if (!res.ok) throw new SceneUnavailable(res.status, readRefusal(await res.json().catch(() => null)))
   const text = await res.text()
   try {
     return restoreSceneImages(text)

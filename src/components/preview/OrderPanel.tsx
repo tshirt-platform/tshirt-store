@@ -12,6 +12,7 @@ import { capital, nounOf } from "@/lib/print/garment-words"
 import { normalize } from "@/lib/product/variants"
 import { designColors } from "@/lib/product/choice"
 import { useDesignStore } from "@/lib/store/design.store"
+import { maxQuantity } from "@/lib/site/selling"
 import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { ColorChoices } from "./ColorChoices"
@@ -97,7 +98,7 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
               <Minus className="size-5" aria-hidden />
             </button>
             <output aria-live="polite" className="min-w-9 text-center font-semibold tabular-nums">{garment.quantity}</output>
-            <button type="button" aria-label={t("preview.buy.more", { noun })} disabled={garment.quantity >= 100} onClick={() => setQuantity(garment.quantity + 1)} className="grid size-12 place-items-center hover:bg-sun disabled:opacity-30">
+            <button type="button" aria-label={t("preview.buy.more", { noun })} disabled={garment.quantity >= maxQuantity()} onClick={() => setQuantity(garment.quantity + 1)} className="grid size-12 place-items-center hover:bg-sun disabled:opacity-30">
               <Plus className="size-5" aria-hidden />
             </button>
           </div>

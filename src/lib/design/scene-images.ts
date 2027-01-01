@@ -1,3 +1,5 @@
+import { ShownError } from "@/lib/errors"
+import { InternalError } from "@/lib/internal-error"
 import { t } from "@/lib/texts"
 import { blobToDataUrl, dataUrlToBlob, shrinkImage, type EncodedImage } from "./image-codec"
 
@@ -57,7 +59,7 @@ export async function embedSceneImages(
   for (const [i, { url, blob }] of originals.entries()) {
     const share = Math.floor(room / (originals.length - i))
     const image = blob.size <= share ? { blob, scaleX: 1, scaleY: 1 } : await shrink(url, blob.type, share)
-    if (!image) throw new Error(t("save.tooLarge"))
+    if (!image) throw new ShownError(t("save.tooLarge"))
 
     room -= image.blob.size
     images[String(i)] = await blobToDataUrl(image.blob)
@@ -82,7 +84,7 @@ export function restoreSceneImages(json: string): string {
     const src = srcOf(node)
     if (!src.startsWith(REF)) continue
     const dataUrl = images[src.slice(REF.length)]
-    if (!dataUrl) throw new Error(t("open.noPictures"))
+    if (!dataUrl) throw new InternalError("The scene lacks one of its pictures")
     if (!urls.has(src)) urls.set(src, URL.createObjectURL(dataUrlToBlob(dataUrl)))
     node.src = urls.get(src)
   }

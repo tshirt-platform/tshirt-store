@@ -3,6 +3,7 @@ import type { GarmentColor } from "@tshirt-platform/shared"
 import { withSvgSize } from "@/lib/design/svg-size"
 import { stackWords, TALL, wordsBox } from "@/lib/design/words"
 import type { EditorLayout } from "@/lib/print/editor-layout"
+import { ShownError } from "@/lib/errors"
 import { t } from "@/lib/texts"
 import { applyPrintClip } from "./constraints"
 import { defaultFont, DESIGN_FONTS, loadDesignFont } from "./fonts"
@@ -110,14 +111,14 @@ async function addImage(easel: Easel, src: string, { ai, ...about }: { label: st
 
 /** Puts a customer's file on the shirt. Throws with a message they can act on */
 export async function addFile(easel: Easel, file: File): Promise<void> {
-  if (!ACCEPTED_TYPES.includes(file.type)) throw new Error(t("add.type"))
-  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new Error(t("add.large", { size: MAX_FILE_MB }))
+  if (!ACCEPTED_TYPES.includes(file.type)) throw new ShownError(t("add.type"))
+  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new ShownError(t("add.large", { size: MAX_FILE_MB }))
   const url = URL.createObjectURL(await withSvgSize(file))
   try {
     await addImage(easel, url, { label: file.name.replace(/\.[^.]+$/, ""), vector: file.type === "image/svg+xml" })
   } catch {
     URL.revokeObjectURL(url)
-    throw new Error(t("add.unreadable"))
+    throw new ShownError(t("add.unreadable"))
   }
 }
 
@@ -128,7 +129,7 @@ export async function addDrawnPicture(easel: Easel, picture: Blob, about: string
     await addImage(easel, url, { label: about, vector: false, ai: true })
   } catch {
     URL.revokeObjectURL(url)
-    throw new Error(t("add.drawn"))
+    throw new ShownError(t("add.drawn"))
   }
 }
 
@@ -138,7 +139,7 @@ export async function addDrawnPicture(easel: Easel, picture: Blob, about: string
  */
 async function addPictureTemplate(easel: Easel, { src, name }: { src: string; name: string }): Promise<void> {
   const res = await fetch(src)
-  if (res.status === 404) throw new Error(t("add.templateGone"))
+  if (res.status === 404) throw new ShownError(t("add.templateGone"))
   let url = ""
   try {
     if (!res.ok) throw new Error(`Answered ${res.status}`)
@@ -147,7 +148,7 @@ async function addPictureTemplate(easel: Easel, { src, name }: { src: string; na
     await addImage(easel, url, { label: name, vector: false })
   } catch {
     if (url) URL.revokeObjectURL(url)
-    throw new Error(t("add.templateFailed"))
+    throw new ShownError(t("add.templateFailed"))
   }
 }
 

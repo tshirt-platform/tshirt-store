@@ -12,6 +12,15 @@ const sdk = {
     addShippingMethod: vi.fn(),
   },
 }
+// Lines are sent without the SDK, which drops the code of a refusal. Here they end up in the same place
+vi.mock("@/lib/backend", async (original) => ({
+  askStore: async (path: string, ask: { body: object }) => {
+    const [, cartId, lineId] = /^\/carts\/([^/]+)\/line-items(?:\/([^?]+))?/.exec(path) ?? []
+    if (!cartId) return (await original<typeof import("@/lib/backend")>()).askStore(path, ask)
+    const { body } = ask
+    return lineId ? sdk.cart.updateLineItem(cartId, lineId, body, {}) : sdk.cart.createLineItem(cartId, body, {})
+  },
+}))
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_MEDUSA_URL: "http://api.test", NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: "pk_test" } }))
 vi.mock("@/lib/medusa", () => ({ medusa: { store: sdk } }))
 

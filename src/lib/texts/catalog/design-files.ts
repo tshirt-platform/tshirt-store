@@ -23,6 +23,10 @@ export const designFiles = [
     "save.refused": ["Không lưu được thiết kế: {reason}", "{reason} do máy chủ trả về"],
     "save.status": ["Không lưu được thiết kế ({status})", "{status} là mã lỗi, ví dụ 502"],
     "save.noAddress": "Không lưu được thiết kế: máy chủ không trả về đường dẫn",
+    "save.tooMany": "Bạn lưu nhiều lần quá. Hãy đợi ít phút rồi lưu lại.",
+    "save.badFile": "Máy chủ không nhận tệp thiết kế này. Hãy thử lưu lại.",
+    "save.noStorage": ["Cửa hàng chưa cài nơi lưu thiết kế. Hãy báo cho cửa hàng.", "Khi chưa chọn nơi lưu ở Cài đặt > Lưu trữ file"],
+    "save.storage": "Kho lưu thiết kế đang gặp lỗi. Hãy thử lại sau ít phút.",
     "save.tooLarge": "Ảnh trong thiết kế quá lớn để lưu. Hãy dùng ảnh nhỏ hơn hoặc bớt ảnh.",
     "replace.title": ["Bỏ bản đã lưu trước?", "Hỏi khi khách lưu đè lên một thiết kế đã lưu"],
     "replace.text": "Mỗi {noun} chỉ nhớ được một thiết kế, và bạn đang có một bản khác lưu lúc {time}. Muốn giữ cả hai thì đừng lưu ở đây, hãy cho bản đang vẽ vào giỏ hàng.",
@@ -52,7 +56,5 @@ export const designFiles = [
     "open.sideGone": ["Sản phẩm này không còn in {side}, nên phần đó đã được bỏ ra.", "{side} là mặt trước hoặc mặt sau"],
     "open.sideGone.left": "Sản phẩm này không còn in {side}, nên phần đó đã được bỏ ra. Bạn vẫn thiết kế được {left}.",
     "open.unreadable": "Thiết kế đã lưu không đọc được",
-    "open.noPictures": "Thiết kế thiếu dữ liệu ảnh",
-    "open.status": ["Không tải được thiết kế ({status})", "{status} là mã lỗi, ví dụ 502"],
   }),
 ] as const

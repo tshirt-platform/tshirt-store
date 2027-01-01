@@ -1,3 +1,4 @@
+import { askStore } from "@/lib/backend"
 import * as discounts from "@/lib/discounts/api"
 import { ShownError } from "@/lib/errors"
 import { medusa } from "@/lib/medusa"
@@ -118,15 +119,16 @@ export async function loadOrCreateCart(): Promise<Cart> {
   return (await loadExistingCart()) ?? createCart()
 }
 
+const linesPath = (cartId: string, lineId?: string) =>
+  `/carts/${encodeURIComponent(cartId)}/line-items${lineId ? `/${encodeURIComponent(lineId)}` : ""}?fields=${WITH_PRODUCT.fields}`
+
+/** Not through the SDK, like updateLine: a refusal has to keep its code */
 export async function addLine(
   cartId: string,
   input: { variantId: string; quantity: number; metadata?: Record<string, unknown> }
 ): Promise<Cart> {
-  const { cart } = await medusa.store.cart.createLineItem(cartId, {
-    variant_id: input.variantId,
-    quantity: input.quantity,
-    metadata: input.metadata,
-  }, WITH_PRODUCT)
+  const body = { variant_id: input.variantId, quantity: input.quantity, metadata: input.metadata }
+  const { cart } = await askStore<{ cart: Cart }>(linesPath(cartId), { method: "POST", body })
   return asCart(cart)
 }
 
@@ -135,7 +137,7 @@ export async function updateLine(
   lineId: string,
   body: { quantity: number; metadata?: Record<string, unknown> }
 ): Promise<Cart> {
-  const { cart } = await medusa.store.cart.updateLineItem(cartId, lineId, body, WITH_PRODUCT)
+  const { cart } = await askStore<{ cart: Cart }>(linesPath(cartId, lineId), { method: "POST", body })
   return asCart(cart)
 }
 

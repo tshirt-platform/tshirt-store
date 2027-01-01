@@ -19,6 +19,7 @@ const TEXTS: Record<string, Words> = {
   insufficient_inventory: () => t("fault.stock"),
 
   cart_closed: () => t("cart.error.closed"),
+  too_many_of_one: ({ most }) => (most === undefined ? null : t("cart.error.tooMany", { most })),
   cart_empty: () => t("cart.error.empty"),
 
   discount_too_many: () => t("discount.error.tooMany"),
@@ -41,6 +42,35 @@ const TEXTS: Record<string, Words> = {
 
   order_lookup_incomplete: () => t("lookup.error.incomplete"),
   order_not_found: () => t("lookup.error.notFound"),
+
+  ai_resting: () => t("ai.resting"),
+  ai_failed: () => t("ai.failed"),
+  ai_busy: () => t("ai.crowded"),
+  ai_refused: () => t("ai.refused"),
+  ai_timeout: () => t("ai.timeout"),
+  ai_still_running: () => t("ai.stillRunning"),
+  ai_shop_limit: () => t("ai.limit.shop"),
+  ai_customer_limit: () => t("ai.limit.customer"),
+  ai_network_limit: () => t("ai.limit.network"),
+  ai_address_limit: () => t("ai.limit.address"),
+  ai_brand: ({ brand }) => (brand === undefined ? null : t("ai.brand", { brand })),
+  ai_not_a_person: () => t("ai.notPerson", { button: t("ai.draw") }),
+  ai_prompt_short: () => t("ai.short"),
+  ai_prompt_long: ({ count }) => (count === undefined ? null : t("ai.long", { count })),
+  ai_request_invalid: () => t("ai.invalid"),
+  ai_job_gone: () => t("ai.gone"),
+  ai_picture_gone: () => t("ai.gone"),
+  ai_pictures_busy: () => t("ai.downloads"),
+  ai_picture_unread: () => t("ai.unread"),
+
+  too_many_uploads: () => t("save.tooMany"),
+  upload_invalid: () => t("save.badFile"),
+  upload_bad_file: () => t("save.badFile"),
+  upload_too_large: () => t("save.tooLarge"),
+  storage_missing: () => t("save.noStorage"),
+  storage_failed: () => t("save.storage"),
+  design_not_found: () => t("open.cart.failed"),
+  design_unread: () => t("open.cart.failed"),
 }
 
 /** Null for a code we have no text for: the message of the backend is shown then */

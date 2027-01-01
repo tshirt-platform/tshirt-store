@@ -1,7 +1,7 @@
-import { friendlyError } from "@/lib/errors"
+import { BackendError, friendlyError, ShownError } from "@/lib/errors"
 import { useAiPictures } from "@/lib/store/ai-pictures.store"
 import { t } from "@/lib/texts"
-import { fetchPicture, fetchPictureJob, isGone, PictureRefusal, startPictures, type PictureJob } from "./api"
+import { fetchPicture, fetchPictureJob, isGone, PictureRefusal, refusalOf, startPictures, type PictureJob } from "./api"
 import { personToken } from "./person"
 import { readLast, readUnanswered, saveLast, saveUnanswered, visitorId, type Unanswered } from "./memory"
 
@@ -34,7 +34,7 @@ async function ended(job: PictureJob): Promise<PictureJob> {
     } catch (e) {
       if ((e instanceof PictureRefusal && e.status !== 429) || Date.now() > until) throw e
     }
-    if (now.status === "running" && Date.now() > until) throw new Error(t("ai.slow"))
+    if (now.status === "running" && Date.now() > until) throw new ShownError(t("ai.slow"))
   }
   return now
 }
@@ -61,9 +61,9 @@ async function follow(job: PictureJob, prompt: string): Promise<boolean> {
   try {
     const end = await ended(job)
     if (end.status === "failed") {
-      return fail(new Error(end.message ?? ""), goBack(job.id))
+      return fail(new BackendError(200, refusalOf(end)), goBack(job.id))
     }
-    if (end.pictures === 0) throw new PictureRefusal(t("ai.gone"), 404)
+    if (end.pictures === 0) throw new PictureRefusal(404, { code: "ai_picture_gone" })
     return show(await Promise.all(Array.from({ length: end.pictures }, (_, i) => fetchPicture(job.id, i))), prompt)
   } catch (e) {
     return fail(e, isGone(e) ? goBack(job.id) : true)
@@ -116,7 +116,7 @@ export async function findPictures(): Promise<boolean> {
   if (sent && !getState().lost) {
     // The customer decides: it may never have reached the server, and would then be drawn now
     if (!getState().prompt) setState({ prompt: sent.prompt })
-    return fail(new Error(t("ai.cutOff", { button: t("ai.draw") })), readLast() !== null)
+    return fail(new ShownError(t("ai.cutOff", { button: t("ai.draw") })), readLast() !== null)
   }
   const last = readLast()
   if (!last) return false

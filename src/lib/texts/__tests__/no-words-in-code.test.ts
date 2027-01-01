@@ -12,8 +12,6 @@ const HOMES_OF_WORDS = /^lib\/texts\/|^lib\/site\/(design-)?defaults\.ts$|__test
 const DATA: Record<string, string[]> = {
   // Names that templates store for a font, the same in the backend; and letters that make a font load
   "lib/canvas/fonts.ts": ["Áp phích", "Cao", "Gọn", "Tròn", "Khối", "Khuôn", "Cổ điển", "Bảng hiệu", "Cọ", "Viết tay", "Aăâđêôơư ÁẮẤẾỐỚỨ ạậệộợự 0123"],
-  // Names of colours that a shop gives its variants: which one a card shows first
-  "components/product/ProductGrid.tsx": ["Đỏ", "Trắng", "Xanh lá", "Vàng"],
   // What customers type in the search
   "lib/product/search-words.ts": ["màu", "mầu", "cỡ"],
   // The title of a page that only the admin shows, inside a frame

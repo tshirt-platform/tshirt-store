@@ -169,15 +169,14 @@ No text a visitor can read or hear is written in a component. They are in `lib/t
 - At module level `t()` would keep the first answer for ever (ESLint refuses it). Use `lazyTexts({ front: "side.front" })`, which reads on each access
 - Vietnamese has no plurals: one text with `{count}`. Where the wording differs (none, one), use two keys and choose in code
 - Words that are stored or compared stay data and get a text next to them: a font's `label` is its id in templates and settings, and
-  the shop gives it the name customers see. The same goes for colour names. `start.color` names the colour shown first; a garment without it starts with its first one
+  the shop gives it the name customers see. The same goes for colour names. `start.color` names the colour shown first; a garment without it starts with its first one.
+  `start.window` lists the colours the product cards show in turn
 - Inks, fonts, the home page shirt and its number of colours are settings, not texts: `designSettings()` in `lib/site/design.ts`, edited under
   "Trình thiết kế". Like `t()` it works everywhere but not at module level. They are only an offer: scenes keep their own hex and font family,
   so look a stored font up in `DESIGN_FONTS` (all there are) and list choices with `offeredFonts()`. New words use `defaultFont()`
 - A fault only a developer understands is an `InternalError` (`lib/internal-error.ts`): its reason is in `cause`, so customers never read it
-- `no-words-in-code.test.ts` fails on Vietnamese outside the catalog. Real data words go on its list with the reason
 - Server and browser each keep one map of replaced texts, set before anything is drawn. An edit shows within 30 s on a new
   page and within a minute in an open tab (on its next navigation or when it is looked at again). Brand and menus of an open tab change on reload
-
 - `no-words-in-code.test.ts` reads all files and fails on a text outside the catalog. Its `DATA` list is for what is no text, such as names of colours
 - A noun is a text too ("áo" may become anything), so never compare one: `isShirt(type)`, `garment.shirtType === "other"`
 - Order numbers go through `orderNumber()`, and what a customer typed through `orderRef()`: a shop may write "DH-12" for "#12"
@@ -187,7 +186,8 @@ No text a visitor can read or hear is written in a component. They are in `lib/t
 - An error we throw ourselves with a text for the customer is a `ShownError`
 - The backend sends a stable `code` beside its message, sometimes with `values`. `lib/refusals.ts` holds our text for each; a code it
   does not know shows the backend's message. A new code there gets a line here
-- The Medusa SDK drops the code. Use `askStore()` (`lib/backend.ts`) for our own routes and wherever a refusal matters (completing a cart)
+- The Medusa SDK drops the code. Use `askStore()` (`lib/backend.ts`) for our own routes and wherever a refusal matters (the lines of a cart, completing it)
+- For AI pictures only a `PictureRefusal` counts as the server's answer to a request. Any other fault keeps the `request_key`, with a code or without
 - The most of one item (`maxQuantity()`) and products on a page (`selling.perPage` of `getSite()`) are settings of the shop
 
 ### Design Templates

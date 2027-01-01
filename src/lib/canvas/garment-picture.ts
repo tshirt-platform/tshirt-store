@@ -1,5 +1,6 @@
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { within } from "@/lib/abort"
+import { ShownError } from "@/lib/errors"
 import { InternalError } from "@/lib/internal-error"
 import { luminance, toLinearRgb } from "@/lib/mockup/color"
 import type { ArtLayer, GarmentArt } from "@/lib/print/garment-art"
@@ -24,7 +25,7 @@ const PATIENCE_MS = 15_000
 async function loadImage(src: string): Promise<HTMLImageElement> {
   const img = new Image()
   img.src = src
-  await within(img.decode(), PATIENCE_MS, t("add.garment"))
+  await within(img.decode(), PATIENCE_MS, new ShownError(t("add.garment")))
   return img
 }
 

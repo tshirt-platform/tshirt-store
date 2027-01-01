@@ -1,3 +1,4 @@
+import { ShownError } from "@/lib/errors"
 import { t } from "@/lib/texts"
 
 /** Cloudflare Turnstile: tells people from programs, mostly without asking them anything */
@@ -6,7 +7,7 @@ const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=exp
 const PATIENCE_MS = 90_000
 /** For Cloudflare's script, which some networks swallow without an answer */
 const LOADING_MS = 20_000
-const trouble = () => new Error(t("ai.checkFailed"))
+const trouble = () => new ShownError(t("ai.checkFailed"))
 
 interface Turnstile {
   render: (box: HTMLElement, options: Record<string, unknown>) => string | undefined
@@ -50,7 +51,7 @@ function load(): Promise<Turnstile> {
   return loading
 }
 
-const closed = () => new Error(t("ai.checkClosed", { button: t("ai.draw") }))
+const closed = () => new ShownError(t("ai.checkClosed", { button: t("ai.draw") }))
 
 /** Where a box to tick would appear; null while there is no editor */
 let place: HTMLElement | null = null

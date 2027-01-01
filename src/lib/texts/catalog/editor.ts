@@ -75,6 +75,7 @@ export const editor = [
   }),
   group("Chọn sẵn cho khách", {
     "start.color": ["Trắng", "Màu vải được chọn trước ở trang chủ, trang sản phẩm và trang thiết kế. Ghi đúng tên màu của sản phẩm. Sản phẩm không có màu này thì lấy màu đầu tiên"],
+    "start.window": ["Đỏ, Trắng, Xanh lá, Vàng, Navy", "Màu vải của từng áo trong các ô sản phẩm, lần lượt từ trái sang rồi lặp lại. Cách nhau bằng dấu phẩy. Áo không có màu đó thì hiện màu đầu tiên của nó"],
     "start.words": ["Chữ của bạn", "Chữ có sẵn khi khách bấm công cụ Chữ"],
   }),
 ] as const

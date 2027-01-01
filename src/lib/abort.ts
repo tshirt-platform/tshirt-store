@@ -10,9 +10,9 @@ export function until<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
 }
 
 /** Rejects when the work takes longer than this */
-export function within<T>(work: Promise<T>, ms: number, message: string): Promise<T> {
+export function within<T>(work: Promise<T>, ms: number, why: string | Error): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(message)), ms)
+    const timer = setTimeout(() => reject(typeof why === "string" ? new Error(why) : why), ms)
     work.then(resolve, reject).finally(() => clearTimeout(timer))
   })
 }

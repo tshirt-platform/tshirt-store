@@ -32,6 +32,7 @@ export const cart = [
     "cart.error.ordered": "Giỏ hàng này đã được đặt thành đơn",
     "cart.error.gone": "Sản phẩm không còn trong giỏ hàng",
     "cart.error.closed": "Giỏ hàng này không còn mở. Hãy tải lại trang.",
+    "cart.error.tooMany": ["Mỗi món trong giỏ đặt được tối đa {most}. Hãy giảm số lượng rồi thử lại.", "{most} đặt ở Nội dung > Mở bán, giao hàng"],
     "cart.error.empty": "Giỏ hàng đang trống.",
     "cart.error.placedOrder": "Chưa mở được đơn, vui lòng thử lại",
   }),
