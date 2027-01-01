@@ -81,7 +81,7 @@ export function ViewStrip({ preview, views, current, color, hidden, onPick }: Pr
                 <ServerPicture preview={preview} view={view} color={color} width={240} alt="" />
               )}
             </span>
-            <span className="block truncate px-1">{view.kind !== "photo" ? view.label : view.side === "back" ? SIDE_LABEL.back : view.label.split(",")[0]}</span>
+            <span className="line-clamp-2 px-0.5 wrap-anywhere">{view.kind !== "photo" ? view.label : view.side === "back" ? SIDE_LABEL.back : view.label.split(",")[0]}</span>
           </button>
         )
       })}
