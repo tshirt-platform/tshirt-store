@@ -78,7 +78,7 @@ export function OrderStage({ title, progress, items, tracking }: Props) {
                 className={cn(
                   "relative flex h-14 w-full items-center justify-center gap-2 px-1 text-sm leading-tight font-semibold hover:bg-sun lg:text-base",
                   i > progress.step && "text-ink-2",
-                  i <= progress.step && "bg-leaf/25",
+                  i <= progress.step && "bg-leaf-soft",
                   i === step && "bg-ink text-white hover:bg-ink"
                 )}
               >

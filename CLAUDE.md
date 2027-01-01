@@ -151,14 +151,18 @@ Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
   `schema.ts` replaces field by field what cannot be used, so a page never breaks on shop content
 - **Every server page, layout, `generateMetadata` and route handler that shows words awaits `getSite()` first**: it also puts the
   shop's texts in use. A test checks this
-- Colours: five from the shop, the rest from `palette.ts`, set on `<html>`. Use the classes (`bg-pink` = the brand's accent; it brings
+- Colours: five from the shop, the rest from `derive-colors.ts` (ink first, every pair in `readingPairs()` at 4.5 or more), set by `palette.ts` on `<html>`. Use the classes (`bg-pink` = the brand's accent; it brings
   a readable text colour) or the variables, never a hex value. Canvas and three.js ask `brandColor("accent")` in the browser.
   `white` is the colour of cards, dark on a dark site: write `bg-[#fff]` where it has to be white (QR codes), and
   `shade` for lines and words on a light shirt. Ink choices and cloth are not brand colours
 - `display` and `poster` headings use the shop's font; `--font-display` stays Big Shoulders, which words are printed in
 - Words of any length: `headingSize` and `posterLines` in `fit-text.ts`. Links typed by a shop: `SiteLink`, `safeHref`, `liveLinks`. JSON-LD: `JsonLd`
 - Closed shop: `useShopStatus()` and `ClosedNote`. Designing and saving go on, ordering does not (the backend refuses it too)
-- Pages are at `/trang/[slug]`. `lib/markdown` makes data of markdown, never HTML. tshirt-backend has a copy for its preview: change both
+- Pages are at `/trang/[slug]`. `lib/markdown` makes data of markdown, never HTML. Its time has to grow
+  with the text, not its square (`work.steps` in the tests)
+- `derive-colors.ts` and `lib/markdown/{blocks,inline,marks}.ts` are the same files in tshirt-backend, `href.ts` is not. After a change copy
+  the file and its JSON (`derive-colors.json`, `fixture.json`, with the new SHA-256) there: a test in both repos compares the hashes
+- Every request to `/store/*`, pictures included, needs the publishable key
 
 ### Interface Texts
 No text a visitor can read or hear is written in a component. They are in `lib/texts/catalog/`, and a shop can replace each in its admin.

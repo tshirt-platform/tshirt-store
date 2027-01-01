@@ -50,7 +50,7 @@ export default function TransferPage({ params }: { params: Promise<{ id: string 
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-10">
       <header className="space-y-3" aria-live="polite">
         {payment.status === "paid" && (
-          <span className="flex size-14 items-center justify-center rounded-full bg-leaf text-white"><Check className="size-7" aria-hidden /></span>
+          <span className="flex size-14 items-center justify-center rounded-full bg-leaf"><Check className="size-7" aria-hidden /></span>
         )}
         <h1 className="display text-6xl lg:text-8xl">{payment.status === "paid" && payment.total === 0 ? t("transfer.free.title") : HEADING[payment.status]}</h1>
         <p className="max-w-2xl">{lead(payment)}</p>

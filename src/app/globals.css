@@ -22,6 +22,8 @@
   --color-stage: var(--stage);
   --color-select: var(--select);
   --color-shade: var(--shade);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-sun-soft: var(--sun-soft);
   /* What cards are made of, and words on ink; black is ink pressed. Only a dark site has other ones than white and black */
   --color-white: var(--paper);
   --color-black: var(--deep);
@@ -85,6 +87,9 @@
   /* Lines and words on a light shirt */
   --shade: var(--ink);
   --echo: var(--sun);
+  /* Marked parts of a card */
+  --leaf-soft: #bfe9dd;
+  --sun-soft: #ffe9a2;
   /* Words on a coloured ground */
   --on-pink: var(--ink);
   --on-leaf: var(--ink);

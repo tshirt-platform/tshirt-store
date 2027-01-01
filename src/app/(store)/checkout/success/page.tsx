@@ -63,7 +63,7 @@ function SuccessContent() {
           initial={{ scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 260, damping: 18 }}
-          className="flex size-16 items-center justify-center rounded-full bg-leaf text-white"
+          className="flex size-16 items-center justify-center rounded-full bg-leaf"
         >
           <Check className="size-8" aria-hidden />
         </motion.div>

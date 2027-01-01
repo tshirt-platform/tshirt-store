@@ -100,7 +100,7 @@ export function OnPeople({ title, note, anchor }: Props) {
         <Link href={href} className="h-14 self-start bg-pink px-7 leading-14 font-semibold shadow-[6px_6px_0_var(--sun)] transition-[translate,box-shadow] duration-100 active:translate-[3px] active:shadow-[3px_3px_0_var(--sun)]">
           {t("home.onPeople.button")}
         </Link>
-        {note && <p className="max-w-[60ch] text-[15px] text-white/80 wrap-anywhere">{note}</p>}
+        {note && <p className="max-w-[60ch] text-[15px] text-white wrap-anywhere">{note}</p>}
       </div>
     </section>
   )

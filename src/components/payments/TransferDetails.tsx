@@ -35,7 +35,7 @@ export function TransferDetails({ payment }: { payment: TransferPayment }) {
             <CopyRow label={t("transfer.bank")} value={transfer.bank} />
             <CopyRow label={t("transfer.holder")} value={transfer.holder} />
           </dl>
-          <p className="mt-3 bg-sun/40 p-3 text-sm">
+          <p className="mt-3 bg-sun-soft p-3 text-sm">
             {rich("transfer.keepMemo", { memo: <b>{transfer.memo}</b> })}
           </p>
         </div>
