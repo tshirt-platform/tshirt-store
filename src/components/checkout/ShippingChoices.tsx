@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 import { formatVND } from "@/lib/format"
-import type { ShippingChoice } from "@/lib/checkout/api"
+import type { ShippingChoice } from "@/lib/checkout/shipping"
 
 interface Props {
   choices: ShippingChoice[]

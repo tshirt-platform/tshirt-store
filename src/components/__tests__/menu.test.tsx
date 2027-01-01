@@ -6,6 +6,7 @@ import { DEFAULT_SITE } from "@/lib/site/defaults"
 import { liveLinks } from "@/lib/site/links"
 import type { Site } from "@/lib/site/types"
 
+vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_MEDUSA_URL: "http://api.test", NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: "pk_test" } }))
 vi.mock("@/lib/medusa", () => ({ medusa: {} }))
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }))
 

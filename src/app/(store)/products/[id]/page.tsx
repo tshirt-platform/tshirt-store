@@ -7,6 +7,7 @@ import { ClothFacts, OrderFacts, PrintFacts } from "@/components/product/Product
 import { ProductView } from "@/components/product/ProductView"
 import { RelatedProducts } from "@/components/product/RelatedProducts"
 import { TemplateSlot } from "@/components/product/TemplateSlot"
+import { offeredTiers } from "@/lib/discounts/offered"
 import { kindName } from "@/lib/print/garment-words"
 import { clothFacts, garmentOf, getProduct, photosOf } from "@/lib/product/detail"
 import { closedReason, madeColors, pricedVariants } from "@/lib/product/choice"
@@ -34,7 +35,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function ProductDetailPage(props: Props) {
   const { id } = await props.params
-  const [product, site] = await Promise.all([getProduct(id), getSite()])
+  const [product, tiers, site] = await Promise.all([getProduct(id), offeredTiers(), getSite()])
   if (!product) notFound()
 
   const garment = garmentOf(product)
@@ -65,7 +66,7 @@ export default async function ProductDetailPage(props: Props) {
           <li><Link href={kind.path} className="flex h-11 items-center px-2 underline underline-offset-4">{kind.name}</Link></li>
         </ol>
       </nav>
-      <ProductView key={product.id} start={garment} title={product.title} description={product.description ?? null} photos={photos}>
+      <ProductView key={product.id} start={garment} title={product.title} description={product.description ?? null} photos={photos} tiers={tiers}>
         <ClothFacts {...facts} />
         <PrintFacts garment={garment} />
         <Suspense>

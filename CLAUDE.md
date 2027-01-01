@@ -200,6 +200,16 @@ No text a visitor can read or hear is written in a component. They are in `lib/t
 - The deposit percentage the customer saw travels in the cart metadata (`deposit_percent`); the server refuses when it changed
 - The QR picture for the share sheet comes from `/store/transfer-payments/:id/qr`, because vietqr.app sends no CORS headers
 
+### Discounts
+- Every amount comes from the server: `cartTotals` (`lib/cart/totals.ts`) only reads the cart. `afterTier` in the preview is the one estimate
+- The chosen way of delivery goes onto the cart at once (`useDelivery`), so `cart.total` is what will be charged. `placeOrder` gets the total
+  that was on screen and stops when the server has another one
+- Opening the cart or checkout has the server work the discounts out again (`refreshDiscounts`), since the shop may have changed them
+- Cart changes run one after the other (`inTurn` in `cart.store`); `pending` dims the amounts meanwhile. `droppedCode` is a code that stopped working by itself
+- Codes go through `/store/carts/:id/discount-code`, never through the SDK's promotion calls: the backend refuses those
+- Discounts by quantity count everything in the cart. Product page: `offeredTiers` (server, kept 30 s); cart and preview: `useQuantityTiers`
+- All texts are in `lib/discounts/words.ts`. An order of 0 dong skips the payment
+
 ### 3D Scenes (three.js)
 - `src/lib/workshop/` draws the home page process, `src/lib/workshop/order/` the order page. Import `three` only from
   there, and load both with `import()` so that no other page downloads it

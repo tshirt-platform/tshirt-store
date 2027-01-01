@@ -1,17 +1,20 @@
 "use client"
 
 import { Loader2 } from "lucide-react"
+import { afterTier, type QuantityTier } from "@/lib/discounts/tiers"
 import { formatVND } from "@/lib/format"
 import { unitPrice, type GarmentContext } from "@/lib/print/garment"
 
 interface Props {
   garment: GarmentContext
+  /** The discount by quantity these pieces get together with those in the cart */
+  tier: QuantityTier | null
   working: boolean
   onAdd: () => void
 }
 
 /** Price and the one button that matters, always in reach */
-export function BuyBar({ garment, working, onAdd }: Props) {
+export function BuyBar({ garment, tier, working, onAdd }: Props) {
   const price = unitPrice(garment)
   const editing = garment.editLineItemId !== null
   const label = garment.printBroken ? "Tạm chưa đặt được" : editing ? "Cập nhật giỏ hàng" : garment.size ? "Thêm vào giỏ" : "Chọn size trước"
@@ -19,8 +22,8 @@ export function BuyBar({ garment, working, onAdd }: Props) {
     <div className="flex items-center gap-5 border-t-[2.5px] border-ink bg-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-6 pt-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 lg:px-10 lg:pb-6 lg:pt-4">
       {!editing && price !== null && (
         <p className="leading-tight">
-          <span className="block text-sm text-ink-2">{formatVND(price)} × {garment.quantity}</span>
-          <strong className="whitespace-nowrap text-xl font-semibold tabular-nums">{formatVND(price * garment.quantity)}</strong>
+          <span className="block text-sm text-ink-2">{formatVND(price)} × {garment.quantity}{tier && ` − ${tier.percent}%`}</span>
+          <strong className="whitespace-nowrap text-xl font-semibold tabular-nums">{formatVND(afterTier(price * garment.quantity, tier))}</strong>
         </p>
       )}
       <button

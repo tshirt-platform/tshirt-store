@@ -6,7 +6,9 @@ import { useSearchParams } from "next/navigation"
 import { motion } from "motion/react"
 import { Check, Copy } from "lucide-react"
 import { toast } from "sonner"
+import { DiscountRows } from "@/components/discounts/DiscountRows"
 import { Button } from "@/components/ui/button"
+import { sumOf } from "@/lib/discounts/view"
 import { formatVND } from "@/lib/format"
 import { paymentPath } from "@/lib/payments/api"
 import { parseRememberedOrder, readRememberedOrder } from "@/lib/checkout/remembered"
@@ -37,7 +39,8 @@ function SuccessContent() {
   }
 
   const free = order.total === 0
-  const adjustment = Math.round(order.total - order.subtotal - order.shippingTotal)
+  const discounts = order.discounts ?? []
+  const other = Math.round(order.total - order.subtotal - order.shippingTotal + sumOf(discounts))
   const byTransfer = !free && order.payment !== "cod"
   const shown = order.displayId ? `#${order.displayId}` : orderId
 
@@ -96,12 +99,7 @@ function SuccessContent() {
             <dt className="text-muted-foreground">Phí vận chuyển</dt>
             <dd>{formatVND(order.shippingTotal)}</dd>
           </div>
-          {adjustment !== 0 && (
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">Giảm giá và điều chỉnh</dt>
-              <dd>{formatVND(adjustment)}</dd>
-            </div>
-          )}
+          <DiscountRows discounts={discounts} other={other} />
           <div className="flex justify-between text-base font-semibold">
             <dt>{byTransfer || free ? "Tổng cộng" : "Tổng cộng (thu khi nhận hàng)"}</dt>
             <dd>{formatVND(order.total)}</dd>

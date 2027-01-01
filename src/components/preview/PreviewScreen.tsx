@@ -14,6 +14,7 @@ import { capital, nounOf } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
 import { cn } from "@/lib/utils"
 import { BuyBar } from "./BuyBar"
+import { useQuantityOffer } from "@/hooks/useQuantityOffer"
 import { OrderPanel } from "./OrderPanel"
 import { PhotoStage } from "./PhotoStage"
 import { ServerPicture } from "./ServerPicture"
@@ -51,6 +52,7 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
   const [zoomed, setZoomed] = useState(false)
   const view = closestView(views, picked, startSide)
   const { working, save } = useSaveDesign()
+  const offer = useQuantityOffer(garment)
 
   useEffect(() => {
     const offered = views.flatMap((v) => (v.kind === "photo" ? [v.mockup.id] : []))
@@ -126,9 +128,9 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
 
       <div className={cn("flex flex-col border-ink max-lg:border-t-[2.5px] max-lg:pb-28 lg:w-[27.5rem] lg:border-l-[2.5px]", working && "pointer-events-none")}>
         <div className="flex-1 lg:overflow-y-auto">
-          <OrderPanel garment={garment} sides={preview.sides} onEdit={onBack} />
+          <OrderPanel garment={garment} sides={preview.sides} offer={offer} onEdit={onBack} />
         </div>
-        <BuyBar garment={garment} working={working} onAdd={() => void save(pictureOf)} />
+        <BuyBar garment={garment} tier={offer.tier} working={working} onAdd={() => void save(pictureOf)} />
       </div>
     </div>
   )

@@ -3,16 +3,21 @@
 import { useState } from "react"
 import Image from "next/image"
 import { ChevronDown, Loader2 } from "lucide-react"
+import { CodeField } from "@/components/discounts/CodeField"
+import { DiscountRows } from "@/components/discounts/DiscountRows"
 import { Button } from "@/components/ui/button"
 import { formatVND } from "@/lib/format"
-import { previewOf, readDesign, sideLabel, lineSubtotal, type CartLine } from "@/lib/cart/line-item"
+import { pieceWord, previewOf, readDesign, sideLabel, lineSubtotal, type CartLine } from "@/lib/cart/line-item"
+import type { CartTotals } from "@/lib/cart/totals"
 import { cn } from "@/lib/utils"
 
 interface Props {
   items: CartLine[]
-  subtotal: number
-  /** null until the customer has a shipping option to price */
-  shipping: number | null
+  totals: CartTotals
+  /** The amounts are being worked out again */
+  pending: boolean
+  /** From the form, for codes that are counted per customer */
+  email: string | null
   formId: string
   /** What is transferred first and what is paid on delivery; null until a way to pay is chosen */
   split: { now: number; later: number } | null
@@ -30,10 +35,10 @@ function Thumb({ line }: { line: CartLine }) {
   )
 }
 
-export function CheckoutSummary({ items, subtotal, shipping, formId, split, submitting, canSubmit }: Props) {
+export function CheckoutSummary({ items, totals, pending, email, formId, split, submitting, canSubmit }: Props) {
   // On a phone the list is folded away so the form comes first; from lg up it is always shown
   const [open, setOpen] = useState(false)
-  const total = subtotal + (shipping ?? 0)
+  const { subtotal, discounts, shipping, other, total } = totals
   const count = items.reduce((n, l) => n + l.quantity, 0)
 
   return (
@@ -70,7 +75,7 @@ export function CheckoutSummary({ items, subtotal, shipping, formId, split, subm
         })}
       </ul>
 
-      <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
+      <dl className={cn("mt-4 space-y-2 border-t border-line pt-4 text-sm transition-opacity", pending && "opacity-50")} aria-busy={pending}>
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Tạm tính</dt>
           <dd>{formatVND(subtotal)}</dd>
@@ -79,6 +84,7 @@ export function CheckoutSummary({ items, subtotal, shipping, formId, split, subm
           <dt className="text-muted-foreground">Phí vận chuyển</dt>
           <dd>{shipping === null ? "—" : formatVND(shipping)}</dd>
         </div>
+        <DiscountRows discounts={discounts} other={other} piece={pieceWord(items)} />
         <div className="flex justify-between border-t border-line pt-3 text-base font-semibold">
           <dt>Tổng cộng</dt>
           <dd>{formatVND(total)}</dd>
@@ -97,12 +103,14 @@ export function CheckoutSummary({ items, subtotal, shipping, formId, split, subm
         )}
       </dl>
 
+      <CodeField disabled={submitting} email={email} />
+
       <Button type="submit" form={formId} size="lg" className="mt-5 w-full" disabled={!canSubmit || submitting}>
         {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Đặt hàng"}
       </Button>
       {split && (
         <p className="text-muted-foreground mt-2 text-center text-sm">
-          {split.now > 0 ? "Mã QR chuyển khoản hiện ra ngay sau khi đặt" : "Thanh toán tiền mặt khi nhận hàng"}
+          {total === 0 ? "Đơn này không phải trả tiền" : split.now > 0 ? "Mã QR chuyển khoản hiện ra ngay sau khi đặt" : "Thanh toán tiền mặt khi nhận hàng"}
         </p>
       )}
     </aside>

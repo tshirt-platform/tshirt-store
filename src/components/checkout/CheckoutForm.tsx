@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type FocusEvent } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Input } from "@/components/ui/input"
@@ -19,11 +19,13 @@ interface Props {
   id: string
   disabled: boolean
   onSubmit: (values: CheckoutFormValues, names: SubmittedAddress) => void
+  /** The email as soon as it is a valid one, null otherwise */
+  onEmail: (email: string | null) => void
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "Có lỗi xảy ra")
 
-export function CheckoutForm({ id, disabled, onSubmit }: Props) {
+export function CheckoutForm({ id, disabled, onSubmit, onEmail }: Props) {
   const {
     register,
     control,
@@ -99,7 +101,7 @@ export function CheckoutForm({ id, disabled, onSubmit }: Props) {
           </Field>
         </div>
         <Field id="email" label="Email" error={errors.email?.message}>
-          <Input id="email" type="email" autoComplete="email" aria-invalid={invalid("email")} {...register("email")} />
+          <Input id="email" type="email" autoComplete="email" aria-invalid={invalid("email")} {...register("email", { onBlur: (e: FocusEvent<HTMLInputElement>) => onEmail(checkoutFormSchema.shape.email.safeParse(e.target.value).data ?? null) })} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="provinceCode" label="Tỉnh/Thành phố" error={errors.provinceCode?.message}>

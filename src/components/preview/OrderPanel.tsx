@@ -2,6 +2,8 @@
 
 import { Minus, Plus } from "lucide-react"
 import { isFlatPanel } from "@tshirt-platform/shared"
+import { TierHint } from "@/components/discounts/TierHint"
+import type { QuantityOffer } from "@/hooks/useQuantityOffer"
 import { colorProblem, isSizeAvailable, sidesOf, sizesOf, type GarmentContext } from "@/lib/print/garment"
 import type { SideExport } from "@/lib/design/save"
 import { SIDE_LABEL } from "@/lib/design/preview-views"
@@ -27,11 +29,12 @@ const Row = ({ title, note, children }: { title: string; note?: string; children
 interface Props {
   garment: GarmentContext
   sides: SideExport[]
+  offer: QuantityOffer
   onEdit: () => void
 }
 
 /** What is being ordered: colour, size, how many, and how big the print comes out */
-export function OrderPanel({ garment, sides, onEdit }: Props) {
+export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
   const { setColor, setSize, setQuantity } = useDesignStore.getState()
   // The cart line keeps its variant while its design is edited, so these are only shown
   const locked = garment.editLineItemId !== null
@@ -94,6 +97,7 @@ export function OrderPanel({ garment, sides, onEdit }: Props) {
           </div>
         </section>
       )}
+      {!locked && <TierHint tiers={offer.tiers} count={offer.count} inCart={offer.inCart} piece={offer.piece} className="mt-3" />}
 
       <Row title="Hình in">
         <dl className="grid gap-2">

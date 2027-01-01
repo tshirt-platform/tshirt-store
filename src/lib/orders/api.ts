@@ -1,3 +1,4 @@
+import type { Discount } from "@/lib/discounts/view"
 import { env } from "@/lib/env"
 
 export interface TrackedJob {
@@ -32,8 +33,11 @@ export interface TrackedOrder {
   currency_code: string
   items: TrackedItem[]
   subtotal: number
+  /** Before a code for the delivery fee */
   shipping_total: number
-  /** Discounts, taxes and returns: what the total differs from the lines */
+  /** What each code or discount by quantity took off; older servers do not send it */
+  discounts?: Discount[]
+  /** All that the total differs from the lines and the delivery: these discounts, taxes and returns */
   adjustment?: number
   total: number
   shipping_address: { name: string; phone: string; line: string; ward: string; province: string } | null

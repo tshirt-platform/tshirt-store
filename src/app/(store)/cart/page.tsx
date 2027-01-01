@@ -8,8 +8,7 @@ import { CartSkeleton } from "@/components/cart/CartSkeleton"
 import { EmptyCart } from "@/components/cart/EmptyCart"
 import { OrderSummary } from "@/components/cart/OrderSummary"
 import { PlacedOrderNotice } from "@/components/cart/PlacedOrderNotice"
-import { useCartStore, selectItems, selectCount } from "@/lib/cart/cart.store"
-import { cartSubtotal } from "@/lib/cart/line-item"
+import { useCartStore, selectItems } from "@/lib/cart/cart.store"
 import { friendlyError } from "@/lib/errors"
 
 export default function CartPage() {
@@ -17,7 +16,8 @@ export default function CartPage() {
   const error = useCartStore((s) => s.error)
   const busyLineId = useCartStore((s) => s.busyLineId)
   const items = useCartStore(selectItems)
-  const count = useCartStore(selectCount)
+  const cart = useCartStore((s) => s.cart)
+  const pending = useCartStore((s) => s.pending > 0)
   const { hydrate, setQuantity, remove } = useCartStore.getState()
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export default function CartPage() {
 
       {status === "ready" && items.length === 0 && <EmptyCart />}
 
-      {items.length > 0 && (
+      {cart && items.length > 0 && (
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
           <ul className="space-y-3">
             {items.map((line) => (
@@ -58,7 +58,7 @@ export default function CartPage() {
               />
             ))}
           </ul>
-          <OrderSummary subtotal={cartSubtotal(items)} count={count} />
+          <OrderSummary cart={cart} pending={pending} />
         </div>
       )}
     </div>
