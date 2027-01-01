@@ -1,11 +1,12 @@
 import type { Canvas, FabricImage, FabricObject, FabricText } from "fabric"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { contrastRatio, inkOn, isLowContrast, MIN_TEXT_CONTRAST, normalizeHex } from "@/lib/print/contrast"
-import { effectiveDpi, type EditorLayout } from "@/lib/print/editor-layout"
+import type { EditorLayout } from "@/lib/print/editor-layout"
 import { inkInfo, type InkInfo } from "./ink-check"
 import type { Lettering } from "./lettering"
 import type { LetteringStyle } from "./lettering-paint"
 import { isUserObject, isWithinPrintArea } from "./constraints"
+import { printedDpi } from "./printed-dpi"
 
 /** What the panels need to know about one object. A plain copy, renewed after every change */
 export interface ObjectInfo {
@@ -28,12 +29,7 @@ export interface ObjectInfo {
   text: { content: string; family: string; color: string | null; align: string; fades: boolean; style: LetteringStyle | null } | null
 }
 
-type Custom = FabricObject & { label?: string; vector?: boolean; drawn?: boolean }
-
-/** A `drawn` picture is drawn again at print size once it is ordered, which makes up for this much enlarging */
-const REDRAW_GAIN = 2
-/** tshirt-render redraws nothing larger */
-export const MAX_REDRAWN_PIXELS = 1_700_000
+type Custom = FabricObject & { label?: string; drawn?: boolean }
 
 const ids = new WeakMap<object, number>()
 let lastId = 0
@@ -72,12 +68,6 @@ export function mendInk(obj: FabricObject, color: GarmentColor): void {
 }
 
 const needsInkInfo = ({ limits }: EditorLayout) => limits.minLineMm !== null || limits.maxColors !== null
-
-/** How fine a picture comes out in print; null for one that is sharp at any size */
-export function printedDpi(img: FabricImage, layout: EditorLayout): number | null {
-  const { vector, drawn } = img as FabricImage & Custom
-  return vector ? null : effectiveDpi(img.scaleX, layout) * (drawn ? REDRAW_GAIN : 1)
-}
 
 export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: string): ObjectInfo {
   const cm = cmPerUnit(layout)

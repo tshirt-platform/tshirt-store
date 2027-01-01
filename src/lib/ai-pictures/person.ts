@@ -34,16 +34,21 @@ function load(): Promise<Turnstile> {
   return loading
 }
 
-/** Where a box to tick would appear; null while the panel is closed */
+const CLOSED = "Trang thiết kế đã đóng khi đang kiểm tra. Hãy bấm Vẽ ảnh lại."
+
+/** Where a box to tick would appear; null while there is no editor */
 let place: HTMLElement | null = null
+/** Ends the check that is running: without its place Cloudflare never answers */
+let giveUp: (() => void) | null = null
 export function setPersonCheckPlace(box: HTMLElement | null): void {
   place = box
+  if (!box) giveUp?.()
 }
 
 /** A word from Cloudflare for one request. Every one works once only. `onAsk` tells when the customer has to tick a box */
 export async function personToken(siteKey: string, onAsk: (asking: boolean) => void): Promise<string> {
   const api = await load()
-  if (!place) throw new Error("Hãy mở lại bảng Vẽ AI rồi bấm Vẽ ảnh.")
+  if (!place) throw new Error(CLOSED)
   const box = document.createElement("div")
   place.append(box)
   let id: string | undefined
@@ -52,10 +57,11 @@ export async function personToken(siteKey: string, onAsk: (asking: boolean) => v
     return await new Promise<string>((done, failed) => {
       const fail = () => failed(new Error(TROUBLE))
       timer = setTimeout(fail, PATIENCE_MS)
+      giveUp = () => failed(new Error(CLOSED))
       id = api.render(box, {
         sitekey: siteKey,
         appearance: "interaction-only",
-        size: "flexible",
+        size: "normal",
         language: "vi",
         callback: done,
         "before-interactive-callback": () => onAsk(true),
@@ -68,6 +74,7 @@ export async function personToken(siteKey: string, onAsk: (asking: boolean) => v
       if (!id) fail()
     })
   } finally {
+    giveUp = null
     onAsk(false)
     clearTimeout(timer)
     if (id) api.remove(id)

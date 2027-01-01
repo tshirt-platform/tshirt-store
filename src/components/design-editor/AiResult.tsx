@@ -29,7 +29,7 @@ export function AiResult({ phase, ticking, pictures, count, asked, about, messag
   if (phase === "idle") return null
   return (
     <div className="grid gap-2" aria-busy={phase === "drawing"}>
-      {ticking && <p role="status" className="bg-sun p-3 text-sm font-semibold">Tick vào ô xác nhận bên dưới để bắt đầu vẽ.</p>}
+      {ticking && <p role="status" className="bg-sun p-3 text-sm font-semibold">Tick vào ô xác nhận phía trên áo để bắt đầu vẽ.</p>}
       {phase === "drawing" && !ticking && (
         <>
           <div className={GRID} aria-hidden>

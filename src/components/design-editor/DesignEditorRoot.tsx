@@ -21,6 +21,7 @@ import EditorNote from "./EditorNote"
 import EmptyHint from "./EmptyHint"
 import MiniShirt from "./MiniShirt"
 import { DraftCover, LineCover } from "./OpeningCover"
+import PersonCheck from "./PersonCheck"
 import SelectionPanel from "./SelectionPanel"
 import SidePanel from "./SidePanel"
 import ToolRail from "./ToolRail"
@@ -43,6 +44,7 @@ function Workbench({ garment, onPreview }: { garment: GarmentContext; onPreview:
       {garment.shirtType === "tshirt" && <MiniShirt garment={garment} />}
       <TopBar garment={garment} onPreview={onPreview} />
       <EditorNote garment={garment} />
+      <PersonCheck />
       <ToolRail hidden={selected !== undefined} canRecolor={garment.editLineItemId === null} />
       <SidePanel garment={garment} />
       <Dock garment={garment} hidden={selected !== undefined || panel !== null} />

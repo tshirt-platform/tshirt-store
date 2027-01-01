@@ -5,7 +5,8 @@ import { stackWords, TALL, wordsBox } from "@/lib/design/words"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { applyPrintClip } from "./constraints"
 import { DESIGN_FONTS, loadDesignFont } from "./fonts"
-import { changed, describe, MAX_REDRAWN_PIXELS, setWidthCm, userObjects } from "./objects"
+import { changed, describe, setWidthCm, userObjects } from "./objects"
+import { MAX_REDRAWN_PIXELS } from "./printed-dpi"
 import { fitLines, inksFor, type DesignTemplate, type TemplateLine } from "./templates"
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024

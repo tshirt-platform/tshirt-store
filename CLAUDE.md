@@ -158,9 +158,10 @@ Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
   A 403 or 503 comes before the server looks a key up, so it leaves the key of a lost answer alone
 - A chosen picture goes on the shirt as a blob, like a customer's own file, marked `drawn`. The customer only ever has the small
   picture; the backend finds the mark in the saved scene and has it drawn again for the print. So `printedDpi` counts it
-  twice as fine, and `drawn` has to stay in `KEPT_PROPS`
+  twice as fine (the eight largest on a side, like `MOST` in the backend), and `drawn` has to stay in `KEPT_PROPS`
 - Show AI pictures with `DrawnImage`: no saving through a right click or a long press. Screenshots cannot be prevented
-- With the bot check on, `person.ts` gets a Cloudflare Turnstile token before every request. The site key comes with the offer
+- With the bot check on, `person.ts` gets a Cloudflare Turnstile token before every request. The site key comes with the offer.
+  Its box is in `PersonCheck`, outside the panel: taking it off the page ends a running check, which then fails at once
 
 ### Paying
 - `src/lib/payments/` holds the ways to pay (`/store/payment-options`) and the transfer of one order. Amounts at checkout are

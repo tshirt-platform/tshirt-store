@@ -4,7 +4,6 @@ import type { GarmentColor } from "@tshirt-platform/shared"
 import { Textarea } from "@/components/ui/textarea"
 import { useAddToDesign } from "@/hooks/useAddToDesign"
 import { useAiDrawing } from "@/hooks/useAiDrawing"
-import { setPersonCheckPlace } from "@/lib/ai-pictures/person"
 import { AiResult } from "./AiResult"
 
 const MAX_PROMPT = 300
@@ -58,7 +57,6 @@ export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
             ))}
           </div>
         )}
-        {offer?.botCheck && <div ref={setPersonCheckPlace} />}
         <button
           type="submit"
           disabled={drawing || prompt.trim().length < 3}

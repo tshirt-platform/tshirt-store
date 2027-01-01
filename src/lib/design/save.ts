@@ -8,8 +8,9 @@ import {
   type DesignSide,
 } from "@tshirt-platform/shared"
 import { validateAllObjects, isUserObject } from "@/lib/canvas/constraints"
-import { bareInk, describe, isText, lostOnBand, userObjects, printedDpi } from "@/lib/canvas/objects"
+import { bareInk, describe, isText, lostOnBand, userObjects } from "@/lib/canvas/objects"
 import { distinctInks } from "@/lib/canvas/ink-shape"
+import { printedDpi } from "@/lib/canvas/printed-dpi"
 import { restoreCanvas } from "@/lib/canvas/scene"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import type { GarmentContext } from "@/lib/print/garment"
