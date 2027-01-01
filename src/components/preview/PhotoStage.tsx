@@ -6,6 +6,7 @@ import { prefersStillness, tween } from "@/lib/animate"
 import { mixHex } from "@/lib/mockup/color"
 import type { MockupRenderer } from "@/lib/mockup/renderer"
 import { closeUp, cropTo, holdInside, restingCamera, type Camera } from "@/lib/mockup/view"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 
 type PhotoView = Extract<PreviewView, { kind: "photo" }>
@@ -95,8 +96,8 @@ export function PhotoStage({ renderer, view, colorName, hex, zoomed, middle }: P
     if (!now || now.hex === hex || now.view.key !== view.key) return
     const from = now.hex
     stop.current()
-    stop.current = tween(COLOR_MS, (t) => {
-      if (shown.current) shown.current.hex = t === 1 ? hex : mixHex(from, hex, t)
+    stop.current = tween(COLOR_MS, (share) => {
+      if (shown.current) shown.current.hex = share === 1 ? hex : mixHex(from, hex, share)
       paint()
     })
   }, [hex, view, paint])
@@ -110,8 +111,8 @@ export function PhotoStage({ renderer, view, colorName, hex, zoomed, middle }: P
     if (from.zoom === to.zoom) return
     stop.current()
     now.hex = hex
-    stop.current = tween(ZOOM_MS, (t) => {
-      const blend = (a: number, b: number) => a + (b - a) * t
+    stop.current = tween(ZOOM_MS, (share) => {
+      const blend = (a: number, b: number) => a + (b - a) * share
       if (shown.current) {
         shown.current.camera = { zoom: blend(from.zoom, to.zoom), x: blend(from.x, to.x), y: blend(from.y, to.y) }
       }
@@ -146,7 +147,7 @@ export function PhotoStage({ renderer, view, colorName, hex, zoomed, middle }: P
     <div
       ref={box}
       role="img"
-      aria-label={`Người mặc áo ${colorName.toLowerCase()} mang thiết kế của bạn: ${view.label}`}
+      aria-label={t("preview.onPerson", { color: colorName.toLowerCase(), view: view.label })}
       className={cn("absolute inset-0", zoomed && "cursor-grab touch-none active:cursor-grabbing")}
       onPointerDown={(e) => {
         if (!zoomed || !shown.current) return
@@ -162,7 +163,7 @@ export function PhotoStage({ renderer, view, colorName, hex, zoomed, middle }: P
       <canvas ref={top} className="absolute inset-0 size-full" />
       {(loading || failed) && (
         <p role="status" className="inked absolute left-1/2 top-1/2 -translate-1/2 bg-white px-4 py-2 font-semibold">
-          {failed ? "Không tải được ảnh này" : "Đang mặc áo…"}
+          {failed ? t("preview.photoFailed") : t("preview.photoLoading")}
         </p>
       )}
     </div>

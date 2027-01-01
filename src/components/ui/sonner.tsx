@@ -2,11 +2,13 @@
 
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon } from "lucide-react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { t } from "@/lib/texts"
 
 export function Toaster(props: ToasterProps) {
   return (
     <Sonner
       theme="light"
+      containerAriaLabel={t("notice.region")}
       position="top-center"
       // Below the bar at the top of every page, which people reach for right after
       offset={{ top: 76 }}

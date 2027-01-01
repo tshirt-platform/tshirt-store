@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { isFlatPanel } from "@tshirt-platform/shared"
 import PreviewScreen from "@/components/preview/PreviewScreen"
 import { useDesignShortcuts } from "@/hooks/useDesignShortcuts"
 import { useRestoreDraft } from "@/hooks/useRestoreDraft"
@@ -8,11 +9,11 @@ import { useLoadSavedDesign } from "@/hooks/useLoadSavedDesign"
 import { usePreview } from "@/hooks/usePreview"
 import type { PictureOffer } from "@/lib/ai-pictures/offer"
 import type { GarmentContext } from "@/lib/print/garment"
-import { nounOf } from "@/lib/print/garment-words"
 import { useAiPictures } from "@/lib/store/ai-pictures.store"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { useTemplates, type OfferedTemplates } from "@/lib/store/templates.store"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import DesignCanvas from "./DesignCanvas"
 import Dock from "./Dock"
@@ -40,7 +41,7 @@ function Workbench({ garment, onPreview }: { garment: GarmentContext; onPreview:
   return (
     <>
       <DesignCanvas />
-      <EmptyHint dark={garment.color.is_dark} noun={nounOf(garment.shirtType)} />
+      <EmptyHint dark={garment.color.is_dark} flat={isFlatPanel(garment.shirtType)} />
       {garment.shirtType === "tshirt" && <MiniShirt garment={garment} />}
       <TopBar garment={garment} onPreview={onPreview} />
       <EditorNote garment={garment} />
@@ -93,7 +94,7 @@ export default function DesignEditorRoot({ garment, offered, pictures }: Props) 
             <PreviewScreen preview={preview.preview} garment={live} onBack={close} />
           ) : (
             <p role="status" className="grid h-dvh place-items-center bg-pink">
-              <span className="display text-5xl">Đang lên hình…</span>
+              <span className="display px-4 text-center text-5xl wrap-anywhere">{t("preview.opening")}</span>
             </p>
           )}
         </div>

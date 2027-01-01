@@ -5,6 +5,7 @@ import { askToTick } from "@/hooks/ai-notice"
 import { setPersonCheckPlace } from "@/lib/ai-pictures/person"
 import { useAiPictures } from "@/lib/store/ai-pictures.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 
 /** Cloudflare's box. It lives outside the panel, so closing or changing the panel does not end a check that is running */
@@ -26,7 +27,7 @@ export default function PersonCheck() {
         ticking && "inked grid justify-items-center gap-2 bg-white px-1 py-2"
       )}
     >
-      {ticking && <p role="status" className="text-sm font-semibold">Tick vào ô này để bắt đầu vẽ</p>}
+      {ticking && <p role="status" className="text-sm font-semibold">{t("ai.tick")}</p>}
       <div ref={setPersonCheckPlace} />
     </div>
   )

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, Lock, LockOpen, Trash2 } from "lucide-
 import { editObject, removeObject, selectObject, stackObject } from "@/hooks/useSelection"
 import type { ObjectInfo } from "@/lib/canvas/objects"
 import { useDesignStore } from "@/lib/store/design.store"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { DrawnImage } from "./DrawnImage"
 
@@ -27,25 +28,25 @@ function Row({ layer, top, bottom, selected }: { layer: ObjectInfo; top: boolean
             // eslint-disable-next-line @next/next/no-img-element
             <img src={layer.src} alt="" className="size-8 object-contain" />
           ) : (
-            <span style={{ fontFamily: `"${layer.text?.family}"` }}>Aa</span>
+            <span style={{ fontFamily: `"${layer.text?.family}"` }}>{t("layers.textSample")}</span>
           )}
         </span>
         <span className="truncate">{label}</span>
       </button>
       <div className="flex">
-        <button type="button" className={ACTION} disabled={top} aria-label={`Đưa ${label} lên trên`} onClick={() => stackObject(id, 1)}>
+        <button type="button" className={ACTION} disabled={top} aria-label={t("layers.up", { name: label })} onClick={() => stackObject(id, 1)}>
           <ArrowUp className="size-4.5" aria-hidden />
         </button>
-        <button type="button" className={ACTION} disabled={bottom} aria-label={`Đưa ${label} xuống dưới`} onClick={() => stackObject(id, -1)}>
+        <button type="button" className={ACTION} disabled={bottom} aria-label={t("layers.down", { name: label })} onClick={() => stackObject(id, -1)}>
           <ArrowDown className="size-4.5" aria-hidden />
         </button>
-        <button type="button" className={ACTION} aria-label={`${hidden ? "Hiện" : "Ẩn"} ${label}`} onClick={() => editObject(id, (o) => o.set({ visible: hidden }))}>
+        <button type="button" className={ACTION} aria-label={hidden ? t("layers.show", { name: label }) : t("layers.hide", { name: label })} onClick={() => editObject(id, (o) => o.set({ visible: hidden }))}>
           {hidden ? <EyeOff className="size-4.5" aria-hidden /> : <Eye className="size-4.5" aria-hidden />}
         </button>
         <button
           type="button"
           className={ACTION}
-          aria-label={`${locked ? "Mở khóa" : "Khóa"} ${label}`}
+          aria-label={locked ? t("layers.unlock", { name: label }) : t("layers.lock", { name: label })}
           onClick={() => {
             if (selected) selectObject(null)
             editObject(id, (o) => o.set({ selectable: locked, evented: locked }))
@@ -53,7 +54,7 @@ function Row({ layer, top, bottom, selected }: { layer: ObjectInfo; top: boolean
         >
           {locked ? <Lock className="size-4.5" aria-hidden /> : <LockOpen className="size-4.5" aria-hidden />}
         </button>
-        <button type="button" className={cn(ACTION, "text-destructive")} aria-label={`Xóa ${label}`} onClick={() => removeObject(id)}>
+        <button type="button" className={cn(ACTION, "text-destructive")} aria-label={t("layers.delete", { name: label })} onClick={() => removeObject(id)}>
           <Trash2 className="size-4.5" aria-hidden />
         </button>
       </div>
@@ -65,7 +66,7 @@ function Row({ layer, top, bottom, selected }: { layer: ObjectInfo; top: boolean
 export default function LayerList() {
   const objects = useDesignStore((s) => s.objects)
   const selectedId = useDesignStore((s) => s.selectedId)
-  if (objects.length === 0) return <p className="px-1 pb-2 text-ink-2">Mặt này chưa có gì. Thêm chữ, ảnh hoặc mẫu để bắt đầu.</p>
+  if (objects.length === 0) return <p className="px-1 pb-2 text-ink-2">{t("layers.empty")}</p>
   return (
     <ul>
       {objects.toReversed().map((layer, i) => (

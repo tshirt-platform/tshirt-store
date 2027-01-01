@@ -1,3 +1,4 @@
+import { InternalError } from "@/lib/internal-error"
 import { buildPhys, crc32 } from "./png-dpi"
 
 const SIGNATURE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
@@ -71,7 +72,7 @@ export async function encodePng(opts: {
   for (let top = 0; top < height; top += stripHeight) {
     const rows = Math.min(stripHeight, height - top)
     const pixels = readStrip(top, rows)
-    if (pixels.length !== rows * stride) throw new Error("A strip of the print file has the wrong size")
+    if (pixels.length !== rows * stride) throw new InternalError("A strip of the print file has the wrong size")
     const filtered = new Uint8Array(rows * (stride + 1))
     for (let y = 0; y < rows; y++) {
       const row = pixels.subarray(y * stride, (y + 1) * stride)

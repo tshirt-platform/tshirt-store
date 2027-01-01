@@ -102,6 +102,26 @@ describe("drawPictures", () => {
     expect(state()).toMatchObject({ phase: "failed", message: "Bạn đã dùng hết lượt.", lost: false })
   })
 
+  it("has its own words for a code, of a refusal as of a drawing that failed", async () => {
+    const { drawPictures, state } = await load()
+    fetchMock.mockResolvedValueOnce(Response.json({ code: "ai_brand", message: "x", values: { brand: "Nike" } }, { status: 400 }))
+    await settle(drawPictures("light"))
+    expect(state().message).toContain("“Nike”")
+    fetchMock.mockResolvedValueOnce(job("failed", { code: "ai_timeout", message: "x" }))
+    await settle(drawPictures("light"))
+    expect(state().message).toMatch(/lâu quá/)
+  })
+
+  it("asks with the same key again after a fault that is no answer to the request, with a code or without", async () => {
+    const { drawPictures } = await load()
+    fetchMock.mockResolvedValueOnce(Response.json({ code: "ai_failed", message: "x" }, { status: 502 }))
+    await settle(drawPictures("light"))
+    fetchMock.mockResolvedValueOnce(job("failed", { message: "x" }))
+    await settle(drawPictures("light"))
+    const [first, second] = posts()
+    expect(second.request_key).toBe(first.request_key)
+  })
+
   it("keeps waiting through a line that breaks off for a moment", async () => {
     const { drawPictures } = await load()
     fetchMock.mockResolvedValueOnce(job("running")).mockRejectedValueOnce(new TypeError("Failed to fetch"))

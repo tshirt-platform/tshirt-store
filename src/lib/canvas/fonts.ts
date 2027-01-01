@@ -12,6 +12,7 @@ import {
   Saira_Stencil_One,
 } from "next/font/google"
 import { within } from "@/lib/abort"
+import { designSettings } from "@/lib/site/design"
 
 // next/font needs one literal call per font. Files are only fetched when a font is first drawn.
 const bigShoulders = Big_Shoulders({ subsets: ["vietnamese"], preload: false })
@@ -34,10 +35,11 @@ const nameOf = (font: { style: { fontFamily: string } }) => font.style.fontFamil
 export interface DesignFont {
   family: string
   weight: number
+  /** What templates and the shop's settings call it, here and in the backend. Never changed; customers read `name` */
   label: string
 }
 
-/** Fonts a customer can print with. All of them have Vietnamese letters */
+/** Every font there is to print with. All of them have Vietnamese letters. A shop chooses which it offers */
 export const DESIGN_FONTS: DesignFont[] = [
   { family: nameOf(bigShoulders), weight: 850, label: "Áp phích" },
   { family: nameOf(oswald), weight: 600, label: "Cao" },
@@ -50,6 +52,23 @@ export const DESIGN_FONTS: DesignFont[] = [
   { family: nameOf(pacifico), weight: 400, label: "Cọ" },
   { family: nameOf(dancing), weight: 700, label: "Viết tay" },
 ]
+
+export type NamedFont = DesignFont & { name: string }
+
+/** What the customer chooses from, in the shop's order and by the shop's names. `inUse` is there too if no longer offered */
+export function offeredFonts(inUse?: string): NamedFont[] {
+  const named = designSettings().fonts.flatMap(({ id, name, on }) => {
+    const font = DESIGN_FONTS.find((f) => f.label === id)
+    return font && (on || font.family === inUse) ? [{ ...font, name, on }] : []
+  })
+  return named.some((f) => f.on) ? named : DESIGN_FONTS.map((f) => ({ ...f, name: f.label }))
+}
+
+/** For new words */
+export function defaultFont(): DesignFont {
+  const offered = offeredFonts()
+  return offered.find((f) => f.label === designSettings().defaultFont) ?? offered[0]
+}
 
 /** Fonts only old designs use. Naming one here keeps its files in the build */
 export const RETIRED_FONTS = [nameOf(inter)]

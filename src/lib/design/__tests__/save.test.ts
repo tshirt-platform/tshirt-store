@@ -65,9 +65,9 @@ describe("buildCartMetadata", () => {
   })
 
   it("refuses an empty design or a missing size", () => {
-    expect(() => buildCartMetadata(garment, [])).toThrow("at least one")
+    expect(() => buildCartMetadata(garment, [])).toThrow(expect.objectContaining({ cause: expect.stringContaining("at least one") }))
     const noSize = resolveGarment({ productId: "p" })
-    expect(() => buildCartMetadata(noSize, [uploaded("front")])).toThrow("size")
+    expect(() => buildCartMetadata(noSize, [uploaded("front")])).toThrow(expect.objectContaining({ cause: "A size is required" }))
   })
 })
 

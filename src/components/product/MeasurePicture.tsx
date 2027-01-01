@@ -49,10 +49,10 @@ export function MeasurePicture({ garment, className }: { garment: GarmentMeasure
           const upright = from[0] === to[0]
           const tick = (p: [number, number]) => (upright ? `M${p[0] - 28} ${p[1]}h56` : `M${p[0]} ${p[1] - 28}v56`)
           return (
-            <g key={letter} stroke="var(--ink)" strokeWidth={11}>
+            <g key={letter} stroke="var(--shade)" strokeWidth={11}>
               <path d={`M${from.join(" ")}L${to.join(" ")}${tick(from)}${tick(to)}`} fill="none" />
               <circle cx={x} cy={y} r={54} fill="var(--sun)" />
-              <text x={x} y={y + 24} textAnchor="middle" fontSize={68} fontWeight={600} fill="var(--ink)" stroke="none">{letter}</text>
+              <text x={x} y={y + 24} textAnchor="middle" fontSize={68} fontWeight={600} fill="var(--on-sun)" stroke="none">{letter}</text>
             </g>
           )
         })}

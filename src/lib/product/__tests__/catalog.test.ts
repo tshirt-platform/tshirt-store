@@ -65,4 +65,12 @@ describe("showpiece", () => {
     expect(showpiece([item("h", { garment: of("hoodie"), mockups: photos }), item("a", {})])?.id).toBe("a")
     expect(showpiece([item("h", { garment: of("hoodie") })])).toBeNull()
   })
+
+  it("takes the one the shop chose while it is for sale, a T-shirt and set up for printing", () => {
+    const first = item("a", { sides: ["front"] })
+    expect(showpiece([first, item("b", { sides: ["front"] })], "b")?.id).toBe("b")
+    expect(showpiece([first], "gone")?.id).toBe("a")
+    expect(showpiece([first, item("b", { sides: [] })], "b")?.id).toBe("a")
+    expect(showpiece([first, item("h", { sides: ["front"], garment: of("hoodie") })], "h")?.id).toBe("a")
+  })
 })

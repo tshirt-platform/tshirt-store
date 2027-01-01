@@ -1,8 +1,9 @@
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { garmentPicture } from "@/lib/canvas/garment-picture"
+import { InternalError } from "@/lib/internal-error"
 import type { EditorLayout } from "@/lib/print/editor-layout"
+import { brandColor } from "@/lib/site/palette"
 
-const BACKDROP = "#dfe6e3"
 const OUTPUT_WIDTH = 900
 /** The cart shows pictures upright and cuts off what sticks out; a wide bag or a tall hoodie would lose its edges */
 const CARD = { width: 900, height: 1125 }
@@ -42,10 +43,10 @@ export async function renderFlatPreview(
   out.width = sheet.width
   out.height = sheet.height
   const ctx = out.getContext("2d")
-  if (!ctx) throw new Error("2D canvas is not available")
+  if (!ctx) throw new InternalError("2D canvas is not available")
   ctx.imageSmoothingQuality = "high"
 
-  ctx.fillStyle = BACKDROP
+  ctx.fillStyle = brandColor("stage")
   ctx.fillRect(0, 0, out.width, out.height)
   ctx.drawImage(garment.under, x, y, width * k, height * k)
   if (design) {
@@ -57,7 +58,7 @@ export async function renderFlatPreview(
 
   return new Promise((resolve, reject) => {
     out.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Preview export failed"))),
+      (blob) => (blob ? resolve(blob) : reject(new InternalError("Preview export failed"))),
       "image/jpeg",
       0.9
     )

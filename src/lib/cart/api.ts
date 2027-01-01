@@ -1,4 +1,8 @@
+import { askStore } from "@/lib/backend"
+import * as discounts from "@/lib/discounts/api"
+import { ShownError } from "@/lib/errors"
 import { medusa } from "@/lib/medusa"
+import { t } from "@/lib/texts"
 import type { CartLine } from "./line-item"
 
 export interface Cart {
@@ -6,6 +10,13 @@ export interface Cart {
   currency_code: string
   items: CartLine[]
   completed_at?: string | null
+  promotions?: { code?: string | null; is_automatic?: boolean }[] | null
+  shipping_methods?: { shipping_option_id?: string | null; adjustments?: CartLine["adjustments"] }[] | null
+  /** Amounts as the server worked them out; see lib/cart/totals.ts */
+  item_subtotal?: number | null
+  item_total?: number | null
+  original_shipping_total?: number | null
+  total?: number | null
 }
 
 /** The product's settings come along: they say whether a saved design can still be printed */
@@ -97,7 +108,7 @@ export async function loadExistingCart(): Promise<Cart | null> {
 
 async function createCart(): Promise<Cart> {
   const { regions } = await medusa.store.region.list({ limit: 1 })
-  if (regions.length === 0) throw new Error("Chưa có khu vực bán hàng")
+  if (regions.length === 0) throw new ShownError(t("cart.error.noRegion"))
   const { cart } = await medusa.store.cart.create({ region_id: regions[0].id }, WITH_PRODUCT)
   storeCartId(cart.id)
   return asCart(cart)
@@ -108,15 +119,16 @@ export async function loadOrCreateCart(): Promise<Cart> {
   return (await loadExistingCart()) ?? createCart()
 }
 
+const linesPath = (cartId: string, lineId?: string) =>
+  `/carts/${encodeURIComponent(cartId)}/line-items${lineId ? `/${encodeURIComponent(lineId)}` : ""}?fields=${WITH_PRODUCT.fields}`
+
+/** Not through the SDK, like updateLine: a refusal has to keep its code */
 export async function addLine(
   cartId: string,
   input: { variantId: string; quantity: number; metadata?: Record<string, unknown> }
 ): Promise<Cart> {
-  const { cart } = await medusa.store.cart.createLineItem(cartId, {
-    variant_id: input.variantId,
-    quantity: input.quantity,
-    metadata: input.metadata,
-  }, WITH_PRODUCT)
+  const body = { variant_id: input.variantId, quantity: input.quantity, metadata: input.metadata }
+  const { cart } = await askStore<{ cart: Cart }>(linesPath(cartId), { method: "POST", body })
   return asCart(cart)
 }
 
@@ -125,11 +137,42 @@ export async function updateLine(
   lineId: string,
   body: { quantity: number; metadata?: Record<string, unknown> }
 ): Promise<Cart> {
-  const { cart } = await medusa.store.cart.updateLineItem(cartId, lineId, body, WITH_PRODUCT)
+  const { cart } = await askStore<{ cart: Cart }>(linesPath(cartId, lineId), { method: "POST", body })
   return asCart(cart)
 }
 
 export async function removeLine(cartId: string, lineId: string): Promise<Cart> {
   const res = await medusa.store.cart.deleteLineItem(cartId, lineId, WITH_PRODUCT)
   return asCart((res as { parent?: unknown }).parent ?? res)
+}
+
+/**
+ * Has the server work the discounts out again. It does so whenever a cart changes, but the shop may have changed a
+ * discount, or a code may have ended, since this one last did.
+ */
+export async function refreshDiscounts(cartId: string): Promise<Cart> {
+  const { cart } = await medusa.store.cart.update(cartId, {}, WITH_PRODUCT)
+  return asCart(cart)
+}
+
+export async function setDelivery(cartId: string, optionId: string): Promise<Cart> {
+  const { cart } = await medusa.store.cart.addShippingMethod(cartId, { option_id: optionId }, WITH_PRODUCT)
+  return asCart(cart)
+}
+
+/** Codes counted per customer go by the email, which at checkout is only in the form so far */
+export async function enterCode(cartId: string, code: string, email: string | null): Promise<Cart> {
+  if (email) await medusa.store.cart.update(cartId, { email })
+  await discounts.applyCode(cartId, code)
+  return retrieve(cartId)
+}
+
+export async function dropCode(cartId: string): Promise<Cart> {
+  await discounts.removeCode(cartId)
+  return retrieve(cartId)
+}
+
+async function retrieve(cartId: string): Promise<Cart> {
+  const { cart } = await medusa.store.cart.retrieve(cartId, WITH_PRODUCT)
+  return asCart(cart)
 }

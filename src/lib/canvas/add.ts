@@ -3,13 +3,15 @@ import type { GarmentColor } from "@tshirt-platform/shared"
 import { withSvgSize } from "@/lib/design/svg-size"
 import { stackWords, TALL, wordsBox } from "@/lib/design/words"
 import type { EditorLayout } from "@/lib/print/editor-layout"
+import { ShownError } from "@/lib/errors"
+import { t } from "@/lib/texts"
 import { applyPrintClip } from "./constraints"
-import { DESIGN_FONTS, loadDesignFont } from "./fonts"
+import { defaultFont, DESIGN_FONTS, loadDesignFont } from "./fonts"
 import { changed, describe, setWidthCm, userObjects } from "./objects"
 import { MAX_REDRAWN_PIXELS } from "./printed-dpi"
 import { fitLines, inksFor, type DesignTemplate, type TemplateLine } from "./templates"
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024
+const MAX_FILE_MB = 10
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/svg+xml"]
 const TEXT_SIZE = 100
 const NEW_TEXT_WIDTH = 520
@@ -48,7 +50,7 @@ async function place(easel: Easel, obj: FabricObject): Promise<void> {
 
 async function makeText(line: TemplateLine, { layout, color }: Easel) {
   const { Lettering } = await import("./lettering")
-  const font = DESIGN_FONTS.find((f) => f.label === line.font) ?? DESIGN_FONTS[0]
+  const font = DESIGN_FONTS.find((f) => f.label === line.font) ?? defaultFont()
   await loadDesignFont(font.family, font.weight)
   const text = new Lettering(line.text, {
     left: layout.width / 2 + (line.x ?? 0),
@@ -73,8 +75,8 @@ async function makeText(line: TemplateLine, { layout, color }: Easel) {
 export async function addText(easel: Easel): Promise<void> {
   const spot = freeSpot(easel)
   const line = {
-    text: "Chữ của bạn",
-    font: "Áp phích",
+    text: t("start.words"),
+    font: defaultFont().label,
     color: "ink",
     width: NEW_TEXT_WIDTH,
     maxHeight: spot.height * 0.8,
@@ -88,7 +90,7 @@ export async function addSentence(easel: Easel, sentence: string): Promise<void>
   const text = stackWords(sentence)
   if (!text) return
   const { width, maxHeight, topFor } = wordsBox(easel.layout)
-  const own = await makeText({ text, font: "Áp phích", color: "ink", width, maxHeight, y: 0 }, easel)
+  const own = await makeText({ text, font: defaultFont().label, color: "ink", width, maxHeight, y: 0 }, easel)
   own.set({ top: topFor(own.getScaledHeight()) + own.getScaledHeight() / 2 })
   await place(easel, own)
 }
@@ -109,14 +111,14 @@ async function addImage(easel: Easel, src: string, { ai, ...about }: { label: st
 
 /** Puts a customer's file on the shirt. Throws with a message they can act on */
 export async function addFile(easel: Easel, file: File): Promise<void> {
-  if (!ACCEPTED_TYPES.includes(file.type)) throw new Error("Chỉ nhận ảnh JPG, PNG hoặc SVG")
-  if (file.size > MAX_FILE_SIZE) throw new Error("Ảnh phải nhỏ hơn 10 MB")
+  if (!ACCEPTED_TYPES.includes(file.type)) throw new ShownError(t("add.type"))
+  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new ShownError(t("add.large", { size: MAX_FILE_MB }))
   const url = URL.createObjectURL(await withSvgSize(file))
   try {
     await addImage(easel, url, { label: file.name.replace(/\.[^.]+$/, ""), vector: file.type === "image/svg+xml" })
   } catch {
     URL.revokeObjectURL(url)
-    throw new Error("Không đọc được ảnh này. Hãy lưu lại file hoặc dùng ảnh khác.")
+    throw new ShownError(t("add.unreadable"))
   }
 }
 
@@ -127,7 +129,7 @@ export async function addDrawnPicture(easel: Easel, picture: Blob, about: string
     await addImage(easel, url, { label: about, vector: false, ai: true })
   } catch {
     URL.revokeObjectURL(url)
-    throw new Error("Chưa đặt được ảnh này lên áo. Hãy thử lại.")
+    throw new ShownError(t("add.drawn"))
   }
 }
 
@@ -137,7 +139,7 @@ export async function addDrawnPicture(easel: Easel, picture: Blob, about: string
  */
 async function addPictureTemplate(easel: Easel, { src, name }: { src: string; name: string }): Promise<void> {
   const res = await fetch(src)
-  if (res.status === 404) throw new Error("Mẫu này không còn nữa. Hãy chọn mẫu khác.")
+  if (res.status === 404) throw new ShownError(t("add.templateGone"))
   let url = ""
   try {
     if (!res.ok) throw new Error(`Answered ${res.status}`)
@@ -146,7 +148,7 @@ async function addPictureTemplate(easel: Easel, { src, name }: { src: string; na
     await addImage(easel, url, { label: name, vector: false })
   } catch {
     if (url) URL.revokeObjectURL(url)
-    throw new Error("Chưa tải được ảnh của mẫu. Hãy thử lại.")
+    throw new ShownError(t("add.templateFailed"))
   }
 }
 

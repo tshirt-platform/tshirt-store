@@ -4,6 +4,7 @@ vi.mock("@/lib/env", () => ({
   env: { NEXT_PUBLIC_MEDUSA_URL: "http://api.test", NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: "pk_test" },
 }))
 
+import { friendlyError } from "@/lib/errors"
 import { fetchDesignScene, uploadDesignFile } from "../upload"
 
 const fetchMock = vi.fn()
@@ -37,6 +38,12 @@ describe("uploadDesignFile", () => {
     await expect(uploadDesignFile(new Blob(["x"]), { designId: ID, side: "back", kind: "jpg" })).rejects.toThrow(
       "File too large"
     )
+  })
+
+  it("has our own text for a code it knows", async () => {
+    fetchMock.mockResolvedValue(reply(503, { code: "storage_missing", message: "x" }))
+    const refused = await uploadDesignFile(new Blob(["x"]), { designId: ID, side: "back", kind: "jpg" }).catch((e: unknown) => e)
+    expect(friendlyError(refused, "fallback")).toMatch(/chưa cài nơi lưu/)
   })
 
   it("still explains a failure that has no JSON body", async () => {

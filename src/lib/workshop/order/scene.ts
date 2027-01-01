@@ -1,7 +1,8 @@
 import * as THREE from "three"
+import { mixHex } from "@/lib/mockup/color"
 import type { Gaze } from "../acting"
 import { frameShot, type Shot } from "../camera"
-import { CYAN, LEAF, ORANGE, PAPER, PINK, SUN, WHITE } from "../ink"
+import { CYAN, INK, LEAF, ORANGE, PAPER, PINK, SUN, WHITE } from "../ink"
 import { group } from "../shapes"
 import { createStage } from "../stage"
 import { loadTeeGeometry } from "../tee"
@@ -14,10 +15,10 @@ import { createStreet } from "./street"
 
 /** Machines further off than this are not in the picture */
 const IN_SIGHT = 6.2
-const GROUND = { shop: LEAF, street: "#8fd8c4", home: "#ffb3d4" }
+const GROUND = { shop: LEAF, street: mixHex(LEAF, "#ffffff", 0.56), home: mixHex(PINK, "#ffffff", 0.52) }
 const SKY = { shop: PAPER, street: CYAN, home: SUN }
 /** Cloth and mark of the shirts that belong to other orders */
-const OTHERS = [[WHITE, PINK], [SUN, "#0a2a22"], [PINK, WHITE], [ORANGE, WHITE], [WHITE, LEAF]]
+const OTHERS = [[WHITE, PINK], [SUN, INK], [PINK, WHITE], [ORANGE, WHITE], [WHITE, LEAF]]
 
 export interface OrderedShirt extends Outfit {
   /** Printed on the back only */

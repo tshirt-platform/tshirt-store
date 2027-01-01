@@ -56,6 +56,6 @@ describe("encodePng", () => {
 
   it("refuses a strip of the wrong size instead of writing a broken file", async () => {
     const broken = encodePng({ width: 4, height: 4, dpi: 300, stripHeight: 4, readStrip: () => new Uint8ClampedArray(8) })
-    await expect(broken).rejects.toThrow("wrong size")
+    await expect(broken).rejects.toMatchObject({ cause: expect.stringContaining("wrong size") })
   })
 })

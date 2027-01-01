@@ -1,10 +1,13 @@
+import { ShownError } from "@/lib/errors"
+import { t } from "@/lib/texts"
+
 /** Cloudflare Turnstile: tells people from programs, mostly without asking them anything */
 const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
 /** Long enough for someone who has to tick a box */
 const PATIENCE_MS = 90_000
 /** For Cloudflare's script, which some networks swallow without an answer */
 const LOADING_MS = 20_000
-const TROUBLE = "Chưa kiểm tra được bạn không phải là máy. Hãy tắt trình chặn quảng cáo nếu có, rồi bấm lại."
+const trouble = () => new ShownError(t("ai.checkFailed"))
 
 interface Turnstile {
   render: (box: HTMLElement, options: Record<string, unknown>) => string | undefined
@@ -25,7 +28,7 @@ function load(): Promise<Turnstile> {
     const fail = () => {
       clearTimeout(timer)
       script.remove()
-      failed(new Error(TROUBLE))
+      failed(trouble())
     }
     const timer = setTimeout(fail, LOADING_MS)
     arrived = () => {
@@ -48,7 +51,7 @@ function load(): Promise<Turnstile> {
   return loading
 }
 
-const CLOSED = "Trang thiết kế đã đóng khi đang kiểm tra. Hãy bấm Vẽ ảnh lại."
+const closed = () => new ShownError(t("ai.checkClosed", { button: t("ai.draw") }))
 
 /** Where a box to tick would appear; null while there is no editor */
 let place: HTMLElement | null = null
@@ -62,7 +65,7 @@ export function setPersonCheckPlace(box: HTMLElement | null): void {
 /** A word from Cloudflare for one request. Every one works once only. `onAsk` tells when the customer has to tick a box */
 export async function personToken(siteKey: string, onAsk: (asking: boolean) => void): Promise<string> {
   const into = place
-  if (!into) throw new Error(CLOSED)
+  if (!into) throw closed()
   const box = document.createElement("div")
   into.append(box)
   let api: Turnstile | undefined
@@ -71,8 +74,8 @@ export async function personToken(siteKey: string, onAsk: (asking: boolean) => v
   let over = false
   try {
     return await new Promise<string>((done, failed) => {
-      const fail = () => failed(new Error(TROUBLE))
-      giveUp = () => failed(new Error(CLOSED))
+      const fail = () => failed(trouble())
+      giveUp = () => failed(closed())
       load().then((loaded) => {
         if (over) return
         timer = setTimeout(fail, PATIENCE_MS)

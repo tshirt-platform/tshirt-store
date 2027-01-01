@@ -12,8 +12,10 @@ import { drawPhoto } from "@/lib/mockup/photo"
 import type { GarmentContext } from "@/lib/print/garment"
 import { capital, nounOf } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { BuyBar } from "./BuyBar"
+import { useQuantityOffer } from "@/hooks/useQuantityOffer"
 import { OrderPanel } from "./OrderPanel"
 import { PhotoStage } from "./PhotoStage"
 import { ServerPicture } from "./ServerPicture"
@@ -27,7 +29,7 @@ const PICTURE_WIDTH = 1200
 function download(blob: Blob): void {
   const link = document.createElement("a")
   link.href = URL.createObjectURL(blob)
-  link.download = "thiet-ke-cua-toi.jpg"
+  link.download = `${t("preview.fileName")}.jpg`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 2000)
 }
@@ -51,6 +53,7 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
   const [zoomed, setZoomed] = useState(false)
   const view = closestView(views, picked, startSide)
   const { working, save } = useSaveDesign()
+  const offer = useQuantityOffer(garment)
 
   useEffect(() => {
     const offered = views.flatMap((v) => (v.kind === "photo" ? [v.mockup.id] : []))
@@ -81,32 +84,32 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
     ) : view.kind === "photo" && preview.renderer ? (
       <PhotoStage renderer={preview.renderer} view={view} colorName={color.name} hex={color.hex} zoomed={zoomed} middle={preview.artwork[view.side].middle} />
     ) : (
-      <ServerPicture preview={preview} view={view} color={color} width={PICTURE_WIDTH} alt={`${noun} ${color.name.toLowerCase()} mang thiết kế của bạn`} />
+      <ServerPicture preview={preview} view={view} color={color} width={PICTURE_WIDTH} alt={t("preview.flat", { noun, color: color.name.toLowerCase() })} />
     )
 
   return (
     <div className="flex w-full flex-col bg-white lg:h-full lg:flex-row">
-      <section aria-label={`${noun} của bạn`} className="relative overflow-hidden bg-white max-lg:h-[calc(min(120vw,54svh)+7.75rem)] lg:flex-1">
+      <section aria-label={t("editor.title", { noun })} className="relative overflow-hidden bg-white max-lg:h-[calc(min(120vw,54svh)+7.75rem)] lg:flex-1">
         <div className="absolute inset-0 overflow-hidden bg-pink max-lg:bottom-31">{stage}</div>
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-between lg:inset-x-4 lg:top-4 [&>*]:pointer-events-auto">
           <button type="button" onClick={onBack} disabled={working} className={STAGE_BUTTON}>
-            <ArrowLeft className="size-5" aria-hidden /> Sửa tiếp
+            <ArrowLeft className="size-5" aria-hidden /> <span className="max-w-[40vw] truncate lg:max-w-xs">{t("preview.back")}</span>
           </button>
           <span className="flex gap-2">
             {view.kind === "photo" && preview.renderer && (
-              <button type="button" aria-pressed={zoomed} aria-label={zoomed ? "Xem cả ảnh" : "Soi hình in"} onClick={() => setZoomed(!zoomed)} className={STAGE_BUTTON}>
+              <button type="button" aria-pressed={zoomed} aria-label={zoomed ? t("preview.zoomOut") : t("preview.zoomIn")} onClick={() => setZoomed(!zoomed)} className={STAGE_BUTTON}>
                 {zoomed ? <ZoomOut className="size-5" aria-hidden /> : <ZoomIn className="size-5" aria-hidden />}
-                <span className="max-lg:hidden">{zoomed ? "Xem cả ảnh" : "Soi hình in"}</span>
+                <span className="max-lg:hidden">{zoomed ? t("preview.zoomOut") : t("preview.zoomIn")}</span>
               </button>
             )}
             {view.kind !== "turn" && (
               <button
                 type="button"
-                aria-label="Tải ảnh này"
-                onClick={() => picture(view, true).then(download, () => toast.error("Không tạo được ảnh để tải"))}
+                aria-label={t("preview.downloadThis")}
+                onClick={() => picture(view, true).then(download, () => toast.error(t("preview.downloadFailed")))}
                 className={STAGE_BUTTON}
               >
-                <Download className="size-5" aria-hidden /> <span className="max-lg:hidden">Tải ảnh</span>
+                <Download className="size-5" aria-hidden /> <span className="max-lg:hidden">{t("preview.download")}</span>
               </button>
             )}
           </span>
@@ -126,9 +129,9 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
 
       <div className={cn("flex flex-col border-ink max-lg:border-t-[2.5px] max-lg:pb-28 lg:w-[27.5rem] lg:border-l-[2.5px]", working && "pointer-events-none")}>
         <div className="flex-1 lg:overflow-y-auto">
-          <OrderPanel garment={garment} sides={preview.sides} onEdit={onBack} />
+          <OrderPanel garment={garment} sides={preview.sides} offer={offer} onEdit={onBack} />
         </div>
-        <BuyBar garment={garment} working={working} onAdd={() => void save(pictureOf)} />
+        <BuyBar garment={garment} tier={offer.tier} working={working} onAdd={() => void save(pictureOf)} />
       </div>
     </div>
   )

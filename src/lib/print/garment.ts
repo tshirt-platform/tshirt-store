@@ -8,6 +8,8 @@ import {
   type ShirtType,
 } from "@tshirt-platform/shared"
 import { findVariant, offeredSizes, whyNot, type VariantChoice } from "@/lib/product/variants"
+import { maxQuantity } from "@/lib/site/selling"
+import { t } from "@/lib/texts"
 import { buildEditorLayout, type EditorLayout } from "./editor-layout"
 import { garmentArt } from "./garment-art"
 import { sizeText } from "./garment-words"
@@ -69,23 +71,24 @@ export function colorProblem(garment: GarmentContext, color: GarmentColor): stri
   const { variants, size, variantId } = garment
   if (!size) {
     // Any size will do. One reason stands for all of them, the most hopeful first
-    const reasons = variants.length === 0 ? [null] : sizesOf(garment).map((s) => whyNot(findVariant(variants, color.name, s)))
-    if (reasons.includes(null)) return null
-    return `${color.name}: ${["hết hàng", "chưa có giá"].find((r) => reasons.includes(r)) ?? "không làm"}`
+    const made = sizesOf(garment).map((s) => findVariant(variants, color.name, s))
+    if (variants.length === 0 || made.some((v) => whyNot(v) === null)) return null
+    const nearest = made.find((v) => v && v.price !== null) ?? made.find((v) => v !== null) ?? null
+    return t("cloth.why", { color: color.name, reason: whyNot(nearest) ?? "" })
   }
   // The product could not be loaded: only the colour the variant came with is safe to order
-  if (variants.length === 0) return !variantId || color.name === garment.color.name ? null : `${color.name}: chưa kiểm tra được`
+  if (variants.length === 0) return !variantId || color.name === garment.color.name ? null : t("cloth.unchecked", { color: color.name })
   const variant = findVariant(variants, color.name, size)
-  if (!variant) return `${color.name}: không có ${sizeText(size)}`
+  if (!variant) return t("cloth.noSize", { color: color.name, size: sizeText(size) })
   const reason = whyNot(variant)
-  return reason && `${color.name}: ${reason}`
+  return reason && t("cloth.why", { color: color.name, reason })
 }
 
 export const isColorAvailable = (garment: GarmentContext, color: GarmentColor): boolean =>
   colorProblem(garment, color) === null
 
 export function clampQuantity(n: number): number {
-  return Math.min(100, Math.max(1, Math.round(n)))
+  return Math.min(maxQuantity(), Math.max(1, Math.round(n)))
 }
 
 /** The sides this product is printed on, front first */

@@ -1,5 +1,8 @@
 import { z } from "zod"
 import { env } from "@/lib/env"
+import { BackendError, ShownError } from "@/lib/errors"
+import { readRefusal, type Refusal } from "@/lib/refusals"
+import { t } from "@/lib/texts"
 
 const jobSchema = z.object({
   job: z.object({
@@ -7,6 +10,7 @@ const jobSchema = z.object({
     status: z.enum(["running", "done", "failed"]),
     pictures: z.number().int().min(0).max(8),
     message: z.string().nullable(),
+    code: z.string().nullish(),
   }),
 })
 export type PictureJob = z.infer<typeof jobSchema>["job"]
@@ -21,11 +25,12 @@ export interface PictureOrder {
 }
 
 /** The server's own answer, as opposed to a line that broke off: asking again would bring the same */
-export class PictureRefusal extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message)
-  }
+export class PictureRefusal extends BackendError {
+  override name = "PictureRefusal"
 }
+
+/** Why a job came to nothing */
+export const refusalOf = ({ code, message }: PictureJob): Refusal => ({ code: code ?? undefined, message: message ?? undefined })
 
 /** The server has cleared the pictures. Any other answer, such as too many downloads, leaves them there */
 export const isGone = (e: unknown): boolean => e instanceof PictureRefusal && e.status === 404
@@ -42,11 +47,11 @@ async function call(path: string, init: RequestInit = {}, patience = PATIENCE_MS
     headers: { "x-publishable-api-key": env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY, ...(init.body ? { "content-type": "application/json" } : {}) },
   })
   if (res.ok) return res
-  const body = (await res.json().catch(() => null)) as { message?: unknown } | null
-  const message = typeof body?.message === "string" ? body.message : null
+  const refusal = readRefusal(await res.json().catch(() => null))
   // 503 is the shop's own answer too: the tool was switched off in the meantime
-  if (message && (res.status < 500 || res.status === 503)) throw new PictureRefusal(message, res.status)
-  throw new Error("Máy chủ đang bận. Hãy thử lại.")
+  if (refusal.message && (res.status < 500 || res.status === 503)) throw new PictureRefusal(res.status, refusal)
+  // Any other fault may pass, so it is not taken for an answer to the request
+  throw refusal.code ? new BackendError(res.status, refusal) : new ShownError(t("ai.busy"))
 }
 
 const jobOf = async (res: Response): Promise<PictureJob> => jobSchema.parse(await res.json()).job

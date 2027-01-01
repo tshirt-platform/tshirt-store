@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react"
 import { useProductChoice } from "@/hooks/useProductChoice"
+import type { QuantityTier } from "@/lib/discounts/tiers"
 import { sizesOf, type GarmentContext } from "@/lib/print/garment"
 import { sizeText } from "@/lib/print/garment-words"
 import { closedReason, madeColors } from "@/lib/product/choice"
@@ -14,12 +15,14 @@ interface Props {
   title: string
   description: string | null
   photos: string[]
+  /** The shop's discounts by quantity */
+  tiers: QuantityTier[]
   /** What does not depend on the choice: the cloth, the print, delivery, other products */
   children: ReactNode
 }
 
 /** A product's page. Its picture, price and size table follow the colour and size being chosen */
-export function ProductView({ start, title, description, photos, children }: Props) {
+export function ProductView({ start, title, description, photos, tiers, children }: Props) {
   const { garment, note, colorAsked, pickColor, pickSize } = useProductChoice(start)
   const stage = useStage(photos, colorAsked)
   const chosen = closedReason(garment) ? null : [madeColors(garment).length > 0 ? garment.color.name : null, garment.size && sizesOf(garment).length > 1 ? sizeText(garment.size) : null].filter(Boolean).join(", ")
@@ -33,6 +36,7 @@ export function ProductView({ start, title, description, photos, children }: Pro
           title={title}
           description={description}
           note={note}
+          tiers={tiers}
           onColor={(c) => {
             pickColor(c)
             stage.showColor()

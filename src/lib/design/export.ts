@@ -1,6 +1,7 @@
 import type { Canvas } from "fabric"
 import { isUserObject } from "@/lib/canvas/constraints"
 import { serializeCanvas } from "@/lib/canvas/scene"
+import { InternalError } from "@/lib/internal-error"
 import { exportRegion, type EditorLayout } from "@/lib/print/editor-layout"
 import { setPngDpi } from "./png-dpi"
 import { canEncodeStrips, encodePng } from "./png-encode"
@@ -9,7 +10,7 @@ import { withoutCaches } from "./uncached"
 function toBlob(el: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     el.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Canvas export failed"))),
+      (blob) => (blob ? resolve(blob) : reject(new InternalError("Canvas export failed"))),
       "image/png"
     )
   })
@@ -42,7 +43,7 @@ function exportPrintFile(canvas: Canvas, layout: EditorLayout): Promise<Blob> {
         filter: isUserObject,
       })
       const ctx = strip.getContext("2d")
-      if (!ctx) throw new Error("2D canvas is not available")
+      if (!ctx) throw new InternalError("2D canvas is not available")
       const { data } = ctx.getImageData(0, 0, widthPx, rows)
       strip.width = strip.height = 0 // iOS counts canvases until they are emptied
       return data

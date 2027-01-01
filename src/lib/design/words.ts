@@ -11,7 +11,13 @@ export function wordsBox({ width, height }: Pick<EditorLayout, "width" | "height
   const top = height >= TALL * width ? 60 : null
   return { width: 620, maxHeight, topFor: (used: number) => top ?? (height - used) / 2 }
 }
-const LINE_HEIGHT = 1.05
+
+export interface WordsFont {
+  family: string
+  weight: number
+  /** From one line to the next, for a letter size of 1. Accents on capitals need more of it in some fonts */
+  lineHeight: number
+}
 
 /** Breaks a sentence into short lines of about the same length, so it can be set big */
 export function stackWords(text: string): string {
@@ -27,23 +33,23 @@ export function stackWords(text: string): string {
 }
 
 /** The words as they will be printed, on a sheet the shape of the print area. The font must be loaded */
-export function drawWords(text: string, ink: string, family: string, layout: EditorLayout): HTMLCanvasElement {
+export function drawWords(text: string, ink: string, { family, weight, lineHeight }: WordsFont, layout: EditorLayout): HTMLCanvasElement {
   const canvas = document.createElement("canvas")
   canvas.width = Math.round(layout.width)
   canvas.height = Math.round(layout.height)
   const ctx = canvas.getContext("2d")
   const lines = stackWords(text).split("\n")
   if (!ctx || !lines[0]) return canvas
-  const setSize = (px: number) => (ctx.font = `850 ${px}px ${family}`)
+  const setSize = (px: number) => (ctx.font = `${weight} ${px}px ${family}`)
   setSize(100)
   const widest = Math.max(...lines.map((l) => ctx.measureText(l).width))
   const box = wordsBox(layout)
-  const size = Math.min((box.width / widest) * 100, box.maxHeight / (lines.length * LINE_HEIGHT))
+  const size = Math.min((box.width / widest) * 100, box.maxHeight / (lines.length * lineHeight))
   setSize(size)
   ctx.fillStyle = ink
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
-  const top = box.topFor(lines.length * size * LINE_HEIGHT)
-  lines.forEach((line, i) => ctx.fillText(line, canvas.width / 2, top + size * LINE_HEIGHT * (i + 0.5)))
+  const top = box.topFor(lines.length * size * lineHeight)
+  lines.forEach((line, i) => ctx.fillText(line, canvas.width / 2, top + size * lineHeight * (i + 0.5)))
   return canvas
 }

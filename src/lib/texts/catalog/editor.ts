@@ -1,0 +1,81 @@
+import { group } from "../define"
+
+const SPOKEN = "Lời đọc cho người dùng trình đọc màn hình, không hiện trên trang"
+
+/** The design editor: opening it, its bars and its tools. What is done to a thing on the shirt is in editor-edit.ts */
+export const editor = [
+  group("Trang thiết kế: khi mở trang", {
+    "editor.opening": "Đang trải vải ra bàn…",
+    "editor.title": ["{noun} của bạn", "Tên hiện khi sản phẩm chưa có tên. {noun} là Áo, Túi hoặc Sản phẩm"],
+    "editor.canvas": ["Sản phẩm đang thiết kế. Dùng danh sách {layers} để chọn từng phần bằng bàn phím", `${SPOKEN}. {layers} là tên công cụ Lớp`],
+    "editor.failed.title": "Chưa mở được bàn thiết kế",
+    "editor.failed.advice": "Hãy kiểm tra mạng rồi tải lại. Thiết kế đã lưu vẫn còn.",
+    "editor.stuck.title": ["Bàn thiết kế bị kẹt", "Hiện khi trang gặp lỗi giữa chừng"],
+    "editor.stuck.advice": "Bản đã lưu vẫn còn. Tải lại để mở nó.",
+    "editor.reload": ["Tải lại", "Nút tải lại trang khi có lỗi"],
+  }),
+  group("Trang thiết kế: thanh trên cùng", {
+    "editor.toCart": "Về giỏ hàng",
+    "editor.toProduct": ["Về trang sản phẩm", "Lời đọc cho nút mũi tên quay lại"],
+    "editor.leave": ["Thiết kế chưa lưu sẽ mất. Rời đi?", "Hỏi lại khi khách rời trang mà chưa lưu"],
+    "editor.undo": "Hoàn tác",
+    "editor.redo": "Làm lại",
+    "editor.save": "Lưu thiết kế",
+    "editor.saveTip": ["Lưu để sửa tiếp sau", "Hiện khi rê chuột lên nút Lưu"],
+    "editor.preview": ["Xem {noun}", "Nút mở phần xem thử. Nên ngắn, trên điện thoại chỉ đủ chỗ cho khoảng 15 chữ cái. {noun} là áo, túi hoặc sản phẩm"],
+  }),
+  group("Trang thiết kế: công cụ", {
+    "tool.nav": ["Công cụ", SPOKEN],
+    "tool.text": ["Chữ", "Tên công cụ dưới biểu tượng. Nên từ 1 đến 2 từ, dài hơn sẽ bị cắt"],
+    "tool.image": "Ảnh",
+    "tool.templates": "Mẫu",
+    "tool.ai": ["Vẽ AI", "Chỉ có khi bạn bật Tạo ảnh AI"],
+    "tool.cloth": ["Màu vải", "Chỉ hiện trên điện thoại"],
+    "tool.layers": "Lớp",
+    "tool.chooseFile": ["Chọn ảnh", SPOKEN],
+    "panel.templates": ["Mẫu có sẵn", "Tên khung mở ra khi bấm công cụ Mẫu"],
+    "panel.ai": ["Vẽ bằng AI", "Tên khung mở ra khi bấm công cụ Vẽ AI"],
+    "panel.close": "Đóng",
+  }),
+  group("Trang thiết kế: khi chưa có gì trên áo", {
+    "blank.front": "Bắt đầu từ đâu?",
+    "blank.shirtBack": ["Lưng áo còn trống", "Mặt sau của áo"],
+    "blank.back": ["Mặt sau còn trống", "Mặt sau của túi và sản phẩm khác"],
+    "blank.addText": "Thêm chữ",
+    "blank.template": "Chọn mẫu",
+  }),
+  group("Trang thiết kế: mặt in và màu vải", {
+    "dock.sides": ["Mặt {noun}", SPOKEN],
+    "dock.front": ["Trước", "Nút chuyển sang mặt trước. Nên thật ngắn"],
+    "dock.back": ["Sau", "Nút chuyển sang mặt sau. Nên thật ngắn"],
+    "dock.printed": ["Có hình in", "Hiện khi rê chuột lên chấm tròn cạnh tên mặt in"],
+    "dock.whole": ["Xem cả {noun}", "Lời đọc cho nút thu nhỏ để thấy hết sản phẩm"],
+    "editor.turn": ["Kéo để xoay", "Dưới chiếc áo 3D nhỏ ở góc màn hình lớn"],
+    "cloth.of": ["Màu {noun}", "{noun} là áo, túi hoặc sản phẩm"],
+    "cloth.why": ["{color}: {reason}", "Vì sao không chọn được một màu. Ví dụ: Đỏ: hết hàng"],
+    "cloth.noSize": "{color}: không có {size}",
+    "cloth.unchecked": "{color}: chưa kiểm tra được",
+  }),
+  group("Trang thiết kế: danh sách lớp", {
+    "layers.empty": "Mặt này chưa có gì. Thêm chữ, ảnh hoặc mẫu để bắt đầu.",
+    "layers.up": ["Đưa {name} lên trên", SPOKEN],
+    "layers.down": ["Đưa {name} xuống dưới", SPOKEN],
+    "layers.show": ["Hiện {name}", SPOKEN],
+    "layers.hide": ["Ẩn {name}", SPOKEN],
+    "layers.lock": ["Khóa {name}", SPOKEN],
+    "layers.unlock": ["Mở khóa {name}", SPOKEN],
+    "layers.delete": ["Xóa {name}", SPOKEN],
+    "layers.textSample": ["Aa", "Vẽ bằng phông của dòng chữ, thay cho ảnh nhỏ. Chỉ đủ chỗ cho 2 chữ cái"],
+    "layers.emptyText": ["Chữ trống", "Tên của một dòng chữ đã bị xóa hết nội dung"],
+    "layers.image": ["Ảnh", "Tên của một ảnh không có tên"],
+    "layers.shape": ["Hình", "Tên của phần không phải chữ cũng không phải ảnh"],
+  }),
+  group("Thông báo", {
+    "notice.region": ["Thông báo", `${SPOKEN}. Tên của chỗ hiện các thông báo ngắn ở mọi trang`],
+  }),
+  group("Chọn sẵn cho khách", {
+    "start.color": ["Trắng", "Màu vải được chọn trước ở trang chủ, trang sản phẩm và trang thiết kế. Ghi đúng tên màu của sản phẩm. Sản phẩm không có màu này thì lấy màu đầu tiên"],
+    "start.window": ["Đỏ, Trắng, Xanh lá, Vàng, Navy", "Màu vải của từng áo trong các ô sản phẩm, lần lượt từ trái sang rồi lặp lại. Cách nhau bằng dấu phẩy. Áo không có màu đó thì hiện màu đầu tiên của nó"],
+    "start.words": ["Chữ của bạn", "Chữ có sẵn khi khách bấm công cụ Chữ"],
+  }),
+] as const

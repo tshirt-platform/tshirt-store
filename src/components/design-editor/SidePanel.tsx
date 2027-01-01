@@ -5,14 +5,16 @@ import { X } from "lucide-react"
 import { ColorChoices } from "@/components/preview/ColorChoices"
 import { useSheetHeight } from "@/hooks/useSheetHeight"
 import { colorProblem, type GarmentContext } from "@/lib/print/garment"
+import { nounOf } from "@/lib/print/garment-words"
 import { designColors } from "@/lib/product/choice"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
+import { lazyTexts, t } from "@/lib/texts"
 import AiPictures from "./AiPictures"
 import LayerList from "./LayerList"
 import TemplateList from "./TemplateList"
 
-const TITLE = { templates: "Mẫu có sẵn", ai: "Vẽ bằng AI", layers: "Lớp", colors: "Màu vải" }
+const TITLE = lazyTexts({ templates: "panel.templates", ai: "panel.ai", layers: "tool.layers", colors: "tool.cloth" })
 
 /** Opens beside the shirt on a desktop and under it on a phone, never over it */
 export default function SidePanel({ garment }: { garment: GarmentContext }) {
@@ -36,8 +38,8 @@ export default function SidePanel({ garment }: { garment: GarmentContext }) {
       className="absolute z-10 flex flex-col bg-white max-lg:inset-x-0 max-lg:bottom-[calc(3.9rem+env(safe-area-inset-bottom))] max-lg:max-h-[46dvh] max-lg:border-t-[2.5px] max-lg:border-ink lg:left-28 lg:top-20 lg:max-h-[calc(100%-12rem)] lg:w-72 lg:inked"
     >
       <div className="flex items-center justify-between pl-4">
-        <h2 className="font-semibold">{TITLE[panel]}</h2>
-        <button type="button" aria-label="Đóng" onClick={closePanel} className="grid size-11 place-items-center hover:bg-sun">
+        <h2 className="min-w-0 font-semibold wrap-anywhere">{TITLE[panel]}</h2>
+        <button type="button" aria-label={t("panel.close")} onClick={closePanel} className="grid size-11 shrink-0 place-items-center hover:bg-sun">
           <X className="size-5" aria-hidden />
         </button>
       </div>
@@ -47,6 +49,7 @@ export default function SidePanel({ garment }: { garment: GarmentContext }) {
         {panel === "layers" && <LayerList />}
         {panel === "colors" && (
           <ColorChoices
+            noun={nounOf(garment.shirtType)}
             colors={designColors(garment)}
             selected={garment.color}
             unavailable={(c) => colorProblem(garment, c)}

@@ -1,21 +1,23 @@
 import { Check, X } from "lucide-react"
+import { progressSteps, type Progress } from "@/lib/orders/status"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
-import { PROGRESS_STEPS, type Progress } from "@/lib/orders/status"
 
 /** Four steps: across on a wide screen, down on a phone */
 export function ProgressTracker({ progress }: { progress: Progress }) {
   const { step, cancelled } = progress
+  const steps = progressSteps()
 
   return (
     <div>
-      <ol className="flex flex-col gap-4 md:flex-row md:gap-0" aria-label="Tiến trình đơn hàng">
-        {PROGRESS_STEPS.map((label, i) => {
+      <ol className="flex flex-col gap-4 md:flex-row md:gap-0" aria-label={t("progress.label")}>
+        {steps.map((label, i) => {
           const done = !cancelled && i < step
           const current = !cancelled && i === step
           const failed = cancelled && i === 0
           return (
             <li
-              key={label}
+              key={i}
               aria-current={current ? "step" : undefined}
               className="flex items-center gap-3 md:flex-1 md:flex-col md:gap-2 md:text-center"
             >
@@ -29,7 +31,7 @@ export function ProgressTracker({ progress }: { progress: Progress }) {
                 <span
                   className={cn(
                     "flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold",
-                    done && "border-leaf bg-leaf text-white",
+                    done && "border-leaf bg-leaf",
                     current && "border-ink bg-ink text-white",
                     failed && "border-destructive bg-destructive text-white",
                     !done && !current && !failed && "border-border text-muted-foreground"
@@ -40,7 +42,7 @@ export function ProgressTracker({ progress }: { progress: Progress }) {
                 <span
                   className={cn(
                     "hidden h-0.5 flex-1 md:block",
-                    i === PROGRESS_STEPS.length - 1 ? "invisible" : i < step && !cancelled ? "bg-leaf" : "bg-border"
+                    i === steps.length - 1 ? "invisible" : i < step && !cancelled ? "bg-leaf" : "bg-border"
                   )}
                 />
               </div>
@@ -59,7 +61,7 @@ export function ProgressTracker({ progress }: { progress: Progress }) {
       </p>
       {cancelled && (
         <p className="text-muted-foreground mt-1 text-sm">
-          Nếu bạn không yêu cầu huỷ, vui lòng liên hệ cửa hàng để được hỗ trợ.
+          {t("progress.cancelled.advice")}
         </p>
       )}
     </div>

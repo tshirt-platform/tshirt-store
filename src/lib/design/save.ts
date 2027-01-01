@@ -12,6 +12,7 @@ import { bareInk, describe, isText, lostOnBand, userObjects } from "@/lib/canvas
 import { distinctInks } from "@/lib/canvas/ink-shape"
 import { printedDpi } from "@/lib/canvas/printed-dpi"
 import { restoreCanvas } from "@/lib/canvas/scene"
+import { InternalError } from "@/lib/internal-error"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import type { GarmentContext } from "@/lib/print/garment"
 import { layoutForGarment, sidesOf } from "@/lib/print/garment"
@@ -132,8 +133,8 @@ export function buildCartMetadata(
   garment: GarmentContext,
   uploaded: UploadedSide[]
 ): CartLineItemMetadata {
-  if (uploaded.length === 0) throw new Error("A design needs at least one printed side")
-  if (!garment.size) throw new Error("A size is required")
+  if (uploaded.length === 0) throw new InternalError("A design needs at least one printed side")
+  if (!garment.size) throw new InternalError("A size is required")
 
   const designs: DesignAsset[] = uploaded.map((u) => ({
     side: u.side,

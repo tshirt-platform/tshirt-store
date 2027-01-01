@@ -7,6 +7,7 @@ import { priceRangeText } from "@/lib/format"
 import type { Facets } from "@/lib/product/shop"
 import { samePrice, toggled } from "@/lib/product/shop-query"
 import { normalize } from "@/lib/product/variants"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 
 const FIRST_COLORS = 12
@@ -30,7 +31,7 @@ export function FilterPanel({ facets }: { facets: Facets }) {
   return (
     <div>
       {colors.length > 0 && (
-        <Group title="Màu">
+        <Group title={t("filter.color")}>
           <div className="-mx-1.5 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-y-1">
             {shownColors.map(({ value, hex, count }) => {
               const active = chosen(value)
@@ -54,14 +55,14 @@ export function FilterPanel({ facets }: { facets: Facets }) {
           </div>
           {colors.length > FIRST_COLORS && (
             <button type="button" aria-expanded={allColors} onClick={() => setAllColors(!allColors)} className="mt-1 h-11 font-semibold underline underline-offset-4">
-              {allColors ? "Thu gọn" : `Xem cả ${colors.length} màu`}
+              {allColors ? t("filter.fewerColors") : t("filter.moreColors", { count: colors.length })}
             </button>
           )}
         </Group>
       )}
 
       {sizes.length > 0 && (
-        <Group title="Size">
+        <Group title={t("filter.size")}>
           <div className="flex flex-wrap gap-2">
             {sizes.map(({ value, count }) => {
               const active = query.sizes.some((s) => sameName(s, value))
@@ -83,7 +84,7 @@ export function FilterPanel({ facets }: { facets: Facets }) {
       )}
 
       {prices.length > 0 && (
-        <Group title="Giá">
+        <Group title={t("filter.price")}>
           <ul>
             {prices.map(({ value, count }) => {
               const active = query.prices.some((p) => samePrice(p, value))
@@ -101,7 +102,7 @@ export function FilterPanel({ facets }: { facets: Facets }) {
                       {active && <Check className="size-4 text-white" strokeWidth={3.5} aria-hidden />}
                     </span>
                     <span className="text-[15px] whitespace-nowrap peer-checked:font-semibold">{priceRangeText(value)}</span>
-                    <span className="ml-auto text-sm text-ink-2" aria-label={`${count} sản phẩm`}>{count}</span>
+                    <span className="ml-auto text-sm text-ink-2" aria-label={t("shop.count", { count })}>{count}</span>
                   </label>
                 </li>
               )

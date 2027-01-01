@@ -1,6 +1,6 @@
 import { env } from "@/lib/env"
-
-export const SITE_NAME = "TShirt Studio"
+import { socialLinks } from "@/lib/site/links"
+import type { Site } from "@/lib/site/types"
 
 export function absoluteUrl(path: string): string {
   return new URL(path, env.NEXT_PUBLIC_STORE_URL).toString()
@@ -19,9 +19,35 @@ interface ProductForSchema {
   variants?: { calculated_price?: { calculated_amount?: number | null } | null }[] | null
 }
 
-/** The product lying flat on the shop's yellow, for links shared in a chat. Outside /api/, which robots.txt closes to those who fetch it. In this colour, or the one its page starts with */
-export const sharePicturePath = (productId: string, color?: string): string =>
-  `/share-picture/${encodeURIComponent(productId)}${color ? `?${new URLSearchParams({ color })}` : ""}`
+/**
+ * The product lying flat on the shop's own colour, for links shared in a chat. Outside /api/, which robots.txt closes
+ * to those who fetch it. In this colour, or the one its page starts with. `ground` only makes it another address once
+ * the shop changes its colour: chat apps keep a picture for weeks
+ */
+export function sharePicturePath(productId: string, color?: string, ground?: string): string {
+  const query = new URLSearchParams({ ...(color ? { color } : {}), ...(ground ? { ground: ground.slice(1) } : {}) }).toString()
+  return `/share-picture/${encodeURIComponent(productId)}${query && `?${query}`}`
+}
+
+/** Who the shop is, as far as it says so itself */
+export function organizationJsonLd({ brand, contact }: Pick<Site, "brand" | "contact">) {
+  const profiles = socialLinks(contact).map((s) => s.href)
+  const given = { ...(contact.phone ? { telephone: contact.phone } : {}), ...(contact.email ? { email: contact.email } : {}) }
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: brand.name,
+    url: absoluteUrl("/"),
+    ...(brand.logo ? { logo: absoluteUrl(brand.logo) } : {}),
+    ...(brand.tagline ? { slogan: brand.tagline } : {}),
+    ...(contact.company ? { legalName: contact.company } : {}),
+    ...(contact.tax_code ? { taxID: contact.tax_code } : {}),
+    ...(contact.address ? { address: contact.address } : {}),
+    ...given,
+    ...(Object.keys(given).length > 0 ? { contactPoint: { "@type": "ContactPoint", contactType: "customer service", ...given } } : {}),
+    ...(profiles.length > 0 ? { sameAs: profiles } : {}),
+  }
+}
 
 /** The way back to the shop, as search results show it */
 export const breadcrumbJsonLd = (steps: { name: string; path: string }[]) => ({

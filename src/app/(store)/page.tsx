@@ -1,43 +1,25 @@
 import type { Metadata } from "next"
-import { Suspense } from "react"
-import { connection } from "next/server"
-import { Closing } from "@/components/home/Closing"
-import { PriceList } from "@/components/home/PriceList"
-import { Process } from "@/components/home/Process"
-import { Questions } from "@/components/home/Questions"
-import { ShopWindow } from "@/components/home/ShopWindow"
-import { heroShirt, TemplatesOn } from "@/components/home/TemplatesOn"
-import { TryWords } from "@/components/home/TryWords"
+import { heroShirt } from "@/components/home/TemplatesOn"
+import { HomeSections } from "@/components/home/HomeSections"
+import { TryOn } from "@/components/home/TryOn"
+import { MAX_WORDS_LENGTH } from "@/lib/design/words"
 import { recentCatalog } from "@/lib/product/catalog"
+import { pageMetadata } from "@/lib/site/metadata"
+import { getSite } from "@/lib/site/site"
 
-const title = "TShirt Studio: nghĩ ra câu gì, mặc câu đó"
-const description = "Gõ một câu, xem nó trên áo thật, rồi tự sửa chữ, ảnh và màu áo ngay trên trình duyệt."
-
-export const metadata: Metadata = {
-  title: { absolute: title },
-  description,
-  openGraph: { title, description, type: "website" },
+export async function generateMetadata(): Promise<Metadata> {
+  const { brand, seo } = await getSite()
+  return pageMetadata({ title: seo.title || brand.name, description: seo.description || brand.tagline, path: "/", whole: true })
 }
 
 export default async function HomePage() {
-  await connection()
+  const { sections } = await getSite()
   // The page still says what it has to say while the shop's server is away
   const catalog = recentCatalog().catch(() => [])
+  const hero = sections.find((s) => s.type === "hero")
   return (
-    <>
-      <TryWords coming={catalog.then(heroShirt)} />
-      <Suspense>
-        <ShopWindow coming={catalog} />
-      </Suspense>
-      <Suspense>
-        <TemplatesOn coming={catalog} />
-      </Suspense>
-      <Process />
-      <Suspense>
-        <PriceList coming={catalog} />
-      </Suspense>
-      <Questions />
-      <Closing />
-    </>
+    <TryOn coming={catalog.then(heroShirt)} words={(hero?.example ?? "").slice(0, MAX_WORDS_LENGTH)}>
+      <HomeSections sections={sections} coming={catalog} />
+    </TryOn>
   )
 }

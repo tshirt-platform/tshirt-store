@@ -1,6 +1,7 @@
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { formatVND } from "@/lib/format"
-import type { ShippingChoice } from "@/lib/checkout/api"
+import type { ShippingChoice } from "@/lib/checkout/shipping"
 
 interface Props {
   choices: ShippingChoice[]
@@ -10,7 +11,7 @@ interface Props {
 
 export function ShippingChoices({ choices, value, onChange }: Props) {
   return (
-    <div role="radiogroup" aria-label="Phương thức vận chuyển" className="space-y-2">
+    <div role="radiogroup" aria-label={t("checkout.shipping.choices")} className="space-y-2">
       {choices.map((c) => (
         <label
           key={c.id}

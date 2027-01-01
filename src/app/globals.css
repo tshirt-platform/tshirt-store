@@ -11,7 +11,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-body), system-ui, sans-serif;
-  --font-heading: var(--font-display), Impact, sans-serif;
+  --font-heading: var(--heading-family, var(--font-display)), Impact, sans-serif;
   /* "Print table": two spot inks and a yellow on cool white stock, outlined in the darkest green */
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
@@ -21,6 +21,12 @@
   --color-sun: var(--sun);
   --color-stage: var(--stage);
   --color-select: var(--select);
+  --color-shade: var(--shade);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-sun-soft: var(--sun-soft);
+  /* What cards are made of, and words on ink; black is ink pressed. Only a dark site has other ones than white and black */
+  --color-white: var(--paper);
+  --color-black: var(--deep);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -61,6 +67,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* A shop's own colours are set on <html> by the server: lib/site/palette.ts, which also has the usual ones */
 :root {
   color-scheme: light;
   --ink: #0a2a22;
@@ -74,19 +81,32 @@
   --select: #d1106b;
 
   --background: #f4f6f5;
+  --paper: #ffffff;
+  --deep: #000000;
+  --soft: #e6ecea;
+  /* Lines and words on a light shirt */
+  --shade: var(--ink);
+  --echo: var(--sun);
+  /* Marked parts of a card */
+  --leaf-soft: #bfe9dd;
+  --sun-soft: #ffe9a2;
+  /* Words on a coloured ground */
+  --on-pink: var(--ink);
+  --on-leaf: var(--ink);
+  --on-sun: var(--ink);
   --foreground: var(--ink);
-  --card: #ffffff;
+  --card: var(--paper);
   --card-foreground: var(--ink);
-  --popover: #ffffff;
+  --popover: var(--paper);
   --popover-foreground: var(--ink);
   --primary: var(--ink);
-  --primary-foreground: #ffffff;
-  --secondary: #e6ecea;
+  --primary-foreground: var(--paper);
+  --secondary: var(--soft);
   --secondary-foreground: var(--ink);
-  --muted: #e6ecea;
+  --muted: var(--soft);
   --muted-foreground: var(--ink-2);
   --accent: var(--sun);
-  --accent-foreground: var(--ink);
+  --accent-foreground: var(--on-sun);
   --destructive: #b3170f;
   --border: var(--line);
   --input: var(--ink);
@@ -97,11 +117,11 @@
   --chart-4: var(--ink-2);
   --chart-5: var(--ink);
   --radius: 0.1875rem;
-  --sidebar: #ffffff;
+  --sidebar: var(--paper);
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--ink);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e6ecea;
+  --sidebar-primary-foreground: var(--paper);
+  --sidebar-accent: var(--soft);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--line);
   --sidebar-ring: var(--select);
@@ -129,22 +149,44 @@
 /* Poster type: always capitals, always tight */
 @utility display {
   font-family: var(--font-heading);
-  font-weight: 850;
+  font-weight: var(--heading-weight, 850);
+  font-size-adjust: var(--heading-adjust, none);
   letter-spacing: -0.01em;
+  word-spacing: var(--heading-space, normal);
   /* Room for Vietnamese accents above capitals */
   line-height: 1.1;
-  text-transform: uppercase;
+  text-transform: var(--heading-case, uppercase);
   text-wrap: balance;
 }
 
 /* Two passes of ink that do not quite line up. */
 @utility poster {
   font-family: var(--font-heading);
-  font-weight: 900;
+  font-weight: var(--heading-weight, 900);
+  font-size-adjust: var(--heading-adjust, none);
   letter-spacing: -0.02em;
+  word-spacing: var(--heading-space, normal);
   line-height: 1.14;
-  text-transform: uppercase;
-  text-shadow: 0.045em 0.03em 0 var(--sun);
+  text-transform: var(--heading-case, uppercase);
+  text-shadow: 0.045em 0.03em 0 var(--echo);
+}
+
+/* A coloured ground brings the colour its words need, so that any brand stays readable. `text-*` still wins */
+@utility bg-pink {
+  background-color: var(--pink);
+  color: var(--on-pink);
+}
+@utility bg-leaf {
+  background-color: var(--leaf);
+  color: var(--on-leaf);
+}
+@utility bg-sun {
+  background-color: var(--sun);
+  color: var(--on-sun);
+}
+@utility bg-white {
+  background-color: var(--paper);
+  color: var(--ink);
 }
 
 /* The one outline everything on the print table is drawn with */
@@ -214,7 +256,7 @@
   height: 24px;
   margin-top: -10px;
   background: var(--ink);
-  border: 3px solid #fff;
+  border: 3px solid var(--paper);
   box-shadow: 0 0 0 2px var(--ink);
 }
 .design-slider::-moz-range-thumb {
@@ -222,7 +264,7 @@
   height: 18px;
   border-radius: 0;
   background: var(--ink);
-  border: 3px solid #fff;
+  border: 3px solid var(--paper);
   box-shadow: 0 0 0 2px var(--ink);
 }
 

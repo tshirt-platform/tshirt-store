@@ -6,6 +6,8 @@ import { Loader2, Minus, Pencil, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatVND } from "@/lib/format"
 import { sizeText } from "@/lib/print/garment-words"
+import { maxQuantity } from "@/lib/site/selling"
+import { t } from "@/lib/texts"
 import {
   clampQuantity,
   editDesignHref,
@@ -38,7 +40,7 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
         type="button"
         disabled={!design}
         onClick={() => setZoom(true)}
-        aria-label="Xem thiết kế"
+        aria-label={t("cart.line.view")}
         className="aspect-[4/5] w-24 shrink-0 self-start overflow-hidden bg-stage sm:w-36"
       >
         {image && (
@@ -58,11 +60,11 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
             )}
             {design && (
               <p className="text-muted-foreground text-sm">
-                In: {design.designs.map((d) => sideLabel(d.side)).join(", ")}
+                {t("cart.line.print", { sides: design.designs.map((d) => sideLabel(d.side)).join(", ") })}
               </p>
             )}
           </div>
-          <Button variant="ghost" size="icon" onClick={onRemove} disabled={busy} aria-label="Xoá khỏi giỏ hàng">
+          <Button variant="ghost" size="icon" onClick={onRemove} disabled={busy} aria-label={t("cart.line.remove")}>
             <Trash2 className="size-4" />
           </Button>
         </div>
@@ -75,20 +77,20 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
               className="size-11"
               disabled={busy || line.quantity <= 1}
               onClick={() => onQuantity(clampQuantity(line.quantity - 1))}
-              aria-label="Giảm số lượng"
+              aria-label={t("cart.line.less")}
             >
               <Minus className="size-3.5" />
             </Button>
-            <span className="w-10 text-center text-sm tabular-nums" aria-label="Số lượng">
+            <span className="w-10 text-center text-sm tabular-nums" aria-label={t("cart.line.quantity")}>
               {busy ? <Loader2 className="mx-auto size-4 animate-spin" /> : line.quantity}
             </span>
             <Button
               variant="outline"
               size="icon"
               className="size-11"
-              disabled={busy || line.quantity >= 100}
+              disabled={busy || line.quantity >= maxQuantity()}
               onClick={() => onQuantity(clampQuantity(line.quantity + 1))}
-              aria-label="Tăng số lượng"
+              aria-label={t("cart.line.more")}
             >
               <Plus className="size-3.5" />
             </Button>
@@ -104,13 +106,13 @@ export function CartItem({ line, busy, onQuantity, onRemove }: Props) {
 
         {lost.length > 0 && (
           <p role="alert" className="mt-2 bg-sun px-3 py-2 text-sm font-semibold">
-            Sản phẩm này không còn in {lost.join(" và ")}. Bạn chỉnh lại thiết kế trước khi đặt nhé.
+            {t("cart.line.lostSides", { sides: lost.length > 1 ? t("side.both", { first: lost[0], second: lost[1] }) : lost[0] })}
           </p>
         )}
 
         {editHref && (
           <Link href={editHref} className="text-muted-foreground hover:text-foreground mt-1 inline-flex h-11 items-center gap-2 self-start font-semibold underline underline-offset-4 hover:underline">
-            <Pencil className="size-4" aria-hidden /> Chỉnh sửa thiết kế
+            <Pencil className="size-4" aria-hidden /> {t("cart.line.edit")}
           </Link>
         )}
       </div>

@@ -4,6 +4,7 @@ import { editObject } from "@/hooks/useSelection"
 import { setAngle, setWidthCm, type ObjectInfo } from "@/lib/canvas/objects"
 import { formatCm } from "@/lib/design/problems"
 import { useDesignStore } from "@/lib/store/design.store"
+import { t } from "@/lib/texts"
 
 interface SliderProps {
   label: string
@@ -24,7 +25,7 @@ export function Slider({ label, shown, value, onChange, ...range }: SliderProps)
   }
   return (
     <label className="block text-[13px] text-ink-2">
-      <span className="flex justify-between">
+      <span className="flex justify-between gap-2">
         {label} <b className="font-semibold tabular-nums text-ink">{shown}</b>
       </span>
       <input
@@ -45,7 +46,7 @@ export function Slider({ label, shown, value, onChange, ...range }: SliderProps)
 export function SizeControl({ object, max }: { object: ObjectInfo; max: number }) {
   return (
     <Slider
-      label="Rộng"
+      label={t("edit.width")}
       shown={`${formatCm(object.widthCm)} cm`}
       min={Math.min(1, max / 4)}
       max={max}
@@ -59,7 +60,7 @@ export function SizeControl({ object, max }: { object: ObjectInfo; max: number }
 export function AngleControl({ object }: { object: ObjectInfo }) {
   return (
     <Slider
-      label="Xoay"
+      label={t("edit.angle")}
       shown={`${object.angle}°`}
       min={-180}
       max={180}

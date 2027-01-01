@@ -5,6 +5,7 @@ import Image from "next/image"
 import { Download, Share } from "lucide-react"
 import { toast } from "sonner"
 import { fetchQrFile } from "@/lib/payments/api"
+import { t } from "@/lib/texts"
 
 const BUTTON = "flex h-11 w-full items-center justify-center gap-2 border-[2.5px] border-ink bg-white text-sm font-semibold hover:bg-sun"
 
@@ -38,14 +39,14 @@ export function QrPicture({ url, orderId }: { url: string; orderId: string }) {
       await navigator.share({ files: [picture] })
     } catch (e) {
       // Closing the sheet is not a failure
-      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error("Không mở được bảng chia sẻ, hãy nhấn giữ ảnh QR để lưu")
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(t("qr.notShared"))
     }
   }
 
   if (failed === url) {
     return (
       <p className="flex aspect-square w-full max-w-72 items-center border-[2.5px] border-line bg-white p-5 text-center text-sm">
-        Không tải được mã QR. Bạn chuyển khoản theo các dòng thông tin bên cạnh cũng được.
+        {t("qr.failed")}
       </p>
     )
   }
@@ -54,25 +55,25 @@ export function QrPicture({ url, orderId }: { url: string; orderId: string }) {
       <Image
         key={url}
         src={url}
-        alt="Mã QR chuyển khoản"
+        alt={t("qr.picture")}
         width={540}
         height={540}
         unoptimized
         priority
         onError={() => setFailed(url)}
-        className="aspect-square w-full border-[2.5px] border-ink bg-white object-contain"
+        className="aspect-square w-full border-[2.5px] border-ink bg-[#fff] object-contain"
       />
       <p className="text-muted-foreground text-center text-sm md:hidden">
-        {file ? "Bấm nút dưới và chọn lưu ảnh" : "Nhấn giữ ảnh để lưu vào thư viện ảnh"}, rồi trong app ngân hàng chọn quét QR từ ảnh có sẵn.
+        {file ? t("qr.save.button") : t("qr.save.hold")}
       </p>
       {file ? (
         <button type="button" onClick={() => void share(file)} className={BUTTON}>
-          <Share className="size-4" aria-hidden /> Lưu hoặc gửi ảnh QR
+          <Share className="size-4" aria-hidden /> {t("qr.share")}
         </button>
       ) : (
         // The picture's own server answers this address with a file to save
-        <a href={`${url}&download=true`} download="ma-qr-chuyen-khoan.png" className={BUTTON}>
-          <Download className="size-4" aria-hidden /> Tải ảnh QR
+        <a href={`${url}&download=true`} download={`${t("qr.fileName")}.png`} className={BUTTON}>
+          <Download className="size-4" aria-hidden /> {t("qr.download")}
         </a>
       )}
     </div>

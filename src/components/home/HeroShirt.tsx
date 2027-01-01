@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { FlatShirt } from "@/components/product/FlatGarment"
 import { tween } from "@/lib/animate"
 import { mountShirt3D, type Shirt3D } from "@/lib/shirt3d/shirt"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 
 interface Props {
@@ -74,7 +75,7 @@ export function HeroShirt({ artwork, hex, className }: Props) {
       <div
         ref={holder}
         role="img"
-        aria-label="Áo thun mang câu của bạn. Kéo để xoay"
+        aria-label={t("home.hero.shirt")}
         className={cn("size-full cursor-grab touch-pan-y transition-opacity duration-500 active:cursor-grabbing", shirt ? "opacity-100" : "opacity-0")}
       />
       {flat && (

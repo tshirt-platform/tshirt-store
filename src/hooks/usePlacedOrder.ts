@@ -7,6 +7,7 @@ import { useCartStore } from "@/lib/cart/cart.store"
 import { afterOrderPath, findPlacedOrder, type PlacedOrder } from "@/lib/checkout/api"
 import { rememberOrder } from "@/lib/checkout/remembered"
 import { friendlyError } from "@/lib/errors"
+import { t } from "@/lib/texts"
 
 /** What happens once a cart is an order: show it, and only then forget the cart */
 export function usePlacedOrder() {
@@ -27,7 +28,7 @@ export function usePlacedOrder() {
       if (order) show(cartId, order)
       return order !== null
     } catch (e) {
-      toast.error(friendlyError(e, "Chưa mở được đơn, vui lòng thử lại"))
+      toast.error(friendlyError(e, t("cart.error.placedOrder")))
       return false
     } finally {
       setOpening(false)

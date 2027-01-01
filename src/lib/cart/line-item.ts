@@ -8,6 +8,9 @@ import {
   type DesignSide,
   type GarmentColor,
 } from "@tshirt-platform/shared"
+import { isShirt } from "@/lib/print/garment-words"
+import { maxQuantity } from "@/lib/site/selling"
+import { lazyTexts, t } from "@/lib/texts"
 
 /** The slice of a Medusa cart line item this store reads */
 export interface CartLine {
@@ -21,6 +24,7 @@ export interface CartLine {
   thumbnail?: string | null
   metadata?: Record<string, unknown> | null
   product?: { metadata?: Record<string, unknown> | null } | null
+  adjustments?: { code?: string | null; amount?: number | null }[] | null
 }
 
 export interface DesignLine {
@@ -89,19 +93,27 @@ export function itemCount(lines: CartLine[]): number {
   return lines.reduce((sum, l) => sum + l.quantity, 0)
 }
 
-const SIDE_LABEL = { front: "Mặt trước", back: "Mặt sau" } as const
+const SIDE_LABEL = lazyTexts({ front: "side.front", back: "side.back" })
 export const sideLabel = (side: "front" | "back") => SIDE_LABEL[side]
+
+/** Whether these are shirts and nothing else */
+export const onlyShirts = (lines: CartLine[]): boolean =>
+  lines.length > 0 && lines.every((l) => {
+    const type = parsePrintConfig(l.product?.metadata?.print_config)?.shirt_type
+    return type !== undefined && isShirt(type)
+  })
+
+/** What to count the lines in: "áo" when that is all there is */
+export const pieceWord = (lines: CartLine[]): string => (onlyShirts(lines) ? t("noun.shirt") : t("noun.product"))
 
 /** Image to show for a design: the preview, falling back to the print file */
 export function previewOf(design: DesignAsset): string {
   return design.preview_url ?? design.png_url
 }
 
-export const MAX_LINE_QUANTITY = 100
-
 export function clampQuantity(n: number): number {
   if (!Number.isFinite(n)) return 1
-  return Math.min(MAX_LINE_QUANTITY, Math.max(1, Math.floor(n)))
+  return Math.min(maxQuantity(), Math.max(1, Math.floor(n)))
 }
 
 /** Where to send a customer to change a saved design */

@@ -4,35 +4,39 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { ColorChoices } from "@/components/preview/ColorChoices"
+import { ClosedNote } from "@/components/site/ClosedShop"
+import { TierList } from "@/components/discounts/TierList"
+import type { QuantityTier } from "@/lib/discounts/tiers"
 import { formatVND } from "@/lib/format"
 import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { colorProblem, sidesOf, sizeProblem, sizesOf, type GarmentContext } from "@/lib/print/garment"
-import { nounOf, sizeText } from "@/lib/print/garment-words"
+import { isShirt, nounOf, sizeText } from "@/lib/print/garment-words"
 import { closedReason, colorsUnknown, madeColors, priceOf } from "@/lib/product/choice"
 import { designHref } from "@/lib/product/hrefs"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { printSizeText } from "./PrintFrame"
 
 /** The one thing this page is for */
 export function DesignButton({ garment, className }: { garment: GarmentContext; className?: string }) {
   const look = cn("flex h-16 items-center justify-center gap-3 px-6 text-xl font-semibold whitespace-nowrap text-white", className)
-  if (garment.printBroken) return <p className={cn(look, "bg-ink-2")}>Tạm chưa thiết kế được</p>
+  if (garment.printBroken) return <p className={cn(look, "bg-ink-2")}>{t("buy.noDesign")}</p>
   return (
     <Link
       href={designHref(garment)}
       className={cn(look, "bg-ink shadow-[7px_7px_0_var(--pink)] transition-[translate,box-shadow] duration-100 hover:bg-black active:translate-[4px] active:shadow-[3px_3px_0_var(--pink)]")}
     >
-      Thiết kế ngay <ArrowRight className="size-6" aria-hidden />
+      {t("buy.design")} <ArrowRight className="size-6" aria-hidden />
     </Link>
   )
 }
 
 export function Price({ garment, className }: { garment: GarmentContext; className?: string }) {
   const price = priceOf(garment)
-  if (!price) return <span className={className}>Chưa có giá</span>
+  if (!price) return <span className={className}>{t("price.none")}</span>
   return (
     <span className={cn("whitespace-nowrap tabular-nums", className)}>
-      {price.from && <span className="font-normal">từ </span>}
+      {price.from && <span className="font-normal">{t("price.from")} </span>}
       {formatVND(price.amount)}
     </span>
   )
@@ -42,10 +46,10 @@ export function Price({ garment, className }: { garment: GarmentContext; classNa
 function InShort({ garment }: { garment: GarmentContext }) {
   const sides = sidesOf(garment).map((side) => ({ name: SIDE_LABEL[side].toLowerCase(), size: printSizeText(garment, side).replaceAll(" ", "\u00a0") }))
   const alike = sides.length > 1 && sides.every((s) => s.size === sides[0].size)
-  const printed = alike ? `cả hai mặt, tới ${sides[0].size}` : sides.map((s) => `${s.name} tới ${s.size}`).join(", ")
+  const printed = alike ? t("product.fact.print.bothSides", { size: sides[0].size }) : sides.map((s) => t("product.fact.print.side", { side: s.name, size: s.size })).join(", ")
   const facts = [
-    ...(garment.usesDefaultConfig ? [] : [["#cach-in", "Hình in", printed]]),
-    ["#giao-hang", "Trả tiền", "các cách trả tiền và giao hàng"],
+    ...(garment.usesDefaultConfig ? [] : [["#cach-in", t("product.print"), printed]]),
+    ["#giao-hang", t("product.pay"), t("product.fact.pay")],
   ]
   return (
     <ul className="mt-8 border-t-[2.5px] border-ink">
@@ -66,6 +70,7 @@ interface Props {
   title: string
   description: string | null
   note: string | null
+  tiers: QuantityTier[]
   onColor: (color: GarmentColor) => void
   onSize: (size: string) => void
 }
@@ -74,7 +79,7 @@ interface Props {
 const titleSize = (title: string) => (title.length > 45 ? "text-4xl lg:text-5xl" : title.length > 22 ? "text-5xl lg:text-6xl" : "text-6xl lg:text-7xl")
 
 /** Name, price, colour and size, and the way into the editor */
-export function BuyPanel({ garment, title, description, note, onColor, onSize }: Props) {
+export function BuyPanel({ garment, title, description, note, tiers, onColor, onSize }: Props) {
   const noun = nounOf(garment.shirtType)
   const colors = madeColors(garment)
   const sizes = sizesOf(garment)
@@ -87,15 +92,17 @@ export function BuyPanel({ garment, title, description, note, onColor, onSize }:
       <h1 className={cn("display wrap-anywhere", titleSize(title))}>{title}</h1>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-2.5">
         <Price garment={garment} className="text-3xl font-semibold" />
-        {garment.variants.some((v) => v.price !== null) && <span className="text-ink-2">giá dự kiến, đã gồm hình in</span>}
+        {garment.variants.some((v) => v.price !== null) && <span className="text-ink-2">{t("product.priceNote")}</span>}
       </p>
+      <TierList tiers={tiers} piece={isShirt(garment.shirtType) ? noun : t("noun.product")} className="mt-5" />
       {description && <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed whitespace-pre-line">{description}</p>}
       {closed && <p role="note" className="mt-5 bg-sun px-4 py-3 font-semibold">{closed}</p>}
+      {!closed && <ClosedNote className="mt-5" />}
 
       {colors.length > 0 && (
         <>
           <h2 className="mt-7 mb-1.5 font-semibold">
-            Màu {noun} <span className="ml-1.5 font-normal text-ink-2">{garment.color.name}</span>
+            {t("buy.color", { noun })} <span className="ml-1.5 font-normal text-ink-2">{garment.color.name}</span>
           </h2>
           <ColorChoices noun={noun} colors={colors} selected={garment.color} unavailable={(c) => colorProblem(anySize, c)} onPick={onColor} className="-ml-1.5" />
           {/* The reason on the swatch shows only to a mouse or a keyboard */}
@@ -105,18 +112,18 @@ export function BuyPanel({ garment, title, description, note, onColor, onSize }:
 
       <h2 className="mt-6 mb-2.5 flex items-baseline justify-between gap-3 font-semibold">
         <span>
-          Size <span className="ml-1.5 font-normal text-ink-2">{garment.size ? (sizes.length > 1 ? garment.size : "") : "chọn sau cũng được"}</span>
+          {t("buy.size")} <span className="ml-1.5 font-normal text-ink-2">{garment.size ? (sizes.length > 1 ? garment.size : "") : t("buy.size.later")}</span>
         </span>
-        <a href="#so-do" className="font-normal underline underline-offset-4">Bảng số đo</a>
+        <a href="#so-do" className="font-normal underline underline-offset-4">{t("buy.size.guide")}</a>
       </h2>
-      <div role="group" aria-label={`Size ${noun}`} className={cn("grid gap-2", sizes.length > 1 ? "grid-cols-[repeat(auto-fill,minmax(3.9rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))]" : "w-fit")}>
+      <div role="group" aria-label={t("buy.size.group", { noun })} className={cn("grid gap-2", sizes.length > 1 ? "grid-cols-[repeat(auto-fill,minmax(3.9rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))]" : "w-fit")}>
         {sizes.map((size) => {
-          const problem = colorsUnknown(garment) ? "chưa có màu" : sizeProblem(garment, size)
+          const problem = colorsUnknown(garment) ? t("unavailable.noColors") : sizeProblem(garment, size)
           return (
             <button
               key={size}
               type="button"
-              aria-label={problem ? `${sizeText(size)}: ${problem}` : sizeText(size)}
+              aria-label={problem ? t("buy.size.problem", { size: sizeText(size), reason: problem }) : sizeText(size)}
               aria-pressed={size === garment.size}
               disabled={problem !== null}
               onClick={() => onSize(size)}

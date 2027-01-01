@@ -1,11 +1,16 @@
 import * as THREE from "three"
+import { brandColor } from "@/lib/site/palette"
 
-/** The scene is drawn like a two-pass print: flat colour, halftone dots for shade, an ink outline */
-export const INK = "#0a2a22"
-export const PINK = "#ff5fa8"
-export const LEAF = "#00a878"
-export const SUN = "#ffc917"
-export const PAPER = "#dfe6e3"
+/**
+ * The scene is drawn like a two-pass print: flat colour, halftone dots for shade, an ink outline.
+ * These are the shop's own colours. They can be read while this loads, as the scene is only imported in a page that is there.
+ */
+export const INK = brandColor("ink")
+export const PINK = brandColor("accent")
+export const LEAF = brandColor("leaf")
+export const SUN = brandColor("sun")
+export const PAPER = brandColor("stage")
+/** Not the shop's: the same in every palette, so that the scene has enough colours to tell things apart */
 export const WHITE = "#fbfcf8"
 export const ORANGE = "#ff7a3d"
 export const CYAN = "#29b6e8"

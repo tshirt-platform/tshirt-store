@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import type { DesignSide } from "@tshirt-platform/shared"
-import { collectSides, EMPTY_DESIGN_MESSAGE } from "@/lib/design/collect"
+import { collectSides } from "@/lib/design/collect"
 import type { SideExport } from "@/lib/design/save"
 import { friendlyError } from "@/lib/errors"
 import { fetchMockups } from "@/lib/mockup/api"
@@ -12,6 +12,7 @@ import { MockupRenderer } from "@/lib/mockup/renderer"
 import type { MockupsBySide } from "@/lib/mockup/types"
 import { layoutForGarment, sidesOf } from "@/lib/print/garment"
 import { useDesignStore } from "@/lib/store/design.store"
+import { t } from "@/lib/texts"
 
 /** Editor units to pixels for the preview's artwork; the print file has its own */
 const ARTWORK_SCALE = 1.5
@@ -53,7 +54,7 @@ export function usePreview() {
       const sides = await collectSides(ARTWORK_SCALE)
       if (!sides || closed()) return
       if (sides.length === 0) {
-        toast.error(EMPTY_DESIGN_MESSAGE)
+        toast.error(t("save.empty"))
         return
       }
       setState({ phase: "loading" })
@@ -74,7 +75,7 @@ export function usePreview() {
       setState({ phase: "ready", preview: { sides, mockups, artwork: { front, back }, renderer: renderer.current } })
     } catch (e) {
       if (closed()) return
-      toast.error(friendlyError(e, "Không thể tạo bản xem trước"))
+      toast.error(friendlyError(e, t("preview.failed")))
       close()
     }
   }, [close])

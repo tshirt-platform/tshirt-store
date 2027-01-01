@@ -7,6 +7,7 @@ import type { DesignTemplate } from "@/lib/canvas/templates"
 import { friendlyError } from "@/lib/errors"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useTemplates } from "@/lib/store/templates.store"
+import { t } from "@/lib/texts"
 
 async function onEasel(work: (easel: Easel) => Promise<void>): Promise<void> {
   const { canvas, layout, garment } = useDesignStore.getState()
@@ -14,7 +15,7 @@ async function onEasel(work: (easel: Easel) => Promise<void>): Promise<void> {
   try {
     await work({ canvas, layout, color: garment.color })
   } catch (e) {
-    toast.error(friendlyError(e, "Không thêm được vào thiết kế"))
+    toast.error(friendlyError(e, t("add.failed")))
   }
 }
 
@@ -39,14 +40,14 @@ export function startFromLink(): boolean {
   const text = url.searchParams.get("text")?.trim()
   const wanted = url.searchParams.get("template")
   const { templates, current } = useTemplates.getState()
-  const template = templates.find((t) => t.id === wanted)
+  const template = templates.find((one) => one.id === wanted)
   if (!text && !wanted) return false
   if (!text && !template && !current) {
     // It may well be there: the address keeps it, so that a reload tries again
-    toast("Chưa tải được mẫu trong đường link này. Hãy tải lại trang để thử lần nữa.", {
+    toast(t("link.failed"), {
       id: "template-link",
       duration: 20_000,
-      action: { label: "Tải lại", onClick: () => window.location.reload() },
+      action: { label: t("editor.reload"), onClick: () => window.location.reload() },
     })
     return false
   }
@@ -56,7 +57,7 @@ export function startFromLink(): boolean {
   window.history.replaceState(null, "", url)
   if (!text && !template) {
     // An old link: the shop has put the template away, or no longer offers it for this product
-    toast("Không mở được mẫu trong đường link này. Bạn vẫn có thể tự thiết kế hoặc chọn mẫu khác.")
+    toast(t("link.gone"))
     return false
   }
   void onEasel((easel) => (template ? addTemplate(easel, template) : addSentence(easel, text ?? "")))

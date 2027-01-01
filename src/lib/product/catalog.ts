@@ -111,10 +111,15 @@ export const recentCatalog = (): Promise<CatalogItem[]> => recent.get()
 export const typesIn = (catalog: CatalogItem[]): ShirtType[] =>
   (Object.keys(TYPE_LABEL) as ShirtType[]).filter((type) => catalog.some((p) => p.garment.shirtType === type))
 
-/** The shirt the home page tries words on: one with photos of people, else any T-shirt printed on the chest */
-export function showpiece(catalog: CatalogItem[]): CatalogItem | null {
+/**
+ * The shirt the home page tries words on: the one the shop chose, as long as it is for sale and set up for printing.
+ * Else one with photos of people, else any T-shirt printed on the chest.
+ */
+export function showpiece(catalog: CatalogItem[], chosen: string | null = null): CatalogItem | null {
   const shirts = catalog.filter((p) => p.garment.shirtType === "tshirt" && printableSides(p.garment).includes("front"))
-  return shirts.find((p) => (p.mockups?.front?.length ?? 0) > 0) ?? shirts[0] ?? null
+  // `sides` is empty for a product without a print setup
+  const own = shirts.find((p) => p.id === chosen && p.sides.includes("front"))
+  return own ?? shirts.find((p) => (p.mockups?.front?.length ?? 0) > 0) ?? shirts[0] ?? null
 }
 
 /** A few products that show how much there is to choose from: one of each kind before a second of any */

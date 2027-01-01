@@ -1,6 +1,8 @@
 import { Loader2 } from "lucide-react"
 import { formatVND } from "@/lib/format"
 import type { TransferPayment } from "@/lib/payments/api"
+import { t } from "@/lib/texts"
+import { rich } from "@/lib/texts/rich"
 import { CopyRow } from "./CopyRow"
 import { QrPicture } from "./QrPicture"
 
@@ -10,7 +12,7 @@ export function TransferDetails({ payment }: { payment: TransferPayment }) {
   if (!transfer) {
     return (
       <p className="inked bg-white p-5">
-        Cửa hàng đang đổi tài khoản nhận tiền. Đơn của bạn vẫn được giữ, hãy mở lại trang này sau ít phút.
+        {t("transfer.noAccount")}
       </p>
     )
   }
@@ -18,29 +20,29 @@ export function TransferDetails({ payment }: { payment: TransferPayment }) {
     <div className="space-y-5">
       {status === "partial" && (
         <p role="status" className="border-[2.5px] border-ink bg-sun p-4 font-semibold">
-          Đã nhận {formatVND(received)}, còn thiếu {formatVND(transfer.amount)}. Mã QR bên dưới đã đổi theo số còn thiếu.
+          {t("transfer.short", { received: formatVND(received), missing: formatVND(transfer.amount) })}
         </p>
       )}
-      <section className="inked grid gap-6 bg-white p-5 md:grid-cols-[18rem_1fr] md:p-6" aria-label="Thông tin chuyển khoản">
+      <section className="inked grid gap-6 bg-white p-5 md:grid-cols-[18rem_1fr] md:p-6" aria-label={t("transfer.details")}>
         <div className="flex flex-col items-center gap-3">
           <QrPicture url={transfer.qr_url} orderId={payment.order_id} />
         </div>
         <div>
           <dl>
-            <CopyRow label="Số tiền" value={formatVND(transfer.amount)} copy={String(transfer.amount)} strong />
-            <CopyRow label="Nội dung" value={transfer.memo} strong />
-            <CopyRow label="Số tài khoản" value={transfer.account} />
-            <CopyRow label="Ngân hàng" value={transfer.bank} />
-            <CopyRow label="Chủ tài khoản" value={transfer.holder} />
+            <CopyRow label={t("transfer.amount")} value={formatVND(transfer.amount)} copy={String(transfer.amount)} strong />
+            <CopyRow label={t("transfer.memo")} value={transfer.memo} strong />
+            <CopyRow label={t("transfer.account")} value={transfer.account} />
+            <CopyRow label={t("transfer.bank")} value={transfer.bank} />
+            <CopyRow label={t("transfer.holder")} value={transfer.holder} />
           </dl>
-          <p className="mt-3 bg-sun/40 p-3 text-sm">
-            Giữ nguyên nội dung <b>{transfer.memo}</b> thì đơn mới tự nhận được tiền.
+          <p className="mt-3 bg-sun-soft p-3 text-sm">
+            {rich("transfer.keepMemo", { memo: <b>{transfer.memo}</b> })}
           </p>
         </div>
       </section>
       <p className="flex items-center justify-center gap-2 text-sm" role="status">
         <Loader2 className="size-4 animate-spin" aria-hidden />
-        Đang chờ tiền về. Chuyển xong, trang này tự cập nhật sau vài giây.
+        {t("transfer.watching")}
       </p>
     </div>
   )

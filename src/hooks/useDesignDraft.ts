@@ -2,18 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
-import { EMPTY_DESIGN_MESSAGE } from "@/lib/design/collect"
 import { saveCurrentDraft, type SaveOutcome } from "@/lib/design/save-draft"
 import { friendlyError } from "@/lib/errors"
 import type { Snapshot } from "@/lib/store/design-history"
 import { useDesignStore } from "@/lib/store/design.store"
+import { t } from "@/lib/texts"
 
 function tell({ kind }: SaveOutcome): void {
-  if (kind === "saved") toast.success("Đã lưu thiết kế. Bạn có thể quay lại chỉnh sửa sau.")
-  if (kind === "empty") toast.error(EMPTY_DESIGN_MESSAGE)
-  if (kind === "overtaken") toast.error("Bản vừa lưu không được giữ lại, vì có một bản khác đã lưu sau đó.", { duration: 10_000 })
+  if (kind === "saved") toast.success(t("save.done"))
+  if (kind === "empty") toast.error(t("save.empty"))
+  if (kind === "overtaken") toast.error(t("save.overtaken"), { duration: 10_000 })
   if (kind === "unremembered")
-    toast.error("Trình duyệt này không cho lưu lại. Rời trang là mất thiết kế, trừ khi bạn cho nó vào giỏ hàng.", { duration: 12_000 })
+    toast.error(t("save.unremembered"), { duration: 12_000 })
 }
 
 /** Saves the design and nothing else: no preview, no cart. It can be opened again on this device. */
@@ -54,7 +54,7 @@ export function useSaveDraft() {
       if (outcome.kind === "saved") setSavedStep(outcome.step)
       tell(outcome)
     } catch (e) {
-      toast.error(friendlyError(e, "Không thể lưu thiết kế"))
+      toast.error(friendlyError(e, t("save.failed")))
     } finally {
       setSaving(false)
     }

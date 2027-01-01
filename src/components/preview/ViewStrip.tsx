@@ -5,6 +5,7 @@ import type { GarmentColor } from "@tshirt-platform/shared"
 import type { Preview } from "@/hooks/usePreview"
 import { SIDE_LABEL, type PreviewView } from "@/lib/design/preview-views"
 import { cropTo, restingCamera } from "@/lib/mockup/view"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { ServerPicture } from "./ServerPicture"
 
@@ -48,7 +49,7 @@ export function ViewStrip({ preview, views, current, color, hidden, onPick }: Pr
   return (
     <div
       role="group"
-      aria-label="Chọn ảnh"
+      aria-label={t("preview.views")}
       className={cn(
         "absolute z-10 flex gap-2 transition-[opacity,visibility] duration-200 max-lg:inset-x-0 max-lg:bottom-0 max-lg:overflow-x-auto max-lg:px-3 max-lg:pb-3 max-lg:pt-2 max-lg:[scrollbar-width:none] lg:left-4 lg:top-20 lg:max-h-[calc(100%-6rem)] lg:flex-col lg:overflow-y-auto lg:pr-3 lg:[scrollbar-width:none]",
         hidden && "invisible opacity-0"
@@ -80,7 +81,7 @@ export function ViewStrip({ preview, views, current, color, hidden, onPick }: Pr
                 <ServerPicture preview={preview} view={view} color={color} width={240} alt="" />
               )}
             </span>
-            <span className="block truncate px-1">{view.kind === "photo" && view.side === "back" ? SIDE_LABEL.back : view.label.split(",")[0]}</span>
+            <span className="line-clamp-2 px-0.5 wrap-anywhere">{view.kind !== "photo" ? view.label : view.side === "back" ? SIDE_LABEL.back : view.label.split(",")[0]}</span>
           </button>
         )
       })}

@@ -4,10 +4,12 @@ import type { GarmentColor } from "@tshirt-platform/shared"
 import { Textarea } from "@/components/ui/textarea"
 import { useAddToDesign } from "@/hooks/useAddToDesign"
 import { useAiDrawing } from "@/hooks/useAiDrawing"
+import { lazyTexts, t } from "@/lib/texts"
+import { rich } from "@/lib/texts/rich"
 import { AiResult } from "./AiResult"
 
 const MAX_PROMPT = 300
-const EXAMPLES = ["Mèo phi hành gia ngồi trên trăng", "Ly cà phê sữa đá, tranh cổ động", "Phố cổ Hội An, nét mực đen"]
+const EXAMPLES = lazyTexts({ first: "ai.example.1", second: "ai.example.2", third: "ai.example.3" })
 
 /** Describe a picture, get a few, put one on the shirt */
 export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
@@ -37,21 +39,21 @@ export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
         }}
       >
         <label htmlFor="ai-prompt" className="text-sm font-semibold">
-          Tả hình bạn muốn
+          {t("ai.label")}
         </label>
         <Textarea
           id="ai-prompt"
           rows={2}
           maxLength={MAX_PROMPT}
           value={prompt}
-          placeholder="Con gì, đang làm gì, vẽ kiểu nào"
+          placeholder={t("ai.placeholder")}
           onChange={(e) => write(e.target.value)}
           className="max-h-32 resize-none"
         />
         {phase !== "drawing" && pictures.length === 0 && !prompt && (
           <div className="flex gap-1.5 max-lg:-mx-3 max-lg:overflow-x-auto max-lg:px-3 lg:grid">
-            {EXAMPLES.map((text) => (
-              <button key={text} type="button" onClick={() => write(text)} className="min-h-11 bg-muted max-lg:shrink-0 px-3 py-2 text-left text-sm hover:bg-sun">
+            {Object.entries(EXAMPLES).map(([name, text]) => (
+              <button key={name} type="button" onClick={() => write(text)} className="min-h-11 bg-muted max-lg:shrink-0 max-w-full px-3 py-2 text-left text-sm wrap-anywhere max-lg:max-w-[80vw] hover:bg-sun">
                 {text}
               </button>
             ))}
@@ -62,17 +64,19 @@ export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
           disabled={drawing || prompt.trim().length < 3}
           className="inked h-12 bg-ink px-5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {ticking ? "Chờ xác nhận…" : drawing ? "Đang vẽ…" : pictures.length > 0 ? "Vẽ ảnh khác" : "Vẽ ảnh"}
+          {ticking ? t("ai.checking") : drawing ? t("ai.drawing") : pictures.length > 0 ? t("ai.drawAgain") : t("ai.draw")}
         </button>
       </form>
       <p className="text-[13px] text-ink-2">
-        AI hay viết sai chữ tiếng Việt. Muốn có chữ thì{" "}
-        <button type="button" onClick={() => void addWords()} className="font-semibold text-ink underline underline-offset-2">
-          thêm bằng công cụ Chữ
-        </button>
-        , chữ sẽ đúng dấu và sửa được.
+        {rich("ai.spelling", {
+          link: (
+            <button type="button" onClick={() => void addWords()} className="text-left font-semibold text-ink underline underline-offset-2">
+              {t("ai.spelling.link", { tool: t("tool.text") })}
+            </button>
+          ),
+        })}
       </p>
-      <p className="text-[13px] text-ink-2">Lời tả được gửi cho dịch vụ AI bên ngoài, nên đừng ghi thông tin cá nhân.</p>
+      <p className="text-[13px] text-ink-2">{t("ai.privacy")}</p>
     </div>
   )
 }

@@ -1,8 +1,9 @@
 import type { Canvas, FabricObject } from "fabric"
 import type { EditorLayout } from "@/lib/print/editor-layout"
+import { brandColor } from "@/lib/site/palette"
 
-/** Same as --select in globals.css; canvas cannot read CSS variables */
-export const SELECT = "#d1106b"
+/** Canvas cannot read CSS variables */
+export const selectColor = () => brandColor("select")
 
 const STROKE = 1.5
 const DASH = [7, 6]
@@ -80,7 +81,7 @@ export async function drawPrintAreaOverlay(
   canvas.sendObjectToBack(frame)
 
   const centre = new fabric.Line([layout.width / 2, 0, layout.width / 2, layout.height], {
-    stroke: SELECT,
+    stroke: selectColor(),
     strokeWidth: STROKE,
     strokeUniform: true,
     selectable: false,
@@ -103,6 +104,7 @@ export function scaleGuides(canvas: Canvas): void {
   }
 }
 
+/** Against the cloth, which has nothing to do with the colours of the shop */
 const guideColor = (onDark: boolean) => (onDark ? "#ffffff" : "#0a2a22")
 
 /** The frame is faint until something is being moved */

@@ -1,0 +1,51 @@
+import { group } from "../define"
+
+const SPOKEN = "Lời đọc cho người dùng trình đọc màn hình, không hiện trên trang"
+
+/** The screen after the editor: the design on people, and the order */
+export const preview = [
+  group("Xem thử: phần ảnh", {
+    "preview.opening": "Đang lên hình…",
+    "preview.failed": "Không thể tạo bản xem trước",
+    "preview.back": ["Sửa tiếp", "Nút quay lại trang thiết kế. Nên ngắn"],
+    "preview.zoomIn": "Soi hình in",
+    "preview.zoomOut": "Xem cả ảnh",
+    "preview.download": ["Tải ảnh", "Chỉ hiện trên màn hình lớn, điện thoại chỉ có biểu tượng"],
+    "preview.downloadThis": ["Tải ảnh này", SPOKEN],
+    "preview.downloadFailed": "Không tạo được ảnh để tải",
+    "preview.fileName": ["thiet-ke-cua-toi", "Tên tệp ảnh khách tải về. Không cần ghi .jpg"],
+    "preview.views": ["Chọn ảnh", SPOKEN],
+    "preview.turn": ["Xoay 3D", "Dưới ô áo 3D, cạnh các ảnh người mặc. Nên ngắn"],
+    "preview.onPerson": ["Người mặc áo {color} mang thiết kế của bạn: {view}", `${SPOKEN}. {view} là tên ảnh`],
+    "preview.flat": ["{noun} {color} mang thiết kế của bạn", `${SPOKEN}. Ví dụ: Túi đen mang thiết kế của bạn`],
+    "preview.shirt3d": ["Áo 3D mang thiết kế của bạn. Kéo hoặc dùng phím mũi tên để xoay", SPOKEN],
+    "preview.photoLoading": "Đang mặc áo…",
+    "preview.photoFailed": "Không tải được ảnh này",
+    "preview.pictureLoading": "Đang dựng ảnh…",
+    "preview.shirtLoading": "Đang dựng áo…",
+    "preview.shirtFailed": "Trình duyệt này không xoay được áo 3D",
+  }),
+  group("Xem thử: phần đặt hàng", {
+    "preview.buy.size": "Size",
+    "preview.buy.sizeOf": ["Size {noun}", SPOKEN],
+    "preview.buy.shirtMeasures": ["Ngang ngực {chest} cm, dài {length} cm khi trải phẳng.", "Số đo của size đang chọn"],
+    "preview.buy.panelMeasures": ["Ngang {width} cm, cao {height} cm.", "Số đo của túi và sản phẩm khác"],
+    "preview.buy.pickSize": "Chọn size để xem số đo.",
+    "preview.buy.quantity": "Số lượng",
+    "preview.buy.fewer": ["Bớt một {noun}", SPOKEN],
+    "preview.buy.more": ["Thêm một {noun}", SPOKEN],
+    "preview.buy.print": "Hình in",
+    "preview.buy.plain": ["Để trơn", "Mặt này không in gì"],
+    "preview.buy.fix": ["Sửa lại", "Nút cạnh lời nhắc về hình in"],
+    "preview.buy.note": "Ảnh minh họa. {noun} và hình in thật có thể khác đôi chút về màu và vị trí.",
+    "preview.buy.closed": ["Tạm chưa đặt được", "Nút đặt hàng khi vùng in của sản phẩm bị lỗi"],
+    "preview.buy.update": ["Cập nhật giỏ hàng", "Khi khách sửa một thiết kế đã có trong giỏ"],
+    "preview.buy.add": "Thêm vào giỏ",
+    "preview.buy.sizeFirst": ["Chọn size trước", "Nút đặt hàng khi khách chưa chọn size"],
+    "preview.buy.saving": "Đang lưu bản in…",
+    "preview.buy.added": "Đã thêm vào giỏ hàng",
+    "preview.buy.updated": "Đã cập nhật thiết kế trong giỏ hàng",
+    "preview.buy.noVariant": ["{noun} này không có màu {color} {size}. Hãy chọn màu khác.", "Ví dụ: Áo này không có màu Đỏ size M"],
+    "preview.buy.nothingChosen": "Chưa chọn màu và size. Hãy quay lại trang sản phẩm để chọn trước khi thêm vào giỏ hàng.",
+  }),
+] as const

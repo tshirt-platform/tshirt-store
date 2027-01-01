@@ -1,15 +1,13 @@
 import { medusa } from "@/lib/medusa"
-import { isNetworkError } from "@/lib/errors"
+import { discountsOf, type Discount } from "@/lib/discounts/view"
+import { askStore } from "@/lib/backend"
+import { BackendError, isNetworkError, ShownError } from "@/lib/errors"
 import { splitTotal } from "@/lib/payments/amounts"
 import { fetchTransferPayment, paymentPath, type PayMethod, type PaymentOption } from "@/lib/payments/api"
+import { formatVND } from "@/lib/format"
+import { readRefusal } from "@/lib/refusals"
+import { t } from "@/lib/texts"
 import type { CheckoutFormValues } from "./schema"
-
-export interface ShippingChoice {
-  id: string
-  name: string
-  description: string
-  amount: number
-}
 
 export interface PlacedOrder {
   id: string
@@ -17,7 +15,10 @@ export interface PlacedOrder {
   email: string | null
   currency: string
   subtotal: number
+  /** Before a code for the delivery fee */
   shippingTotal: number
+  /** Missing in an order this browser remembers from before there were discounts */
+  discounts?: Discount[]
   total: number
   payment: PayMethod
   /** What is transferred first; the rest is paid on delivery */
@@ -39,22 +40,11 @@ export interface PlaceOrderInput {
   wardName: string
   shippingOptionId: string
   payment: PaymentOption
+  /** What the customer saw when they pressed the button; the order is not placed for any other amount */
+  total: number
 }
 
 const VN = "vn"
-
-/** Cheapest first; the store ships to one country, so the options do not depend on the address form */
-export async function listShippingChoices(cartId: string): Promise<ShippingChoice[]> {
-  const { shipping_options } = await medusa.store.fulfillment.listCartOptions({ cart_id: cartId })
-  return (shipping_options as RawShippingOption[])
-    .map((o) => ({
-      id: o.id,
-      name: o.name,
-      description: o.type?.description ?? "",
-      amount: o.amount ?? o.calculated_price?.calculated_amount ?? 0,
-    }))
-    .sort((a, b) => a.amount - b.amount)
-}
 
 export function toShippingAddress(form: CheckoutFormValues, provinceName: string, wardName: string) {
   return {
@@ -69,6 +59,8 @@ export function toShippingAddress(form: CheckoutFormValues, provinceName: string
   }
 }
 
+type Adjustments = { code?: string | null; amount?: number | null }[] | null
+
 /** The slice of Medusa's completed order this store reads */
 export interface CompletedOrder {
   id: string
@@ -78,6 +70,8 @@ export interface CompletedOrder {
   item_subtotal?: number
   subtotal?: number
   shipping_total?: number
+  original_shipping_total?: number
+  shipping_methods?: { adjustments?: Adjustments }[] | null
   total: number
   shipping_address?: {
     first_name?: string | null
@@ -87,15 +81,7 @@ export interface CompletedOrder {
     address_2?: string | null
     city?: string | null
   } | null
-  items?: { id: string; title: string; quantity: number; unit_price: number; thumbnail?: string | null }[] | null
-}
-
-interface RawShippingOption {
-  id: string
-  name: string
-  amount?: number | null
-  calculated_price?: { calculated_amount?: number | null } | null
-  type?: { description?: string | null } | null
+  items?: { id: string; title: string; quantity: number; unit_price: number; thumbnail?: string | null; adjustments?: Adjustments }[] | null
 }
 
 type Paid = Pick<PlacedOrder, "payment" | "transferFirst">
@@ -108,7 +94,8 @@ export function summarizeOrder(order: CompletedOrder, wardName: string, province
     email: order.email ?? null,
     currency: order.currency_code,
     subtotal: order.item_subtotal ?? order.subtotal ?? 0,
-    shippingTotal: order.shipping_total ?? 0,
+    shippingTotal: order.original_shipping_total ?? order.shipping_total ?? 0,
+    discounts: discountsOf(order.items, order.shipping_methods),
     total: Math.round(order.total),
     ...paid,
     address: a
@@ -132,7 +119,7 @@ export function summarizeOrder(order: CompletedOrder, wardName: string, province
 
 /**
  * Address → shipping → payment session → complete. A transfer is paid after the order exists, on its own page.
- * Throws with a message the customer can read.
+ * What it throws is for `friendlyError`.
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
   try {
@@ -143,7 +130,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
       throw isNetworkError(e) ? e : again
     })
     if (placed) return placed
-    throw e
+    // Medusa counts the uses of a code as the very last thing, and says so in English
+    throw e instanceof Error && /^promotion /i.test(e.message) ? new ShownError(t("checkout.error.codeRanOut")) : e
   }
 }
 
@@ -165,21 +153,23 @@ async function order(input: PlaceOrderInput): Promise<PlacedOrder> {
   await medusa.store.cart.addShippingMethod(cartId, { option_id: shippingOptionId })
 
   const { cart } = await medusa.store.cart.retrieve(cartId)
-  await medusa.store.payment.initiatePaymentSession(cart, { provider_id: payment.provider_id })
+  const total = Math.round(cart.total)
+  if (total !== input.total) throw new ShownError(t("checkout.error.total", { total: formatVND(total) }))
+  // Nothing to pay: Medusa takes the order without a payment, and a way to pay would only confuse
+  if (total > 0) await medusa.store.payment.initiatePaymentSession(cart, { provider_id: payment.provider_id })
 
   const completed = await completeCart(cartId)
   return summarizeOrder(completed, wardName, provinceName, {
-    payment: payment.id, transferFirst: splitTotal(payment, completed.total).now,
+    payment: completed.total > 0 ? payment.id : "cod", transferFirst: splitTotal(payment, completed.total).now,
   })
 }
 
 /** Completing a cart again returns the order it became */
 async function completeCart(cartId: string): Promise<CompletedOrder> {
-  const result = await medusa.store.cart.complete(cartId)
-  if (result.type !== "order") {
-    throw new Error(result.error?.message ?? "Không hoàn tất được đơn hàng")
-  }
-  return result.order as unknown as CompletedOrder
+  const answer = await askStore<{ order: CompletedOrder; error: unknown }>(`/carts/${encodeURIComponent(cartId)}/complete`, { method: "POST" })
+  // Trouble with a payment comes with a status of 200
+  if (!answer.order) throw new BackendError(200, readRefusal(answer.error))
+  return answer.order
 }
 
 /** The order a cart has already become, paid the way it was placed; null while the cart is still open */

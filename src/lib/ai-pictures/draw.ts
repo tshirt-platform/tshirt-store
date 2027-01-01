@@ -1,6 +1,7 @@
-import { friendlyError } from "@/lib/errors"
+import { BackendError, friendlyError, ShownError } from "@/lib/errors"
 import { useAiPictures } from "@/lib/store/ai-pictures.store"
-import { fetchPicture, fetchPictureJob, isGone, PictureRefusal, startPictures, type PictureJob } from "./api"
+import { t } from "@/lib/texts"
+import { fetchPicture, fetchPictureJob, isGone, PictureRefusal, refusalOf, startPictures, type PictureJob } from "./api"
 import { personToken } from "./person"
 import { readLast, readUnanswered, saveLast, saveUnanswered, visitorId, type Unanswered } from "./memory"
 
@@ -11,9 +12,6 @@ const PATIENCE_MS = 6 * 60_000
 /** With these the server answers before it has looked the key up, so it says nothing about an earlier try */
 const UNSEEN = [403, 503]
 
-const GONE = "Ảnh này không còn nữa. Hãy vẽ lại."
-const CUT_OFF = "Lần trước bị ngắt giữa chừng. Bấm Vẽ ảnh để làm tiếp, không tính thêm lượt nếu ảnh đã vẽ."
-
 /** Kept here too, for a browser that blocks storage */
 let unanswered: Unanswered | null = null
 
@@ -21,7 +19,7 @@ const { setState, getState } = useAiPictures
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 function fail(e: unknown, lost: boolean): false {
-  setState({ phase: "failed", message: friendlyError(e, "Chưa tạo được ảnh. Hãy thử lại."), lost })
+  setState({ phase: "failed", message: friendlyError(e, t("ai.failed")), lost })
   return false
 }
 
@@ -36,7 +34,7 @@ async function ended(job: PictureJob): Promise<PictureJob> {
     } catch (e) {
       if ((e instanceof PictureRefusal && e.status !== 429) || Date.now() > until) throw e
     }
-    if (now.status === "running" && Date.now() > until) throw new Error("Ảnh vẽ lâu hơn bình thường. Hãy bấm để xem lại.")
+    if (now.status === "running" && Date.now() > until) throw new ShownError(t("ai.slow"))
   }
   return now
 }
@@ -63,9 +61,9 @@ async function follow(job: PictureJob, prompt: string): Promise<boolean> {
   try {
     const end = await ended(job)
     if (end.status === "failed") {
-      return fail(new Error(end.message ?? ""), goBack(job.id))
+      return fail(new BackendError(200, refusalOf(end)), goBack(job.id))
     }
-    if (end.pictures === 0) throw new PictureRefusal(GONE, 404)
+    if (end.pictures === 0) throw new PictureRefusal(404, { code: "ai_picture_gone" })
     return show(await Promise.all(Array.from({ length: end.pictures }, (_, i) => fetchPicture(job.id, i))), prompt)
   } catch (e) {
     return fail(e, isGone(e) ? goBack(job.id) : true)
@@ -118,7 +116,7 @@ export async function findPictures(): Promise<boolean> {
   if (sent && !getState().lost) {
     // The customer decides: it may never have reached the server, and would then be drawn now
     if (!getState().prompt) setState({ prompt: sent.prompt })
-    return fail(new Error(CUT_OFF), readLast() !== null)
+    return fail(new ShownError(t("ai.cutOff", { button: t("ai.draw") })), readLast() !== null)
   }
   const last = readLast()
   if (!last) return false

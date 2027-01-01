@@ -1,3 +1,5 @@
+import { lazyTexts, t } from "@/lib/texts"
+
 /** A sellable variant reduced to what the editor chooses by */
 export interface VariantChoice {
   id: string
@@ -57,14 +59,22 @@ export function findVariant(variants: VariantChoice[], color: string, size: stri
   return variants.find((v) => matches(v.color, color) && matches(v.size, size)) ?? null
 }
 
-/** Null when it can be ordered, otherwise why not, in the customer's words */
-export function whyNot(variant: VariantChoice | null): string | null {
-  if (!variant) return "không làm"
-  if (variant.price === null) return "chưa có giá"
-  return variant.soldOut ? "hết hàng" : null
+export type Obstacle = "notMade" | "noPrice" | "soldOut"
+
+/** What stands in the way of ordering it; null when nothing does */
+export function obstacleTo(variant: VariantChoice | null): Obstacle | null {
+  if (!variant) return "notMade"
+  if (variant.price === null) return "noPrice"
+  return variant.soldOut ? "soldOut" : null
 }
 
-const ONE_SIZE = "Một cỡ"
+const WHY = lazyTexts({ notMade: "unavailable.notMade", noPrice: "unavailable.noPrice", soldOut: "unavailable.soldOut" })
+
+/** The same in the customer's words */
+export function whyNot(variant: VariantChoice | null): string | null {
+  const obstacle = obstacleTo(variant)
+  return obstacle && WHY[obstacle]
+}
 
 /**
  * The sizes to choose from, in the order of the size chart. Some of them may not be made in every colour.
@@ -78,5 +88,5 @@ export function offeredSizes(chart: { size: string }[], variants: VariantChoice[
   // The usual sizes come in the usual order, whoever listed them
   const usual = ownChart ? [] : charted.filter((s) => variants.some((v) => v.size !== null && normalize(v.size) === normalize(s)))
   const sizes = [...new Set([...known, ...usual, ...more])]
-  return sizes.length > 0 ? sizes : [ONE_SIZE]
+  return sizes.length > 0 ? sizes : [t("size.one")]
 }
