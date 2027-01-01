@@ -149,6 +149,13 @@ Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
 - `/template-preview` draws lettering for the admin page over `postMessage`. Both sides check the origin, and `next.config.ts` limits who may frame it. Messages: `lib/templates/preview-messages.ts`
 - `public/images/template/t*.webp` are only there for scenes saved before templates had a backend
 
+### AI Pictures
+- The "Vẽ AI" tool is there only while the backend offers it (`offeredPictures`, server only). The browser talks to the backend, never to an image service
+- `lib/ai-pictures/draw.ts` starts a job and waits for it; the state is in `ai-pictures.store`, so closing the panel loses nothing.
+  The last job id is in localStorage: a reload finds its pictures again without paying for new ones
+- A request whose answer got lost is sent again with the same `request_key`. Make a new key only after the server has answered
+- A chosen picture goes on the shirt as a blob, like a customer's own file
+
 ### Paying
 - `src/lib/payments/` holds the ways to pay (`/store/payment-options`) and the transfer of one order. Amounts at checkout are
   a preview with the server's rounding (`depositOf`); the payment page shows only what the server says

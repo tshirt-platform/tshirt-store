@@ -1,7 +1,7 @@
 "use client"
 
 import { toast } from "sonner"
-import { addFile, addSentence, addTemplate, addText, type Easel } from "@/lib/canvas/add"
+import { addDrawnPicture, addFile, addSentence, addTemplate, addText, type Easel } from "@/lib/canvas/add"
 import { TEXT_FIELD_ID } from "@/lib/canvas/interaction"
 import type { DesignTemplate } from "@/lib/canvas/templates"
 import { friendlyError } from "@/lib/errors"
@@ -21,6 +21,7 @@ async function onEasel(work: (easel: Easel) => Promise<void>): Promise<void> {
 const actions = {
   addPicture: (file: File) => onEasel((easel) => addFile(easel, file)),
   addReady: (template: DesignTemplate) => onEasel((easel) => addTemplate(easel, template)),
+  addDrawn: (picture: Blob, about: string) => onEasel((easel) => addDrawnPicture(easel, picture, about)),
   addWords: () =>
     onEasel(async (easel) => {
       await addText(easel)
