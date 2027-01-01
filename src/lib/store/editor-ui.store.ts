@@ -8,6 +8,8 @@ interface EditorUiState {
   wholeShirt: boolean
   /** Height of the sheet at the bottom of a phone, which the shirt must stay clear of */
   sheetHeight: number
+  /** Null while there is no editor on the page. `show` brings it back from behind the preview */
+  editor: { hidden: boolean; show: () => void } | null
   togglePanel: (panel: EditorPanel) => void
   closePanel: () => void
   toggleWholeShirt: () => void
@@ -18,6 +20,7 @@ export const useEditorUi = create<EditorUiState>((set) => ({
   panel: null,
   wholeShirt: false,
   sheetHeight: 0,
+  editor: null,
   togglePanel: (panel) => set((s) => ({ panel: s.panel === panel ? null : panel })),
   closePanel: () => set({ panel: null }),
   toggleWholeShirt: () => set((s) => ({ wholeShirt: !s.wholeShirt })),

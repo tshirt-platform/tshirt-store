@@ -154,6 +154,7 @@ Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
 - `lib/ai-pictures/draw.ts` starts a job and waits for it; the state is in `ai-pictures.store`, so closing the panel loses nothing.
   The last job id is in localStorage: a reload finds its pictures again without paying for new ones
 - A request whose answer got lost is sent again with the same `request_key`. Make a new key only after the server has answered
+- Finished pictures stay on screen until new ones have arrived. Only a 404 means that they are gone from the server
 - A chosen picture goes on the shirt as a blob, like a customer's own file
 
 ### Paying

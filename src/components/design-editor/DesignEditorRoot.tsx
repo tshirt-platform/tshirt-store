@@ -65,6 +65,11 @@ export default function DesignEditorRoot({ garment, offered, pictures }: Props) 
   const covered = opening || draft.phase !== "idle"
   useDesignShortcuts(!previewing && !exporting && !covered)
 
+  useEffect(() => {
+    useEditorUi.setState({ editor: { hidden: previewing, show: close } })
+    return () => useEditorUi.setState({ editor: null })
+  }, [previewing, close])
+
   // Before the garment, whose arrival looks up the template of a link
   useEffect(() => useTemplates.setState(offered), [offered])
   useEffect(() => useAiPictures.setState({ offer: pictures }), [pictures])

@@ -8,7 +8,9 @@ type Props = {
   pictures: DrawnPicture[]
   /** Pictures to expect while drawing */
   count: number
-  /** What they were asked with */
+  /** What is being drawn */
+  asked: string
+  /** What the pictures were asked with */
   about: string
   message: string | null
   fabric: GarmentColor
@@ -20,7 +22,7 @@ type Props = {
 const GRID = "grid grid-cols-2 gap-2 max-lg:grid-cols-4"
 
 /** What came of the last request: waiting, pictures on the chosen fabric, or what went wrong */
-export function AiResult({ phase, pictures, count, about, message, fabric, onPick, onLook }: Props) {
+export function AiResult({ phase, pictures, count, asked, about, message, fabric, onPick, onLook }: Props) {
   if (phase === "idle") return null
   return (
     <div className="grid gap-2" aria-busy={phase === "drawing"}>
@@ -32,13 +34,23 @@ export function AiResult({ phase, pictures, count, about, message, fabric, onPic
             ))}
           </div>
           <p role="status" className="text-sm">
-            Đang vẽ “{about}”. Có thể mất tới hai phút, bạn cứ chỉnh áo tiếp, vẽ xong sẽ báo.
+            Đang vẽ “{asked}”. Có thể mất tới hai phút, bạn cứ chỉnh áo tiếp, vẽ xong sẽ báo.
           </p>
         </>
       )}
-      {phase === "done" && (
+      {phase === "failed" && (
+        <div role="alert" className="grid gap-2 bg-muted p-3 text-sm">
+          <p>{message}</p>
+          {onLook && (
+            <button type="button" onClick={onLook} className="inked h-11 bg-white px-4 font-semibold hover:bg-sun">
+              Xem lại ảnh
+            </button>
+          )}
+        </div>
+      )}
+      {phase !== "drawing" && pictures.length > 0 && (
         <>
-          <p role="status" className="text-sm font-semibold">Chọn ảnh để đặt lên áo</p>
+          <p role="status" className="text-sm font-semibold">{phase === "done" ? "Chọn ảnh để đặt lên áo" : "Ảnh vẽ lần trước vẫn dùng được"}</p>
           <div className={GRID}>
             {pictures.map((p, i) => (
               <button
@@ -55,16 +67,6 @@ export function AiResult({ phase, pictures, count, about, message, fabric, onPic
             ))}
           </div>
         </>
-      )}
-      {phase === "failed" && (
-        <div role="alert" className="grid gap-2 bg-muted p-3 text-sm">
-          <p>{message}</p>
-          {onLook && (
-            <button type="button" onClick={onLook} className="inked h-11 bg-white px-4 font-semibold hover:bg-sun">
-              Xem lại ảnh
-            </button>
-          )}
-        </div>
       )}
     </div>
   )

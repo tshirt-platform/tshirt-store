@@ -95,6 +95,68 @@ describe("drawPictures", () => {
   })
 })
 
+describe("what must not be lost", () => {
+  const first = async () => {
+    const loaded = await load()
+    fetchMock.mockResolvedValueOnce(job("done", { pictures: 2 })).mockImplementationOnce(async () => picture()).mockImplementationOnce(async () => picture())
+    await settle(loaded.drawPictures("light"))
+    return loaded
+  }
+  const last = () => JSON.parse(kept.get("tshirt.ai-pictures.v1") ?? "null")
+
+  it("keeps finished pictures when the next request is refused or cannot be sent", async () => {
+    const { drawPictures, state } = await first()
+    const before = state().pictures
+    fetchMock.mockResolvedValueOnce(Response.json({ message: "Hết lượt." }, { status: 429 })).mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    for (let i = 0; i < 2; i++) {
+      await settle(drawPictures("light"))
+      expect(state()).toMatchObject({ phase: "failed", pictures: before, drawnFrom: "mèo phi hành gia" })
+    }
+    expect(last().id).toBe("aipic_1")
+  })
+
+  it("keeps them, also for a reload, when the next drawing fails", async () => {
+    const { drawPictures, state } = await first()
+    fetchMock.mockResolvedValueOnce(job("failed", { id: "aipic_2", message: "Hãy thử lại." }))
+    await settle(drawPictures("light"))
+    expect(state().pictures).toHaveLength(2)
+    expect(last().id).toBe("aipic_1")
+  })
+
+  it("lets go of them once new ones are there", async () => {
+    const { drawPictures, state } = await first()
+    const revoke = vi.spyOn(URL, "revokeObjectURL")
+    fetchMock.mockResolvedValueOnce(job("done", { id: "aipic_2", pictures: 1 })).mockImplementation(async () => picture())
+    await settle(drawPictures("light"))
+    expect(state().pictures).toHaveLength(1)
+    expect(revoke).toHaveBeenCalledTimes(2)
+  })
+
+  it("remembers pictures whose download was only put off", async () => {
+    const { drawPictures, state } = await load()
+    fetchMock.mockResolvedValueOnce(job("done", { pictures: 1 })).mockResolvedValueOnce(Response.json({ message: "Thử lại sau." }, { status: 429 }))
+    await settle(drawPictures("light"))
+    expect(state().lost).toBe(true)
+    expect(last().id).toBe("aipic_1")
+  })
+
+  it("uses the same key after a reload when the answer never came", async () => {
+    const one = await load()
+    // The page is closed while the request is on its way
+    fetchMock.mockImplementationOnce(() => new Promise(() => undefined))
+    void one.drawPictures("light")
+    vi.resetModules()
+    const two = await load()
+    expect(await two.findPictures()).toBe(false)
+    expect(two.state()).toMatchObject({ phase: "failed", message: expect.stringContaining("bị ngắt") })
+    fetchMock.mockResolvedValueOnce(job("failed", { message: "x" }))
+    await settle(two.drawPictures("light"))
+    expect(posts()).toHaveLength(2)
+    expect(posts()[1].request_key).toBe(posts()[0].request_key)
+    expect(kept.has("tshirt.ai-pictures.sent.v1")).toBe(false)
+  })
+})
+
 describe("findPictures", () => {
   it("does nothing without an earlier request", async () => {
     const { findPictures, state } = await load()

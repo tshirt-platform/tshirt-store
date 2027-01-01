@@ -12,7 +12,9 @@ interface AiPicturesState {
   /** What is in the text field, kept while the panel is closed */
   prompt: string
   phase: "idle" | "drawing" | "done" | "failed"
-  /** What the pictures on screen, or the ones being drawn, were asked with */
+  /** What is being drawn */
+  asked: string
+  /** What the pictures on screen were asked with. They stay until new ones have arrived */
   drawnFrom: string
   pictures: DrawnPicture[]
   message: string | null
@@ -21,5 +23,5 @@ interface AiPicturesState {
 }
 
 export const useAiPictures = create<AiPicturesState>()(() => ({
-  offer: null, prompt: "", phase: "idle", drawnFrom: "", pictures: [], message: null, lost: false,
+  offer: null, prompt: "", phase: "idle", asked: "", drawnFrom: "", pictures: [], message: null, lost: false,
 }))

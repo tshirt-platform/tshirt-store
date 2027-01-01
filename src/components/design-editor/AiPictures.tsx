@@ -11,7 +11,7 @@ const EXAMPLES = ["Mèo phi hành gia ngồi trên trăng", "Ly cà phê sữa �
 
 /** Describe a picture, get a few, put one on the shirt */
 export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
-  const { offer, prompt, phase, drawnFrom, pictures, message, lost, start, look, write } = useAiDrawing()
+  const { offer, prompt, phase, asked, drawnFrom, pictures, message, lost, start, look, write } = useAiDrawing()
   const { addDrawn, addWords } = useAddToDesign()
   const drawing = phase === "drawing"
 
@@ -21,6 +21,7 @@ export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
         phase={phase}
         pictures={pictures}
         count={offer?.perRequest ?? 1}
+        asked={asked}
         about={drawnFrom}
         message={message}
         fabric={fabric}
@@ -46,7 +47,7 @@ export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
           onChange={(e) => write(e.target.value)}
           className="max-h-32 resize-none"
         />
-        {phase === "idle" && !prompt && (
+        {phase !== "drawing" && pictures.length === 0 && !prompt && (
           <div className="flex gap-1.5 max-lg:-mx-3 max-lg:overflow-x-auto max-lg:px-3 lg:grid">
             {EXAMPLES.map((text) => (
               <button key={text} type="button" onClick={() => write(text)} className="min-h-11 bg-muted max-lg:shrink-0 px-3 py-2 text-left text-sm hover:bg-sun">

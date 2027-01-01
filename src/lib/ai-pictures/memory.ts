@@ -2,11 +2,15 @@ import { z } from "zod"
 
 const VISITOR = "tshirt.visitor.v1"
 const LAST = "tshirt.ai-pictures.v1"
+const UNANSWERED = "tshirt.ai-pictures.sent.v1"
 /** The server forgets pictures after a week */
 const KEEP_MS = 6 * 24 * 3600_000
 
 const lastSchema = z.object({ id: z.string().min(1), prompt: z.string(), at: z.number() })
 export type LastPictures = z.infer<typeof lastSchema>
+
+const unansweredSchema = z.object({ key: z.uuid(), prompt: z.string().min(1), at: z.number() })
+export type Unanswered = z.infer<typeof unansweredSchema>
 
 /** When storage is blocked, one id for as long as the page is open */
 let spare: string | null = null
@@ -26,21 +30,29 @@ export function visitorId(): string {
   }
 }
 
-/** The newest request, so that a reload does not lose pictures that were paid for */
-export function readLast(now = Date.now()): LastPictures | null {
+/** Nothing when it is missing, damaged, too old, or storage is blocked */
+function read<T extends { at: number }>(name: string, schema: z.ZodType<T>, now: number): T | null {
   try {
-    const last = lastSchema.safeParse(JSON.parse(window.localStorage.getItem(LAST) ?? "null"))
-    return last.success && now - last.data.at < KEEP_MS ? last.data : null
+    const found = schema.safeParse(JSON.parse(window.localStorage.getItem(name) ?? "null"))
+    return found.success && now - found.data.at < KEEP_MS ? found.data : null
   } catch {
     return null
   }
 }
 
-export function saveLast(last: LastPictures | null): void {
+function write(name: string, value: object | null): void {
   try {
-    if (last) window.localStorage.setItem(LAST, JSON.stringify(last))
-    else window.localStorage.removeItem(LAST)
+    if (value) window.localStorage.setItem(name, JSON.stringify(value))
+    else window.localStorage.removeItem(name)
   } catch {
     // Only a reload would miss it
   }
 }
+
+/** The newest request, so that a reload does not lose pictures that were paid for */
+export const readLast = (now = Date.now()): LastPictures | null => read(LAST, lastSchema, now)
+export const saveLast = (last: LastPictures | null): void => write(LAST, last)
+
+/** A request that was sent and not answered: sent again with its key, it is not drawn or counted twice */
+export const readUnanswered = (now = Date.now()): Unanswered | null => read(UNANSWERED, unansweredSchema, now)
+export const saveUnanswered = (request: Unanswered | null): void => write(UNANSWERED, request)

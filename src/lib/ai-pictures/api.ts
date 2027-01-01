@@ -20,7 +20,14 @@ export interface PictureOrder {
 }
 
 /** The server's own answer, as opposed to a line that broke off: asking again would bring the same */
-export class PictureRefusal extends Error {}
+export class PictureRefusal extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+  }
+}
+
+/** The server has cleared the pictures. Any other answer, such as too many downloads, leaves them there */
+export const isGone = (e: unknown): boolean => e instanceof PictureRefusal && e.status === 404
 
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
   const res = await fetch(`${env.NEXT_PUBLIC_MEDUSA_URL}/store/ai-pictures${path}`, {
@@ -30,9 +37,8 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
   if (res.ok) return res
   const body = (await res.json().catch(() => null)) as { message?: unknown } | null
   const message = typeof body?.message === "string" ? body.message : null
-  if (res.status < 500 && message) throw new PictureRefusal(message)
   // 503 is the shop's own answer too: the tool was switched off in the meantime
-  if (res.status === 503 && message) throw new PictureRefusal(message)
+  if (message && (res.status < 500 || res.status === 503)) throw new PictureRefusal(message, res.status)
   throw new Error("Máy chủ đang bận. Hãy thử lại.")
 }
 
