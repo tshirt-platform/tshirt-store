@@ -29,6 +29,13 @@ export function useTryOn(): TryOnState {
 
 const SHOWN_COLORS = 7
 
+/** The first few colours, with the one the shop starts with always among them */
+function shownColors(all: GarmentColor[]): GarmentColor[] {
+  const shown = all.slice(0, SHOWN_COLORS)
+  const first = findGarmentColor(t("start.color"), all)
+  return !first || shown.includes(first) ? shown : [...shown.slice(0, -1), first]
+}
+
 interface Props {
   coming: Promise<HeroProduct | null>
   /** What the shirt says before the visitor has typed anything */
@@ -47,7 +54,7 @@ export function TryOn({ coming, words, children }: Props) {
       left = true
     }
   }, [coming])
-  const colors = (shirt?.colors.length ? shirt.colors : DEFAULT_GARMENT_COLORS).slice(0, SHOWN_COLORS)
+  const colors = shownColors(shirt?.colors.length ? shirt.colors : DEFAULT_GARMENT_COLORS)
   const [picked, setPicked] = useState(() => t("start.color"))
   const color: GarmentColor = findGarmentColor(picked, colors) ?? colors[0]
   const [printed, setPrinted] = useState(words)

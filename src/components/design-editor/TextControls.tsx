@@ -59,12 +59,12 @@ export function FontControl({ object }: Props) {
           type="button"
           aria-pressed={object.text?.family === font.family}
           onClick={() => void pick(font)}
-          className="h-15 bg-muted text-[11px] leading-tight transition-colors hover:bg-sun aria-pressed:bg-ink aria-pressed:text-white"
+          className="h-15 overflow-hidden bg-muted text-[11px] leading-tight transition-colors hover:bg-sun aria-pressed:bg-ink aria-pressed:text-white"
         >
           <span className="block overflow-hidden text-xl leading-7 whitespace-nowrap" style={{ fontFamily: `"${font.family}"`, fontWeight: font.weight }} aria-hidden>
             {t("font.sample")}
           </span>
-          <span className="block truncate px-0.5">{t(font.name)}</span>
+          <span className="line-clamp-2 px-0.5 wrap-anywhere">{t(font.name)}</span>
         </button>
       ))}
     </div>

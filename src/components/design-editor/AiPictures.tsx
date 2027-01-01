@@ -70,7 +70,7 @@ export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
       <p className="text-[13px] text-ink-2">
         {rich("ai.spelling", {
           link: (
-            <button type="button" onClick={() => void addWords()} className="font-semibold text-ink underline underline-offset-2">
+            <button type="button" onClick={() => void addWords()} className="text-left font-semibold text-ink underline underline-offset-2">
               {t("ai.spelling.link", { tool: t("tool.text") })}
             </button>
           ),
