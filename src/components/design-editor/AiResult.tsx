@@ -2,9 +2,12 @@
 
 import type { GarmentColor } from "@tshirt-platform/shared"
 import type { DrawnPicture } from "@/lib/store/ai-pictures.store"
+import { DrawnImage } from "./DrawnImage"
 
 type Props = {
   phase: "idle" | "drawing" | "done" | "failed"
+  /** The customer has to tick a box first */
+  ticking: boolean
   pictures: DrawnPicture[]
   /** Pictures to expect while drawing */
   count: number
@@ -22,11 +25,12 @@ type Props = {
 const GRID = "grid grid-cols-2 gap-2 max-lg:grid-cols-4"
 
 /** What came of the last request: waiting, pictures on the chosen fabric, or what went wrong */
-export function AiResult({ phase, pictures, count, asked, about, message, fabric, onPick, onLook }: Props) {
+export function AiResult({ phase, ticking, pictures, count, asked, about, message, fabric, onPick, onLook }: Props) {
   if (phase === "idle") return null
   return (
     <div className="grid gap-2" aria-busy={phase === "drawing"}>
-      {phase === "drawing" && (
+      {ticking && <p role="status" className="bg-sun p-3 text-sm font-semibold">Tick vào ô xác nhận bên dưới để bắt đầu vẽ.</p>}
+      {phase === "drawing" && !ticking && (
         <>
           <div className={GRID} aria-hidden>
             {Array.from({ length: count }, (_, i) => (
@@ -34,7 +38,7 @@ export function AiResult({ phase, pictures, count, asked, about, message, fabric
             ))}
           </div>
           <p role="status" className="text-sm">
-            Đang vẽ “{asked}”. Có thể mất tới hai phút, bạn cứ chỉnh áo tiếp, vẽ xong sẽ báo.
+            Đang vẽ “{asked}”. Thường dưới nửa phút, bạn cứ chỉnh áo tiếp, vẽ xong sẽ báo.
           </p>
         </>
       )}
@@ -58,11 +62,11 @@ export function AiResult({ phase, pictures, count, asked, about, message, fabric
                 type="button"
                 aria-label={`Đặt ảnh ${i + 1} lên áo: ${about}`}
                 onClick={() => onPick(p)}
+                onContextMenu={(e) => e.preventDefault()}
                 className="grid aspect-square place-items-center overflow-hidden p-2 outline-ink transition-[outline] hover:outline-[2.5px] focus-visible:outline-[2.5px]"
                 style={{ backgroundColor: fabric.hex }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="" className="size-full object-contain" />
+                <DrawnImage src={p.url} className="size-full" />
               </button>
             ))}
           </div>

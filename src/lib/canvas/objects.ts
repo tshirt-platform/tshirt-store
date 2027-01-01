@@ -23,10 +23,17 @@ export interface ObjectInfo {
   /** Only for products with limits on colours and lines */
   ink: InkInfo | null
   src: string | null
+  /** Drawn by AI */
+  drawn: boolean
   text: { content: string; family: string; color: string | null; align: string; fades: boolean; style: LetteringStyle | null } | null
 }
 
-type Custom = FabricObject & { label?: string; vector?: boolean }
+type Custom = FabricObject & { label?: string; vector?: boolean; drawn?: boolean }
+
+/** A `drawn` picture is drawn again at print size once it is ordered, which makes up for this much enlarging */
+const REDRAW_GAIN = 2
+/** tshirt-render redraws nothing larger */
+export const MAX_REDRAWN_PIXELS = 1_700_000
 
 const ids = new WeakMap<object, number>()
 let lastId = 0
@@ -66,9 +73,15 @@ export function mendInk(obj: FabricObject, color: GarmentColor): void {
 
 const needsInkInfo = ({ limits }: EditorLayout) => limits.minLineMm !== null || limits.maxColors !== null
 
+/** How fine a picture comes out in print; null for one that is sharp at any size */
+export function printedDpi(img: FabricImage, layout: EditorLayout): number | null {
+  const { vector, drawn } = img as FabricImage & Custom
+  return vector ? null : effectiveDpi(img.scaleX, layout) * (drawn ? REDRAW_GAIN : 1)
+}
+
 export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: string): ObjectInfo {
   const cm = cmPerUnit(layout)
-  const { label, vector } = obj as Custom
+  const { label, drawn } = obj as Custom
   const base = {
     id: idOf(obj),
     widthCm: obj.getScaledWidth() * cm,
@@ -80,6 +93,7 @@ export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: st
     sharpCm: null,
     ink: needsInkInfo(layout) ? inkInfo(obj, cm * 10) : null,
     src: null,
+    drawn: false,
     text: null,
   }
   if (isText(obj)) {
@@ -101,9 +115,9 @@ export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: st
     }
   }
   if (isImage(obj)) {
-    const dpi = effectiveDpi(obj.scaleX, layout)
-    const sharp = vector ? null : (base.widthCm * dpi) / layout.limits.minImageDpi
-    return { ...base, kind: "image", label: label || "Ảnh", src: obj.getSrc(), sharpCm: sharp }
+    const dpi = printedDpi(obj, layout)
+    const sharp = dpi === null ? null : (base.widthCm * dpi) / layout.limits.minImageDpi
+    return { ...base, kind: "image", label: label || "Ảnh", src: obj.getSrc(), drawn: drawn === true, sharpCm: sharp }
   }
   return { ...base, kind: "other", label: label || "Hình" }
 }

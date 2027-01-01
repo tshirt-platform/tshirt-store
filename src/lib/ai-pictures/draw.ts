@@ -1,11 +1,15 @@
 import { friendlyError } from "@/lib/errors"
 import { useAiPictures } from "@/lib/store/ai-pictures.store"
 import { fetchPicture, fetchPictureJob, isGone, PictureRefusal, startPictures, type PictureJob } from "./api"
+import { personToken } from "./person"
 import { readLast, readUnanswered, saveLast, saveUnanswered, visitorId, type Unanswered } from "./memory"
 
 const ASK_EVERY_MS = 2_000
 /** The server gives up a little earlier and says so itself */
 const PATIENCE_MS = 6 * 60_000
+
+/** With these the server answers before it has looked the key up, so it says nothing about an earlier try */
+const UNSEEN = [403, 503]
 
 const GONE = "Ảnh này không còn nữa. Hãy vẽ lại."
 const CUT_OFF = "Lần trước bị ngắt giữa chừng. Bấm Vẽ ảnh để làm tiếp, không tính thêm lượt nếu ảnh đã vẽ."
@@ -82,14 +86,21 @@ export async function drawPictures(cloth: "light" | "dark"): Promise<boolean> {
   begin(prompt)
   const sent = unanswered ?? readUnanswered()
   const request = sent?.prompt === prompt ? sent : { key: crypto.randomUUID(), prompt, at: Date.now() }
+  const { offer } = getState()
+  let bot_token: string | undefined
+  try {
+    if (offer?.botCheck) bot_token = await personToken(offer.botCheck, (ticking) => setState({ ticking }))
+  } catch (e) {
+    return fail(e, false)
+  }
   // Before it is sent: the page may be closed while the answer is on its way
   remember(request)
   let job: PictureJob
   try {
-    job = await startPictures({ request_key: request.key, visitor: visitorId(), prompt, cloth })
+    job = await startPictures({ request_key: request.key, visitor: visitorId(), prompt, cloth, bot_token })
   } catch (e) {
     // One with another description may still have been drawn: its key is the way to it
-    if (e instanceof PictureRefusal) remember(sent?.prompt === prompt ? null : sent)
+    if (e instanceof PictureRefusal) remember(sent?.prompt === prompt && !UNSEEN.includes(e.status) ? null : sent)
     return fail(e, false)
   }
   const last = readLast()

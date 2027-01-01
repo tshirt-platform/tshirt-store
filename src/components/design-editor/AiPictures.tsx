@@ -4,6 +4,7 @@ import type { GarmentColor } from "@tshirt-platform/shared"
 import { Textarea } from "@/components/ui/textarea"
 import { useAddToDesign } from "@/hooks/useAddToDesign"
 import { useAiDrawing } from "@/hooks/useAiDrawing"
+import { setPersonCheckPlace } from "@/lib/ai-pictures/person"
 import { AiResult } from "./AiResult"
 
 const MAX_PROMPT = 300
@@ -11,7 +12,7 @@ const EXAMPLES = ["Mèo phi hành gia ngồi trên trăng", "Ly cà phê sữa �
 
 /** Describe a picture, get a few, put one on the shirt */
 export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
-  const { offer, prompt, phase, asked, drawnFrom, pictures, message, lost, start, look, write } = useAiDrawing()
+  const { offer, prompt, phase, ticking, asked, drawnFrom, pictures, message, lost, start, look, write } = useAiDrawing()
   const { addDrawn, addWords } = useAddToDesign()
   const drawing = phase === "drawing"
 
@@ -19,6 +20,7 @@ export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
     <div className="grid gap-3">
       <AiResult
         phase={phase}
+        ticking={ticking}
         pictures={pictures}
         count={offer?.perRequest ?? 1}
         asked={asked}
@@ -56,12 +58,13 @@ export default function AiPictures({ fabric }: { fabric: GarmentColor }) {
             ))}
           </div>
         )}
+        {offer?.botCheck && <div ref={setPersonCheckPlace} />}
         <button
           type="submit"
           disabled={drawing || prompt.trim().length < 3}
           className="inked h-12 bg-ink px-5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {drawing ? "Đang vẽ…" : pictures.length > 0 ? "Vẽ ảnh khác" : "Vẽ ảnh"}
+          {ticking ? "Chờ xác nhận…" : drawing ? "Đang vẽ…" : pictures.length > 0 ? "Vẽ ảnh khác" : "Vẽ ảnh"}
         </button>
       </form>
       <p className="text-[13px] text-ink-2">

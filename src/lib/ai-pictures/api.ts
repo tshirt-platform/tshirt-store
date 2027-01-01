@@ -17,6 +17,7 @@ export interface PictureOrder {
   visitor: string
   prompt: string
   cloth: "light" | "dark"
+  bot_token?: string
 }
 
 /** The server's own answer, as opposed to a line that broke off: asking again would bring the same */

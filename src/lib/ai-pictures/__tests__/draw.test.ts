@@ -70,6 +70,31 @@ describe("drawPictures", () => {
     expect(new Set(posts().map((p) => p.visitor)).size).toBe(1)
   })
 
+  it.each([503, 403])("keeps the key of a lost answer when the server refuses with %i before looking it up", async (status) => {
+    const { drawPictures } = await load()
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(Response.json({ message: "Đang tắt." }, { status }))
+      .mockResolvedValueOnce(job("failed", { message: "Hãy thử lại." }))
+    for (let i = 0; i < 3; i++) await settle(drawPictures("light"))
+    const [a, b, c] = posts().map((p) => p.request_key)
+    expect([b, c]).toEqual([a, a])
+  })
+
+  it("sends a word of the bot check along, and nothing at all without one", async () => {
+    const personToken = vi.fn().mockRejectedValueOnce(new Error("Chưa kiểm tra được.")).mockResolvedValueOnce("tok")
+    vi.doMock("../person", () => ({ personToken }))
+    const { drawPictures, state } = await load()
+    const { useAiPictures } = await import("@/lib/store/ai-pictures.store")
+    useAiPictures.setState({ offer: { perRequest: 2, botCheck: "0xSITE" } })
+    fetchMock.mockResolvedValueOnce(job("failed", { message: "x" }))
+    await settle(drawPictures("light"))
+    expect(state()).toMatchObject({ phase: "failed", message: "Chưa kiểm tra được." })
+    expect(fetchMock).not.toHaveBeenCalled()
+    await settle(drawPictures("light"))
+    expect(posts()).toEqual([expect.objectContaining({ bot_token: "tok" })])
+    vi.doUnmock("../person")
+  })
+
   it("shows the server's words when a limit is reached", async () => {
     const { drawPictures, state } = await load()
     fetchMock.mockResolvedValueOnce(Response.json({ message: "Bạn đã dùng hết lượt." }, { status: 429 }))
@@ -230,6 +255,6 @@ describe("offeredPictures", () => {
   it("is null when off, away or answering nonsense", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ offered: false, per_request: 2 })).mockRejectedValueOnce(new TypeError("x"))
       .mockResolvedValueOnce(Response.json({})).mockResolvedValueOnce(Response.json({ offered: true, per_request: 3 }))
-    expect([await ask(), await ask(), await ask(), await ask()]).toEqual([null, null, null, { perRequest: 3 }])
+    expect([await ask(), await ask(), await ask(), await ask()]).toEqual([null, null, null, { perRequest: 3, botCheck: null }])
   })
 })

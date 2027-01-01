@@ -12,6 +12,8 @@ interface AiPicturesState {
   /** What is in the text field, kept while the panel is closed */
   prompt: string
   phase: "idle" | "drawing" | "done" | "failed"
+  /** The bot check waits for the customer to tick its box; nothing is drawn yet */
+  ticking: boolean
   /** What is being drawn */
   asked: string
   /** What the pictures on screen were asked with. They stay until new ones have arrived */
@@ -23,5 +25,5 @@ interface AiPicturesState {
 }
 
 export const useAiPictures = create<AiPicturesState>()(() => ({
-  offer: null, prompt: "", phase: "idle", asked: "", drawnFrom: "", pictures: [], message: null, lost: false,
+  offer: null, prompt: "", phase: "idle", ticking: false, asked: "", drawnFrom: "", pictures: [], message: null, lost: false,
 }))
