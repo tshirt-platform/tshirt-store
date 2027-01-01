@@ -30,13 +30,15 @@ export class PictureRefusal extends Error {
 /** The server has cleared the pictures. Any other answer, such as too many downloads, leaves them there */
 export const isGone = (e: unknown): boolean => e instanceof PictureRefusal && e.status === 404
 
-/** For a whole answer. A picture is some megabytes, on a phone that may be slow */
+/** For a whole answer */
 const PATIENCE_MS = 60_000
+/** Four pictures of some megabytes come at once, and a phone may be slow */
+const DOWNLOAD_MS = 5 * 60_000
 
-async function call(path: string, init: RequestInit = {}): Promise<Response> {
+async function call(path: string, init: RequestInit = {}, patience = PATIENCE_MS): Promise<Response> {
   const res = await fetch(`${env.NEXT_PUBLIC_MEDUSA_URL}/store/ai-pictures${path}`, {
     ...init,
-    signal: AbortSignal.timeout(PATIENCE_MS),
+    signal: AbortSignal.timeout(patience),
     headers: { "x-publishable-api-key": env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY, ...(init.body ? { "content-type": "application/json" } : {}) },
   })
   if (res.ok) return res
@@ -56,4 +58,4 @@ export const fetchPictureJob = async (id: string): Promise<PictureJob> =>
   jobOf(await call(`/${encodeURIComponent(id)}`, { cache: "no-store" }))
 
 export const fetchPicture = async (id: string, index: number): Promise<Blob> =>
-  (await call(`/${encodeURIComponent(id)}/${index}`)).blob()
+  (await call(`/${encodeURIComponent(id)}/${index}`, {}, DOWNLOAD_MS)).blob()

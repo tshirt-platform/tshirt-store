@@ -13,25 +13,37 @@ interface Turnstile {
 const turnstile = () => (window as Window & { turnstile?: Turnstile }).turnstile
 
 let loading: Promise<Turnstile> | null = null
+let tries = 0
+/** Ends the loading that is waited for now, whichever script arrives: one given up before may still come */
+let arrived: (() => void) | null = null
 
 function load(): Promise<Turnstile> {
+  const here = turnstile()
+  if (here) return Promise.resolve(here)
   loading ??= new Promise<Turnstile>((done, failed) => {
     const script = document.createElement("script")
-    script.src = SCRIPT
-    script.async = true
-    script.onload = () => {
-      const api = turnstile()
-      if (api) done(api)
-      else failed(new Error(TROUBLE))
-    }
-    script.onerror = () => {
+    const fail = () => {
+      clearTimeout(timer)
       script.remove()
       failed(new Error(TROUBLE))
     }
+    const timer = setTimeout(fail, LOADING_MS)
+    arrived = () => {
+      const api = turnstile()
+      if (!api) return fail()
+      clearTimeout(timer)
+      done(api)
+    }
+    // The browser would join a second request for the same address to the one that hangs
+    script.src = tries === 0 ? SCRIPT : `${SCRIPT}&again=${tries}`
+    tries++
+    script.async = true
+    script.onload = () => arrived?.()
+    script.onerror = fail
     document.head.append(script)
-  }).catch((e: unknown) => {
-    loading = null // the next click tries again
-    throw e
+  }).finally(() => {
+    loading = null // the next click tries again, or finds it on the page
+    arrived = null
   })
   return loading
 }
@@ -61,10 +73,8 @@ export async function personToken(siteKey: string, onAsk: (asking: boolean) => v
     return await new Promise<string>((done, failed) => {
       const fail = () => failed(new Error(TROUBLE))
       giveUp = () => failed(new Error(CLOSED))
-      timer = setTimeout(fail, LOADING_MS)
       load().then((loaded) => {
         if (over) return
-        clearTimeout(timer)
         timer = setTimeout(fail, PATIENCE_MS)
         api = loaded
         id = api.render(box, {

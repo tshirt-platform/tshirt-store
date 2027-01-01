@@ -8,10 +8,15 @@ beforeEach(() => {
   vi.resetModules()
   vi.clearAllMocks()
   render.mockReturnValue("widget")
-  vi.stubGlobal("window", { turnstile: { render, remove } })
+  vi.stubGlobal("window", {})
   vi.stubGlobal("document", {
     createElement: () => ({ remove: vi.fn() }),
-    head: { append: (script: { onload: () => void }) => script.onload() },
+    head: {
+      append: (script: { onload: () => void }) => {
+        vi.stubGlobal("window", { turnstile: { render, remove } })
+        script.onload()
+      },
+    },
   })
 })
 afterEach(() => {
@@ -19,7 +24,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 /** A network that swallows the script */
-const silence = () => vi.stubGlobal("document", { createElement: () => ({ remove: vi.fn() }), head: { append: vi.fn() } })
+const silence = () => {
+  const scripts: { src: string; onload: () => void; remove: () => void }[] = []
+  vi.stubGlobal("window", {})
+  vi.stubGlobal("document", { createElement: () => ({ remove: vi.fn() }), head: { append: (s: (typeof scripts)[number]) => scripts.push(s) } })
+  return scripts
+}
 
 it("fails at once when the editor closes during a check", async () => {
   const { personToken, setPersonCheckPlace } = await import("../person")
@@ -43,14 +53,28 @@ it("gives Cloudflare's word, and closing afterwards harms nothing", async () => 
   setPersonCheckPlace(null)
 })
 
-it("does not wait for Cloudflare's script forever", async () => {
+it("gives up on a silent script, tries another, and takes whichever arrives", async () => {
   vi.useFakeTimers()
-  silence()
+  const scripts = silence()
   const { personToken, setPersonCheckPlace } = await import("../person")
   setPersonCheckPlace(place)
   const asked = expect(personToken("site", vi.fn())).rejects.toThrow("Chưa kiểm tra được")
   await vi.advanceTimersByTimeAsync(20_000)
   await asked
+  expect(scripts[0].remove).toHaveBeenCalled()
+
+  render.mockImplementation((_, options) => {
+    options.callback("word")
+    return "widget"
+  })
+  const again = personToken("site", vi.fn())
+  expect(scripts).toHaveLength(2)
+  expect(scripts[1].src).not.toBe(scripts[0].src)
+  vi.stubGlobal("window", { turnstile: { render, remove } })
+  scripts[0].onload()
+  await expect(again).resolves.toBe("word")
+  await expect(personToken("site", vi.fn())).resolves.toBe("word")
+  expect(scripts).toHaveLength(2)
 })
 
 it("ends while the script is loading when the editor closes", async () => {
