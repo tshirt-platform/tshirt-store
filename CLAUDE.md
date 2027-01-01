@@ -75,6 +75,8 @@ src/
 │   │   ├── fabric-config.ts              # Canvas init config
 │   │   ├── export.ts                     # exportToPng + exportToJson
 │   │   └── constraints.ts               # Print area bounds
+│   ├── site/                             # Brand, menus, home sections, pages from the backend
+│   ├── texts/                            # Every interface text, replaceable by the shop
 │   ├── workshop/                         # 3D printing scene on the home page (three.js)
 │   │   ├── timeline.ts                   # Everything is a function of scene time
 │   │   ├── stations/, drop.ts, acting.ts # Machines, the ink drop, what it does
@@ -142,6 +144,32 @@ interface DesignState {
 //    so the bucket needs no CORS rules
 ```
 Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
+
+### Site Content (brand, menus, home page, pages)
+- The shop edits all of it in its admin. `getSite()` in `lib/site/site.ts` is the only way to it (server only, one request
+  per render, 30 s fresh). With the backend away the last answer serves for 10 minutes, then the neutral `defaults.ts`.
+  `schema.ts` replaces field by field what cannot be used, so a page never breaks on shop content
+- **Every server page, layout, `generateMetadata` and route handler that shows words awaits `getSite()` first**: it also puts the
+  shop's texts in use. A test checks this
+- Colours: five from the shop, the rest from `palette.ts`, set on `<html>`. Use the classes (`bg-pink` = the brand's accent; it brings
+  a readable text colour) or the variables, never a hex value. Canvas and three.js ask `brandColor("accent")` in the browser.
+  `white` is the colour of cards, dark on a dark site: write `bg-[#fff]` where it has to be white (QR codes), and
+  `shade` for lines and words on a light shirt. Ink choices and cloth are not brand colours
+- `display` and `poster` headings use the shop's font; `--font-display` stays Big Shoulders, which words are printed in
+- Words of any length: `headingSize` and `posterLines` in `fit-text.ts`. Links typed by a shop: `SiteLink`, `safeHref`, `liveLinks`. JSON-LD: `JsonLd`
+- Closed shop: `useShopStatus()` and `ClosedNote`. Designing and saving go on, ordering does not (the backend refuses it too)
+- Pages are at `/trang/[slug]`. `lib/markdown` makes data of markdown, never HTML. tshirt-backend has a copy for its preview: change both
+
+### Interface Texts
+No text a visitor can read or hear is written in a component. They are in `lib/texts/catalog/`, and a shop can replace each in its admin.
+- Add one: `"cart.empty": "Giỏ còn trống"` in the group of its place, or `["Xoá {name}", "a hint for the shop"]`. Then `t("cart.empty")`,
+  `t("cart.remove", { name })`. Keys and placeholders are typed. Aria labels, alt texts and toasts count too
+- Never rename a key without need: the shop's own words are stored under it
+- A link or bold part inside a sentence: `rich("product.pay", { link: <Link …>{t("product.payLink")}</Link> })`
+- At module level `t()` would keep the first answer for ever (ESLint refuses it). Use `lazyTexts({ front: "side.front" })`, which reads on each access
+- Vietnamese has no plurals: one text with `{count}`. Where the wording differs (none, one), use two keys and choose in code
+- Server and browser each keep one map of replaced texts, set before anything is drawn. An edit shows within 30 s on a new
+  page and within a minute in an open tab (on its next navigation or when it is looked at again). Brand and menus of an open tab change on reload
 
 ### Design Templates
 - They come from the backend; a shop edits them in its admin. `templatesFor(productId?)` in `lib/templates/list.ts` is the only way to list them (server only, kept for 30 s). It answers `[]` when there are none or the backend is away, and the page then leaves that part out. `offeredTemplates` also says which of the two it was
@@ -233,6 +261,7 @@ export default function Page({ params }: { params: { id: string } }) {}
 10. Absolute imports — `@/components/...` not `../../`
 11. Comments in English only
 12. Wrap design editor in `<ErrorBoundary>`
+13. No visitor-facing text in code: `lib/texts` (see Interface Texts)
 
 ## Cross-Repo Dependencies
 - `@tshirt-platform/shared` — shared TypeScript types (DesignState, PrintShopWebhookPayload, constants)
