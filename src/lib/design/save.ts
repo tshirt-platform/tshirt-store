@@ -10,8 +10,9 @@ import {
 import { validateAllObjects, isUserObject } from "@/lib/canvas/constraints"
 import { bareInk, describe, isText, lostOnBand, userObjects } from "@/lib/canvas/objects"
 import { distinctInks } from "@/lib/canvas/ink-shape"
+import { printedDpi } from "@/lib/canvas/printed-dpi"
 import { restoreCanvas } from "@/lib/canvas/scene"
-import { effectiveDpi, type EditorLayout } from "@/lib/print/editor-layout"
+import type { EditorLayout } from "@/lib/print/editor-layout"
 import type { GarmentContext } from "@/lib/print/garment"
 import { layoutForGarment, sidesOf } from "@/lib/print/garment"
 import { exportArtworkPng } from "./export"
@@ -66,8 +67,7 @@ function countLowDpiImages(canvas: Canvas, layout: EditorLayout): number {
     .getObjects()
     .filter(isUserObject)
     .filter((o): o is FabricImage => o.type === "image")
-    .filter((img) => img.visible && !(img as FabricImage & { vector?: boolean }).vector)
-    .filter((img) => effectiveDpi(img.scaleX ?? 1, layout) < layout.limits.minImageDpi).length
+    .filter((img) => img.visible && (printedDpi(img, layout) ?? Infinity) < layout.limits.minImageDpi).length
 }
 
 /** True when a serialized canvas holds at least one object that will print */

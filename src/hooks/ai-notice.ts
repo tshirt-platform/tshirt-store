@@ -38,3 +38,13 @@ export async function tell(work: Promise<boolean>): Promise<void> {
     action: { label: "Xem", onClick: openPanel },
   })
 }
+
+/** While Cloudflare waits for a tick that the preview hides. Returns how to take the notice away */
+export function askToTick(): () => void {
+  toast("Cần bạn tick một ô xác nhận thì mới vẽ được", {
+    id: "ai-pictures-tick",
+    duration: Infinity,
+    action: { label: "Tới ô đó", onClick: openPanel },
+  })
+  return () => void toast.dismiss("ai-pictures-tick")
+}

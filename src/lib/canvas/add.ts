@@ -6,6 +6,7 @@ import type { EditorLayout } from "@/lib/print/editor-layout"
 import { applyPrintClip } from "./constraints"
 import { DESIGN_FONTS, loadDesignFont } from "./fonts"
 import { changed, describe, setWidthCm, userObjects } from "./objects"
+import { MAX_REDRAWN_PIXELS } from "./printed-dpi"
 import { fitLines, inksFor, type DesignTemplate, type TemplateLine } from "./templates"
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -93,10 +94,12 @@ export async function addSentence(easel: Easel, sentence: string): Promise<void>
 }
 
 /** A picture at a size it can be printed at, and small enough for the room there is */
-async function addImage(easel: Easel, src: string, about: { label: string; vector: boolean }): Promise<void> {
+async function addImage(easel: Easel, src: string, { ai, ...about }: { label: string; vector: boolean; ai?: boolean }): Promise<void> {
   const fabric = await import("fabric")
   const img = await fabric.FabricImage.fromURL(src, { crossOrigin: "anonymous" })
   const spot = freeSpot(easel)
+  // Marked for the server, which finds it by this in the saved design and makes it sharp
+  if (ai && img.width * img.height <= MAX_REDRAWN_PIXELS) img.set({ drawn: true })
   img.set({ ...about, originX: "center", originY: "center", left: easel.layout.width / 2, top: spot.y })
   img.scale(Math.min(NEW_IMAGE_WIDTH / img.width, (spot.height * 0.94) / img.height))
   const { widthCm, sharpCm } = describe(img, easel.layout, easel.color.hex)
@@ -121,7 +124,7 @@ export async function addFile(easel: Easel, file: File): Promise<void> {
 export async function addDrawnPicture(easel: Easel, picture: Blob, about: string): Promise<void> {
   const url = URL.createObjectURL(picture)
   try {
-    await addImage(easel, url, { label: about, vector: false })
+    await addImage(easel, url, { label: about, vector: false, ai: true })
   } catch {
     URL.revokeObjectURL(url)
     throw new Error("Chưa đặt được ảnh này lên áo. Hãy thử lại.")

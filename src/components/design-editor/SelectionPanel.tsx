@@ -8,6 +8,7 @@ import type { ObjectInfo } from "@/lib/canvas/objects"
 import { formatCm } from "@/lib/design/problems"
 import { useDesignStore } from "@/lib/store/design.store"
 import { cn } from "@/lib/utils"
+import { DrawnImage } from "./DrawnImage"
 import { AngleControl, SizeControl } from "./SizeControls"
 import { InkControl } from "./InkControl"
 import { StyleControls } from "./StyleControls"
@@ -70,8 +71,9 @@ export default function SelectionPanel({ object }: { object: ObjectInfo }) {
         </>
       ) : (
         <p className="flex items-center gap-3 pt-3 max-lg:hidden">
+          {object.src && object.drawn && <DrawnImage src={object.src} className="size-12 bg-stage" />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {object.src && <img src={object.src} alt="" className="size-12 bg-stage object-contain" />}
+          {object.src && !object.drawn && <img src={object.src} alt="" className="size-12 bg-stage object-contain" />}
           <span className="min-w-0">
             <strong className="block truncate font-semibold">{object.label}</strong>
             {object.kind === "image" && <span className="block text-[13px] text-ink-2">{sharpness(object, printWidthCm)}</span>}

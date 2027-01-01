@@ -17,6 +17,7 @@ export interface PictureOrder {
   visitor: string
   prompt: string
   cloth: "light" | "dark"
+  bot_token?: string
 }
 
 /** The server's own answer, as opposed to a line that broke off: asking again would bring the same */
@@ -29,9 +30,13 @@ export class PictureRefusal extends Error {
 /** The server has cleared the pictures. Any other answer, such as too many downloads, leaves them there */
 export const isGone = (e: unknown): boolean => e instanceof PictureRefusal && e.status === 404
 
+/** For a whole answer. A picture is some megabytes, on a phone that may be slow */
+const PATIENCE_MS = 60_000
+
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
   const res = await fetch(`${env.NEXT_PUBLIC_MEDUSA_URL}/store/ai-pictures${path}`, {
     ...init,
+    signal: AbortSignal.timeout(PATIENCE_MS),
     headers: { "x-publishable-api-key": env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY, ...(init.body ? { "content-type": "application/json" } : {}) },
   })
   if (res.ok) return res

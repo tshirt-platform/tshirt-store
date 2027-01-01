@@ -5,6 +5,7 @@ import { editObject, removeObject, selectObject, stackObject } from "@/hooks/use
 import type { ObjectInfo } from "@/lib/canvas/objects"
 import { useDesignStore } from "@/lib/store/design.store"
 import { cn } from "@/lib/utils"
+import { DrawnImage } from "./DrawnImage"
 
 const ACTION = "grid h-10 flex-1 place-items-center hover:bg-sun disabled:opacity-25 disabled:hover:bg-transparent"
 
@@ -20,7 +21,9 @@ function Row({ layer, top, bottom, selected }: { layer: ObjectInfo; top: boolean
         className={cn("flex h-12 w-full items-center gap-3 px-1.5 text-left font-semibold", hidden && "opacity-45")}
       >
         <span className="grid size-9 shrink-0 place-items-center overflow-hidden bg-stage" aria-hidden>
-          {layer.src ? (
+          {layer.src && layer.drawn ? (
+            <DrawnImage src={layer.src} className="size-8" />
+          ) : layer.src ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={layer.src} alt="" className="size-8 object-contain" />
           ) : (
