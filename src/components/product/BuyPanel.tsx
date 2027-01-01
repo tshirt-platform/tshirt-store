@@ -4,6 +4,8 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { ColorChoices } from "@/components/preview/ColorChoices"
+import { TierList } from "@/components/discounts/TierList"
+import type { QuantityTier } from "@/lib/discounts/tiers"
 import { formatVND } from "@/lib/format"
 import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { colorProblem, sidesOf, sizeProblem, sizesOf, type GarmentContext } from "@/lib/print/garment"
@@ -66,6 +68,7 @@ interface Props {
   title: string
   description: string | null
   note: string | null
+  tiers: QuantityTier[]
   onColor: (color: GarmentColor) => void
   onSize: (size: string) => void
 }
@@ -74,7 +77,7 @@ interface Props {
 const titleSize = (title: string) => (title.length > 45 ? "text-4xl lg:text-5xl" : title.length > 22 ? "text-5xl lg:text-6xl" : "text-6xl lg:text-7xl")
 
 /** Name, price, colour and size, and the way into the editor */
-export function BuyPanel({ garment, title, description, note, onColor, onSize }: Props) {
+export function BuyPanel({ garment, title, description, note, tiers, onColor, onSize }: Props) {
   const noun = nounOf(garment.shirtType)
   const colors = madeColors(garment)
   const sizes = sizesOf(garment)
@@ -89,6 +92,7 @@ export function BuyPanel({ garment, title, description, note, onColor, onSize }:
         <Price garment={garment} className="text-3xl font-semibold" />
         {garment.variants.some((v) => v.price !== null) && <span className="text-ink-2">giá dự kiến, đã gồm hình in</span>}
       </p>
+      <TierList tiers={tiers} piece={noun === "áo" ? noun : "sản phẩm"} className="mt-5" />
       {description && <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed whitespace-pre-line">{description}</p>}
       {closed && <p role="note" className="mt-5 bg-sun px-4 py-3 font-semibold">{closed}</p>}
 

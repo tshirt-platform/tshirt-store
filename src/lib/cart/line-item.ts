@@ -8,6 +8,7 @@ import {
   type DesignSide,
   type GarmentColor,
 } from "@tshirt-platform/shared"
+import { nounOf } from "@/lib/print/garment-words"
 
 /** The slice of a Medusa cart line item this store reads */
 export interface CartLine {
@@ -21,6 +22,7 @@ export interface CartLine {
   thumbnail?: string | null
   metadata?: Record<string, unknown> | null
   product?: { metadata?: Record<string, unknown> | null } | null
+  adjustments?: { code?: string | null; amount?: number | null }[] | null
 }
 
 export interface DesignLine {
@@ -91,6 +93,15 @@ export function itemCount(lines: CartLine[]): number {
 
 const SIDE_LABEL = { front: "Mặt trước", back: "Mặt sau" } as const
 export const sideLabel = (side: "front" | "back") => SIDE_LABEL[side]
+
+/** What to count the lines in: "áo" when that is all there is */
+export function pieceWord(lines: CartLine[]): string {
+  const nouns = new Set(lines.map((l) => {
+    const config = parsePrintConfig(l.product?.metadata?.print_config)
+    return config?.shirt_type ? nounOf(config.shirt_type) : "sản phẩm"
+  }))
+  return nouns.size === 1 && nouns.has("áo") ? "áo" : "sản phẩm"
+}
 
 /** Image to show for a design: the preview, falling back to the print file */
 export function previewOf(design: DesignAsset): string {

@@ -10,11 +10,12 @@ import { CheckoutSummary } from "@/components/checkout/CheckoutSummary"
 import { PaymentMethods } from "@/components/checkout/PaymentMethods"
 import { ShippingChoices } from "@/components/checkout/ShippingChoices"
 import { useCartStore, selectItems } from "@/lib/cart/cart.store"
-import { cartSubtotal } from "@/lib/cart/line-item"
-import { listShippingChoices, placeOrder, type ShippingChoice } from "@/lib/checkout/api"
+import { cartTotals } from "@/lib/cart/totals"
+import { placeOrder } from "@/lib/checkout/api"
 import type { CheckoutFormValues } from "@/lib/checkout/schema"
 import { friendlyError } from "@/lib/errors"
 import { splitTotal } from "@/lib/payments/amounts"
+import { useDelivery } from "@/hooks/useDelivery"
 import { usePaymentOptions } from "@/hooks/usePaymentOptions"
 import { usePlacedOrder } from "@/hooks/usePlacedOrder"
 
@@ -23,14 +24,14 @@ const FORM_ID = "checkout-form"
 export default function CheckoutPage() {
   const router = useRouter()
   const status = useCartStore((s) => s.status)
-  const cartId = useCartStore((s) => s.cart?.id ?? null)
+  const cart = useCartStore((s) => s.cart)
+  const pending = useCartStore((s) => s.pending > 0)
   const placedCartId = useCartStore((s) => s.placedCartId)
   const items = useCartStore(selectItems)
   const { show, open } = usePlacedOrder()
 
-  const [choices, setChoices] = useState<ShippingChoice[] | null>(null)
-  const [choiceError, setChoiceError] = useState<string | null>(null)
-  const [shippingId, setShippingId] = useState<string | null>(null)
+  const delivery = useDelivery()
+  const [email, setEmail] = useState<string | null>(null)
   const pay = usePaymentOptions()
   const [submitting, setSubmitting] = useState(false)
   // Once the order exists the cart is emptied; that must not bounce the customer back to /cart
@@ -51,35 +52,24 @@ export default function CheckoutPage() {
     })
   }, [status, items.length, placed, placedCartId, open, router])
 
-  useEffect(() => {
-    if (!cartId) return
-    let cancelled = false
-    listShippingChoices(cartId)
-      .then((list) => {
-        if (cancelled) return
-        setChoices(list)
-        setShippingId((current) => current ?? list[0]?.id ?? null)
-      })
-      .catch((e: unknown) => {
-        if (!cancelled) setChoiceError(e instanceof Error ? e.message : "Không tải được phương thức vận chuyển")
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [cartId])
+  const totals = cart ? cartTotals(cart, true) : null
+  // The total is only known once the server has the way of delivery
+  const total = totals && delivery.onCart && !pending ? totals.total : null
 
   async function submit(form: CheckoutFormValues, names: SubmittedAddress) {
-    if (!cartId || !shippingId || !pay.chosen) return
+    if (!cart || !delivery.id || !pay.chosen || total === null) return
     setSubmitting(true)
     try {
-      const order = await placeOrder({ cartId, form, shippingOptionId: shippingId, payment: pay.chosen, ...names })
+      const order = await placeOrder({ cartId: cart.id, form, shippingOptionId: delivery.id, payment: pay.chosen, total, ...names })
       setPlaced(true)
-      show(cartId, order)
+      show(cart.id, order)
     } catch (e) {
       toast.error(friendlyError(e, "Không đặt được hàng, vui lòng thử lại"))
       setSubmitting(false)
       // The shop may just have switched this way to pay off, or changed the deposit
       pay.reload()
+      // ... or changed a discount: the amounts on screen have to be the new ones
+      void useCartStore.getState().hydrate()
     }
   }
 
@@ -97,29 +87,26 @@ export default function CheckoutPage() {
     return <p className="text-muted-foreground py-24 text-center text-sm">Đang tải…</p>
   }
 
-  const chosen = choices?.find((c) => c.id === shippingId) ?? null
-  const total = chosen ? cartSubtotal(items) + chosen.amount : null
-
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
       <h1 className="mb-6 display text-6xl lg:text-8xl">Thanh toán</h1>
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="space-y-8">
-          <CheckoutForm id={FORM_ID} disabled={submitting} onSubmit={submit} />
+          <CheckoutForm id={FORM_ID} disabled={submitting} onSubmit={submit} onEmail={setEmail} />
 
           <section className="space-y-3">
             <h2 className="display text-3xl">Vận chuyển</h2>
-            {choiceError && (
-              <p role="alert" className="text-sm text-destructive">{choiceError}</p>
+            {delivery.error && (
+              <p role="alert" className="text-sm text-destructive">{delivery.error}</p>
             )}
-            {!choices && !choiceError && (
+            {!delivery.choices && !delivery.error && (
               <p className="text-muted-foreground text-sm">Đang tải phương thức vận chuyển…</p>
             )}
-            {choices && choices.length === 0 && (
+            {delivery.choices?.length === 0 && (
               <p className="text-sm text-destructive">Hiện chưa có phương thức vận chuyển khả dụng.</p>
             )}
-            {choices && choices.length > 0 && (
-              <ShippingChoices choices={choices} value={shippingId} onChange={setShippingId} />
+            {delivery.choices && delivery.choices.length > 0 && (
+              <ShippingChoices choices={delivery.choices} value={delivery.id} onChange={delivery.choose} />
             )}
           </section>
 
@@ -133,19 +120,23 @@ export default function CheckoutPage() {
             )}
             {!pay.options && !pay.error && <p className="text-muted-foreground text-sm">Đang tải cách thanh toán…</p>}
             {pay.options?.length === 0 && <p className="text-sm text-destructive">Hiện chưa có cách thanh toán khả dụng.</p>}
-            {pay.options && <PaymentMethods options={pay.options} value={pay.chosen?.id ?? null} onChange={pay.choose} total={total} />}
+            {total === 0 && <p className="text-sm">Đơn này đã được giảm hết, bạn không phải trả tiền.</p>}
+            {pay.options && total !== 0 && <PaymentMethods options={pay.options} value={pay.chosen?.id ?? null} onChange={pay.choose} total={total} />}
           </section>
         </div>
 
-        <CheckoutSummary
-          items={items}
-          subtotal={cartSubtotal(items)}
-          shipping={chosen?.amount ?? null}
-          formId={FORM_ID}
-          split={pay.chosen && total !== null ? splitTotal(pay.chosen, total) : null}
-          submitting={submitting}
-          canSubmit={chosen !== null && pay.chosen !== null}
-        />
+        {totals && (
+          <CheckoutSummary
+            items={items}
+            totals={totals}
+            pending={pending}
+            email={email}
+            formId={FORM_ID}
+            split={pay.chosen && total !== null ? splitTotal(pay.chosen, total) : null}
+            submitting={submitting}
+            canSubmit={total !== null && pay.chosen !== null}
+          />
+        )}
       </div>
 
       {submitting && (

@@ -1,33 +1,50 @@
+"use client"
+
 import Link from "next/link"
+import { CodeField } from "@/components/discounts/CodeField"
+import { DiscountRows } from "@/components/discounts/DiscountRows"
+import { TierHint } from "@/components/discounts/TierHint"
 import { Button } from "@/components/ui/button"
+import { useQuantityTiers } from "@/hooks/useQuantityTiers"
+import type { Cart } from "@/lib/cart/api"
+import { itemCount, pieceWord } from "@/lib/cart/line-item"
+import { cartTotals } from "@/lib/cart/totals"
 import { formatVND } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 interface Props {
-  subtotal: number
-  count: number
+  cart: Cart
+  /** The amounts are being worked out again */
+  pending: boolean
 }
 
-export function OrderSummary({ subtotal, count }: Props) {
-  const empty = count === 0
+export function OrderSummary({ cart, pending }: Props) {
+  const tiers = useQuantityTiers()
+  const count = itemCount(cart.items)
+  const piece = pieceWord(cart.items)
+  const { subtotal, discounts, other, total } = cartTotals(cart, false)
   return (
     <aside className="h-fit inked bg-white p-5 lg:sticky lg:top-24">
       <h2 className="display text-3xl">Tóm tắt đơn hàng</h2>
-      <dl className="mt-4 space-y-2 text-sm">
+      <TierHint tiers={tiers} count={count} piece={piece} className="mt-4" />
+      <dl className={cn("mt-4 space-y-2 text-sm transition-opacity", pending && "opacity-50")} aria-busy={pending}>
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Tạm tính ({count} sản phẩm)</dt>
           <dd>{formatVND(subtotal)}</dd>
         </div>
+        <DiscountRows discounts={discounts} other={other} piece={piece} />
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Phí vận chuyển</dt>
           <dd className="text-muted-foreground">Tính khi thanh toán</dd>
         </div>
         <div className="flex justify-between border-t border-line pt-3 text-base font-semibold">
           <dt>Tổng cộng</dt>
-          <dd>{formatVND(subtotal)}</dd>
+          <dd>{formatVND(total)}</dd>
         </div>
       </dl>
-      <Button asChild={!empty} disabled={empty} size="lg" className="mt-5 w-full">
-        {empty ? <span>Tiến hành thanh toán</span> : <Link href="/checkout">Tiến hành thanh toán</Link>}
+      <CodeField beforeDelivery />
+      <Button asChild size="lg" className="mt-5 w-full">
+        <Link href="/checkout">Tiến hành thanh toán</Link>
       </Button>
     </aside>
   )

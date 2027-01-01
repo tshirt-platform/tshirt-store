@@ -3,11 +3,13 @@
 import { use } from "react"
 import Link from "next/link"
 import { Loader2, RefreshCw } from "lucide-react"
+import { DiscountRows } from "@/components/discounts/DiscountRows"
 import { Button } from "@/components/ui/button"
 import { OrderItems } from "@/components/orders/OrderItems"
 import { OrderLookupForm } from "@/components/orders/OrderLookupForm"
 import { OrderStage } from "@/components/orders/OrderStage"
 import { ProgressTracker } from "@/components/orders/ProgressTracker"
+import { sumOf } from "@/lib/discounts/view"
 import { formatVND } from "@/lib/format"
 import { useTrackedOrder } from "@/hooks/useTrackedOrder"
 import { orderLabel } from "@/lib/orders/api"
@@ -96,12 +98,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
               <dt className="text-muted-foreground">Phí vận chuyển</dt>
               <dd>{formatVND(order.shipping_total)}</dd>
             </div>
-            {(order.adjustment ?? 0) !== 0 && (
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Giảm giá và điều chỉnh</dt>
-                <dd>{formatVND(order.adjustment ?? 0)}</dd>
-              </div>
-            )}
+            <DiscountRows discounts={order.discounts ?? []} other={(order.adjustment ?? 0) + sumOf(order.discounts ?? [])} />
             <div className="flex justify-between text-base font-semibold">
               <dt>Tổng cộng</dt>
               <dd>{formatVND(order.total)}</dd>
