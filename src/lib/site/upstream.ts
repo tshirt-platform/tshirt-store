@@ -4,10 +4,13 @@ import { env } from "@/lib/env"
 const CONTENT_TIMEOUT_MS = 5_000
 const FILE_TIMEOUT_MS = 10_000
 
+// Medusa refuses everything under /store without it, files too
+const KEY = { "x-publishable-api-key": env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY }
+
 /** Asks the backend for the shop's content, from this server */
 export const callForContent = (path: string): Promise<Response> =>
   fetch(`${env.NEXT_PUBLIC_MEDUSA_URL}/store${path}`, {
-    headers: { "x-publishable-api-key": env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY },
+    headers: KEY,
     signal: AbortSignal.timeout(CONTENT_TIMEOUT_MS),
     cache: "no-store",
   })
@@ -17,7 +20,7 @@ export async function callForFile(name: string, left: AbortSignal): Promise<Resp
   const late = new AbortController()
   const timer = setTimeout(() => late.abort(), FILE_TIMEOUT_MS)
   try {
-    return await fetch(`${env.NEXT_PUBLIC_MEDUSA_URL}/store/site-files/${name}`, { signal: AbortSignal.any([left, late.signal]), cache: "no-store" })
+    return await fetch(`${env.NEXT_PUBLIC_MEDUSA_URL}/store/site-files/${name}`, { headers: KEY, signal: AbortSignal.any([left, late.signal]), cache: "no-store" })
   } finally {
     clearTimeout(timer)
   }

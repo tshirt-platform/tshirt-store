@@ -7,6 +7,8 @@ const backendUrl = process.env.NEXT_PUBLIC_MEDUSA_URL || "http://localhost:9000"
 const moreAdmins = process.env.NEXT_PUBLIC_ADMIN_ORIGINS ?? "";
 
 const nextConfig: NextConfig = {
+  // Asked for by browsers and feed readers that do not look at the page
+  redirects: async () => [{ source: "/favicon.ico", destination: "/shop-icon", permanent: false }],
   headers: async () => [
     {
       // Only the admin may show this page in a frame, and no search engine should list it

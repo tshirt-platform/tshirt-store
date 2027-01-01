@@ -118,12 +118,36 @@ describe("loadPage", () => {
   })
 })
 
+describe("GET /shop-icon", () => {
+  const ask = async () => (await import("@/app/shop-icon/route")).GET()
+  it("leads to the icon the shop uploaded, or draws one in its colours", async () => {
+    fetchMock.mockImplementationOnce(async () => Response.json({ site: { brand: { name: "A", favicon_url: "/api/site-files/a-1.png" } } }))
+    const sent = await ask()
+    expect([sent.status, sent.headers.get("location")]).toEqual([307, "/api/site-files/a-1.png"])
+    vi.advanceTimersByTime(30_001)
+    fetchMock.mockImplementationOnce(async () => Response.json(shop("A")))
+    expect(await (await ask()).text()).toContain('fill="#ff5fa8"')
+  })
+})
+
+describe("a page that is not there", () => {
+  it("has a title of its own, which Next takes from the not-found file", async () => {
+    fetchMock.mockImplementation(async () => Response.json(shop("A")))
+    vi.doMock("server-only", () => ({}))
+    vi.doMock("../site", async () => ({ getSite: (await import("../load")).loadSite }))
+    vi.doMock("@/lib/site/site", async () => ({ getSite: (await import("../load")).loadSite }))
+    const { generateMetadata } = await import("@/app/(store)/not-found")
+    expect((await generateMetadata()).title).toBe("Trang không tồn tại")
+  })
+})
+
 describe("GET /api/site-files/:name", () => {
   const ask = async (name: string) => (await import("@/app/api/site-files/[name]/route")).GET(new Request("http://localhost/x"), { params: Promise.resolve({ name }) })
   it("passes on pictures, which cannot run anything, and nothing else", async () => {
     fetchMock.mockImplementationOnce(async () => new Response("<svg/>", { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=31536000, immutable" } }))
     const res = await ask("abc.svg")
     expect(fetchMock.mock.calls[0][0]).toBe("http://backend.internal:9000/store/site-files/abc.svg")
+    expect(fetchMock.mock.calls[0][1].headers).toMatchObject({ "x-publishable-api-key": "pk_test" })
     expect(res.headers.get("content-security-policy")).toContain("sandbox")
     expect(res.headers.get("cache-control")).toContain("immutable")
     fetchMock.mockImplementationOnce(async () => new Response("<script>", { headers: { "content-type": "text/html" } }))
