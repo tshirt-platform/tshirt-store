@@ -1,6 +1,7 @@
 import type { DesignSide } from "@tshirt-platform/shared"
 import { SceneBroken } from "@/lib/canvas/scene-broken"
 import { env } from "@/lib/env"
+import { t } from "@/lib/texts"
 import { embedSceneImages, restoreSceneImages } from "./scene-images"
 
 export type DesignFileKind = "png" | "json" | "jpg"
@@ -35,10 +36,10 @@ export async function uploadDesignFile(
   })
   if (!res.ok) {
     const reason = await res.json().then((b: { message?: string }) => b.message).catch(() => undefined)
-    throw new Error(reason ? `Không lưu được thiết kế: ${reason}` : `Không lưu được thiết kế (${res.status})`)
+    throw new Error(reason ? t("save.refused", { reason }) : t("save.status", { status: res.status }))
   }
   const { url } = (await res.json()) as { url?: string }
-  if (!url) throw new Error("Không lưu được thiết kế: máy chủ không trả về đường dẫn")
+  if (!url) throw new Error(t("save.noAddress"))
   return url
 }
 
@@ -52,7 +53,7 @@ const SCENE_URL = /\/designs\/([A-Za-z0-9-]{8,64})\/(front|back)\.json$/
 
 export class SceneUnavailable extends Error {
   constructor(readonly status: number) {
-    super(`Không tải được thiết kế (${status})`)
+    super(t("open.status", { status }))
   }
 }
 

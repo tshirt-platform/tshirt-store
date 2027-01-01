@@ -10,6 +10,7 @@ import { clearDraft, readDraft } from "@/lib/design/draft"
 import { fetchSavedDesign } from "@/lib/design/open-saved"
 import { SceneUnavailable } from "@/lib/design/upload"
 import { useDesignStore } from "@/lib/store/design.store"
+import { t } from "@/lib/texts"
 
 /** `failed`: it may open another time. `broken`: its file cannot be read */
 export type DraftPhase = "idle" | "opening" | "failed" | "broken"
@@ -46,7 +47,7 @@ export function useRestoreDraft() {
         // Sold out or not: it is the customer's work, and they are told when they come to order it
         const color = findGarmentColor(draft.color, garment?.config.colors ?? []) ?? undefined
         const lostColor =
-          draft.color && !color ? `Màu ${draft.color} không còn nữa, nên thiết kế mở trên màu ${garment?.color.name}. Bản đã lưu vẫn còn nguyên.` : null
+          draft.color && !color ? t("open.colorGone", { color: draft.color, now: garment?.color.name ?? "" }) : null
         const dropped = await loadSides(sides, { color, signal })
         if (left) return
         // Without its side or its colour this is no longer that draft: neither buying nor saving it may use that up
@@ -55,8 +56,8 @@ export function useRestoreDraft() {
         setPhase("idle")
         tellDropped(dropped, lostColor)
         if (!whole) return
-        toast("Đã mở lại thiết kế bạn đã lưu", {
-          action: { label: "Vẽ mới", onClick: () => void useDesignStore.getState().startAfresh() },
+        toast(t("open.draft.done"), {
+          action: { label: t("open.fresh"), onClick: () => void useDesignStore.getState().startAfresh() },
         })
       } catch (e) {
         if (left) return

@@ -2,6 +2,7 @@ import type { Canvas, FabricImage, FabricObject, FabricText } from "fabric"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { contrastRatio, inkOn, isLowContrast, MIN_TEXT_CONTRAST, normalizeHex } from "@/lib/print/contrast"
 import type { EditorLayout } from "@/lib/print/editor-layout"
+import { t } from "@/lib/texts"
 import { inkInfo, type InkInfo } from "./ink-check"
 import type { Lettering } from "./lettering"
 import type { LetteringStyle } from "./lettering-paint"
@@ -91,7 +92,7 @@ export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: st
     return {
       ...base,
       kind: "text",
-      label: content.replace(/\s+/g, " ").trim() || "Chữ trống",
+      label: content.replace(/\s+/g, " ").trim() || t("layers.emptyText"),
       text: {
         content,
         family: obj.fontFamily,
@@ -107,9 +108,9 @@ export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: st
   if (isImage(obj)) {
     const dpi = printedDpi(obj, layout)
     const sharp = dpi === null ? null : (base.widthCm * dpi) / layout.limits.minImageDpi
-    return { ...base, kind: "image", label: label || "Ảnh", src: obj.getSrc(), drawn: drawn === true, sharpCm: sharp }
+    return { ...base, kind: "image", label: label || t("layers.image"), src: obj.getSrc(), drawn: drawn === true, sharpCm: sharp }
   }
-  return { ...base, kind: "other", label: label || "Hình" }
+  return { ...base, kind: "other", label: label || t("layers.shape") }
 }
 
 export const userObjects = (canvas: Canvas): FabricObject[] => canvas.getObjects().filter(isUserObject)

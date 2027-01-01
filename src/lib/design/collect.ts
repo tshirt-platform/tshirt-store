@@ -1,5 +1,6 @@
 import type { Canvas } from "fabric"
 import { toast } from "sonner"
+import { InternalError } from "@/lib/internal-error"
 import type { DesignStoreState } from "@/lib/store/design-state"
 import { useDesignStore } from "@/lib/store/design.store"
 import { sideProblems } from "./side-problems"
@@ -20,12 +21,12 @@ export async function collectSides(multiplier?: number, onStart?: OnStart): Prom
 }
 
 async function exportNow(canvas: Canvas, multiplier?: number, onStart?: OnStart): Promise<SideExport[]> {
-  if (useDesignStore.getState().canvas !== canvas) throw new Error("The editor was closed")
+  if (useDesignStore.getState().canvas !== canvas) throw new InternalError("The editor was closed")
   useDesignStore.getState().commitSide()
   const s = useDesignStore.getState()
-  if (!s.garment) throw new Error("Editor is not ready")
+  if (!s.garment) throw new InternalError("Editor is not ready")
   const currentJson = s.side === "front" ? s.frontJson : s.backJson
-  if (!currentJson) throw new Error("Editor is not ready")
+  if (!currentJson) throw new InternalError("Editor is not ready")
 
   onStart?.(s)
   return exportSides(
@@ -36,8 +37,6 @@ async function exportNow(canvas: Canvas, multiplier?: number, onStart?: OnStart)
     multiplier
   )
 }
-
-export const EMPTY_DESIGN_MESSAGE = "Thiết kế đang trống. Hãy thêm chữ hoặc hình ảnh trước khi tiếp tục."
 
 /** Things the customer should know before the design is printed */
 export function warnAboutProblems(sides: SideExport[]): void {

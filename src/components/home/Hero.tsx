@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { ColorChoices } from "@/components/preview/ColorChoices"
 import { MAX_WORDS_LENGTH } from "@/lib/design/words"
+import { nounOf } from "@/lib/print/garment-words"
 import { posterLines } from "@/lib/site/fit-text"
 import type { HeroSection } from "@/lib/site/types"
 import { t } from "@/lib/texts"
@@ -49,7 +50,7 @@ export function Hero({ section, anchor }: { section: HeroSection; anchor: string
           />
           <button type="submit" className="max-w-1/2 truncate bg-ink px-6 text-lg font-semibold whitespace-nowrap text-white hover:bg-black">{button}</button>
         </div>
-        <ColorChoices colors={colors} selected={color} unavailable={() => null} onPick={pick} className="-ml-1.5 mt-4 flex-nowrap gap-0 max-lg:justify-between" />
+        <ColorChoices noun={nounOf("tshirt")} colors={colors} selected={color} unavailable={() => null} onPick={pick} className="-ml-1.5 mt-4 flex-nowrap gap-0 max-lg:justify-between" />
         <Link href={href} className="mt-2 inline-flex h-11 items-center gap-2 font-semibold underline decoration-2 underline-offset-4">
           {t("home.hero.continue")} <ArrowRight className="size-5" aria-hidden />
         </Link>

@@ -6,6 +6,7 @@ import type { GarmentContext } from "@/lib/print/garment"
 import { PRINT_BROKEN_MESSAGE } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
+import { t } from "@/lib/texts"
 
 /** One warning at a time, with a button that puts it right */
 export default function EditorNote({ garment }: { garment: GarmentContext }) {
@@ -14,7 +15,7 @@ export default function EditorNote({ garment }: { garment: GarmentContext }) {
   const moving = useDesignStore((s) => s.moving)
   const problem = moving ? null : firstProblem(objects, garment.color, layout ? surfaceOf(garment, layout) : undefined)
   const sheetHeight = useEditorUi((s) => s.sheetHeight)
-  const text = problem?.message ?? (garment.printBroken ? PRINT_BROKEN_MESSAGE : garment.configError ? "Đang dùng số đo mặc định cho sản phẩm này" : null)
+  const text = problem?.message ?? (garment.printBroken ? PRINT_BROKEN_MESSAGE : garment.configError ? t("note.defaultSizes") : null)
   return (
     <div
       role="status"
@@ -23,9 +24,9 @@ export default function EditorNote({ garment }: { garment: GarmentContext }) {
     >
       {text && (
         <p key={text} className="animate-in fade-in slide-in-from-bottom-2 pointer-events-auto flex min-h-11 items-center gap-3 bg-sun pl-4 last:*:pr-4 text-sm font-semibold inked">
-          <span className="py-1.5">{text}</span>
+          <span className="min-w-0 py-1.5 wrap-anywhere">{text}</span>
           {problem?.repair && (
-            <button type="button" onClick={() => repair(problem)} className="h-11 bg-ink px-3 whitespace-nowrap text-white">
+            <button type="button" onClick={() => repair(problem)} className="min-h-11 shrink-0 bg-ink px-3 text-white max-lg:max-w-2/5">
               {problem.repair}
             </button>
           )}

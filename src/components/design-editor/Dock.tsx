@@ -1,8 +1,8 @@
 "use client"
 
 import { Maximize, Shirt } from "lucide-react"
+import { isFlatPanel } from "@tshirt-platform/shared"
 import { ColorChoices } from "@/components/preview/ColorChoices"
-import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { sideHasContent } from "@/lib/design/save"
 import { isSmallFrame } from "@/lib/canvas/camera"
 import { nounOf } from "@/lib/print/garment-words"
@@ -10,7 +10,10 @@ import { colorProblem, sidesOf, type GarmentContext } from "@/lib/print/garment"
 import { designColors } from "@/lib/product/choice"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
+import { lazyTexts, t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
+
+const SIDES = lazyTexts({ front: "dock.front", back: "dock.back" })
 
 /** Which side is in view, and the fabric */
 export default function Dock({ garment, hidden }: { garment: GarmentContext; hidden: boolean }) {
@@ -25,7 +28,7 @@ export default function Dock({ garment, hidden }: { garment: GarmentContext; hid
   }
   const small = layout !== null && isSmallFrame(layout)
   const anything = sides.length > 1 || !garment.editLineItemId || small
-  const Whole = noun === "áo" ? Shirt : Maximize
+  const Whole = isFlatPanel(garment.shirtType) ? Maximize : Shirt
   return (
     <div
       className={cn(
@@ -34,7 +37,7 @@ export default function Dock({ garment, hidden }: { garment: GarmentContext; hid
         !anything && "lg:hidden"
       )}
     >
-      {sides.length > 1 && <div role="group" aria-label={`Mặt ${noun}`} className="flex bg-white max-lg:inked">
+      {sides.length > 1 && <div role="group" aria-label={t("dock.sides", { noun })} className="flex bg-white max-lg:inked">
         {sides.map((s) => (
           <button
             key={s}
@@ -43,8 +46,8 @@ export default function Dock({ garment, hidden }: { garment: GarmentContext; hid
             onClick={() => void setSide(s)}
             className="flex h-12 items-center gap-2 px-5 font-semibold whitespace-nowrap transition-colors hover:bg-sun aria-pressed:bg-ink aria-pressed:text-white"
           >
-            {SIDE_LABEL[s].replace("Mặt t", "T").replace("Mặt s", "S")}
-            {printed[s] && <span className="size-2 rounded-full bg-current" title="Có hình in" />}
+            <span className="max-w-[24vw] truncate">{SIDES[s]}</span>
+            {printed[s] && <span className="size-2 rounded-full shrink-0 bg-current" title={t("dock.printed")} />}
           </button>
         ))}
       </div>}
@@ -61,7 +64,7 @@ export default function Dock({ garment, hidden }: { garment: GarmentContext; hid
       <button
         type="button"
         aria-pressed={wholeShirt}
-        aria-label={`Xem cả ${noun}`}
+        aria-label={t("dock.whole", { noun })}
         onClick={toggleWholeShirt}
         className={cn(
           "ml-auto grid size-13 place-items-center bg-white aria-pressed:bg-ink aria-pressed:text-white max-lg:inked lg:size-12 lg:border-l-[2.5px] lg:border-ink",

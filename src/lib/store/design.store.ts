@@ -3,6 +3,7 @@ import type { DesignSide, GarmentColor } from "@tshirt-platform/shared"
 import { setGuides } from "@/lib/canvas/constraints"
 import { describe, idOf, userObjects } from "@/lib/canvas/objects"
 import { applyScene, dyeCanvas, restoreCanvas, serializeCanvas } from "@/lib/canvas/scene"
+import { InternalError } from "@/lib/internal-error"
 import { clampQuantity, layoutForGarment, sidesOf, withColor, withSize } from "@/lib/print/garment"
 import { sortSides } from "@/lib/design/saved-sides"
 import { pushSnapshot, type Snapshot } from "./design-history"
@@ -164,7 +165,7 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
     exportAlone: (run) => {
       const asked = get().canvas
       const missed = () => {
-        throw new Error("The editor was closed")
+        throw new InternalError("The editor was closed")
       }
       set({ exporting: true })
       return turns.take(run, missed).finally(() => {

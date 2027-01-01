@@ -39,9 +39,7 @@ describe("setPngDpi", () => {
   })
 
   it("rejects data that is not a PNG", () => {
-    expect(() => setPngDpi(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]), 300)).toThrow(
-      "Not a PNG"
-    )
+    expect(() => setPngDpi(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]), 300)).toThrow(expect.objectContaining({ cause: expect.stringContaining("Not a PNG") }))
   })
 
   it("stays a valid PNG that sharp can decode", async () => {

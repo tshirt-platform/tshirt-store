@@ -12,6 +12,7 @@ import {
 } from "@tshirt-platform/shared"
 import { madeColors } from "@/lib/product/choice"
 import { findVariant, normalize, offeredSizes, whyNot, type VariantChoice } from "@/lib/product/variants"
+import { t } from "@/lib/texts"
 import { clampQuantity, withColor, type GarmentContext } from "./garment"
 
 export interface GarmentInput {
@@ -43,12 +44,12 @@ function sizeFrom(offered: string[], variants: VariantChoice[], asked: string | 
   return found ?? (offered.length === 1 ? offered[0] : null)
 }
 
-/** White shows a design best, but not when the product is never sold in it */
+/** The colour the shop wants seen first, but not when the product is never sold in it */
 function defaultColor({ colors }: PrintConfigMeta, variants: VariantChoice[]): GarmentColor {
   const madeOf = (list: VariantChoice[]) => colors.filter((c) => list.some((v) => findVariant([v], c.name, v.size ?? "")))
   const priced = variants.filter((v) => v.price !== null)
   const choice = [madeOf(priced.filter((v) => whyNot(v) === null)), madeOf(priced), colors].find((c) => c.length > 0) ?? colors
-  return findGarmentColor("Trắng", choice) ?? choice[0] ?? DEFAULT_GARMENT_COLORS[0]
+  return findGarmentColor(t("start.color"), choice) ?? choice[0] ?? DEFAULT_GARMENT_COLORS[0]
 }
 
 function parseQuantity(raw: string | null): number {

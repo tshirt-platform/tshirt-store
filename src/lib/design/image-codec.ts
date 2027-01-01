@@ -1,3 +1,5 @@
+import { InternalError } from "@/lib/internal-error"
+
 export interface EncodedImage {
   blob: Blob
   /** Size of the result relative to the original, 1 when only the quality changed */
@@ -36,7 +38,7 @@ export async function blobToDataUrl(blob: Blob): Promise<string> {
 
 export function dataUrlToBlob(dataUrl: string): Blob {
   const match = /^data:([^;,]+);base64,(.*)$/.exec(dataUrl)
-  if (!match) throw new Error("Not a base64 data URL")
+  if (!match) throw new InternalError("Not a base64 data URL")
   return new Blob([Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0))], { type: match[1] })
 }
 

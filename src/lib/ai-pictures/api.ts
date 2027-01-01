@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { env } from "@/lib/env"
+import { t } from "@/lib/texts"
 
 const jobSchema = z.object({
   job: z.object({
@@ -46,7 +47,7 @@ async function call(path: string, init: RequestInit = {}, patience = PATIENCE_MS
   const message = typeof body?.message === "string" ? body.message : null
   // 503 is the shop's own answer too: the tool was switched off in the meantime
   if (message && (res.status < 500 || res.status === 503)) throw new PictureRefusal(message, res.status)
-  throw new Error("Máy chủ đang bận. Hãy thử lại.")
+  throw new Error(t("ai.busy"))
 }
 
 const jobOf = async (res: Response): Promise<PictureJob> => jobSchema.parse(await res.json()).job

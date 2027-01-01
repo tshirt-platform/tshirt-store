@@ -7,12 +7,13 @@ import type { DesignSide } from "@tshirt-platform/shared"
 import { useCartStore } from "@/lib/cart/cart.store"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
-import { collectSides, EMPTY_DESIGN_MESSAGE } from "@/lib/design/collect"
+import { collectSides } from "@/lib/design/collect"
 import { clearDraft } from "@/lib/design/draft"
 import { buildCartMetadata, type UploadedSide } from "@/lib/design/save"
 import { newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
 import { friendlyError } from "@/lib/errors"
 import { capital, nounOf, PRINT_BROKEN_MESSAGE, sizeText } from "@/lib/print/garment-words"
+import { t } from "@/lib/texts"
 
 /**
  * Exports every side at print size, uploads it and puts the design in the cart. Runs from the preview
@@ -35,8 +36,8 @@ export function useSaveDesign() {
     if (!garment.size || (!garment.variantId && !editing)) {
       toast.error(
         garment.size && garment.variants.length > 0
-          ? `${capital(nounOf(garment.shirtType))} này không có màu ${garment.color.name} ${sizeText(garment.size)}. Hãy chọn màu khác.`
-          : "Chưa chọn màu và size. Hãy quay lại trang sản phẩm để chọn trước khi thêm vào giỏ hàng."
+          ? t("preview.buy.noVariant", { noun: capital(nounOf(garment.shirtType)), color: garment.color.name, size: sizeText(garment.size) })
+          : t("preview.buy.nothingChosen")
       )
       return
     }
@@ -47,7 +48,7 @@ export function useSaveDesign() {
       const sides = await collectSides()
       if (!sides) return
       if (sides.length === 0) {
-        toast.error(EMPTY_DESIGN_MESSAGE)
+        toast.error(t("save.empty"))
         return
       }
 
@@ -69,21 +70,21 @@ export function useSaveDesign() {
       const cart = useCartStore.getState()
       if (garment.editLineItemId) {
         await cart.replaceDesign(garment.editLineItemId, metadata as unknown as Record<string, unknown>)
-        toast.success("Đã cập nhật thiết kế trong giỏ hàng")
+        toast.success(t("preview.buy.updated"))
       } else {
         await cart.addDesign({
           variantId: garment.variantId as string,
           quantity: garment.quantity,
           metadata: metadata as unknown as Record<string, unknown>,
         })
-        toast.success("Đã thêm vào giỏ hàng")
+        toast.success(t("preview.buy.added"))
       }
       // Another design saved for later stays; only the one that was just put in the cart is done with
       if (state.draftId) clearDraft(garment.productId, state.draftId)
       // Someone who has left meanwhile is not pulled away from what they do now
       if (useDesignStore.getState().canvas === canvas) router.push("/cart")
     } catch (e) {
-      toast.error(friendlyError(e, "Không thể lưu thiết kế"))
+      toast.error(friendlyError(e, t("save.failed")))
     } finally {
       setWorking(false)
       useEditorUi.setState({ saving: false })

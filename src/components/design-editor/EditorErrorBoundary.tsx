@@ -1,6 +1,7 @@
 "use client"
 
 import { Component, type ReactNode } from "react"
+import { t } from "@/lib/texts"
 
 interface Props {
   children: ReactNode
@@ -26,10 +27,10 @@ export class EditorErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div role="alert" className="flex h-dvh flex-col items-center justify-center gap-4 bg-stage p-8 text-center">
-          <h2 className="display text-4xl">Bàn thiết kế bị kẹt</h2>
-          <p className="max-w-md">Bản đã lưu vẫn còn. Tải lại để mở nó.</p>
+          <h2 className="display text-4xl">{t("editor.stuck.title")}</h2>
+          <p className="max-w-md">{t("editor.stuck.advice")}</p>
           <button type="button" onClick={() => window.location.reload()} className="h-12 bg-ink px-5 font-semibold text-white">
-            Tải lại
+            {t("editor.reload")}
           </button>
         </div>
       )

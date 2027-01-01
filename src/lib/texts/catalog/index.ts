@@ -1,10 +1,11 @@
 import type { Entry } from "../define"
 import { chrome } from "./chrome"
+import { designing } from "./designing"
 import { home } from "./home"
 import { product } from "./product"
 
 /** In the order the admin shows them. A new file of texts is added here and nowhere else */
-const GROUPS = [...chrome, ...home, ...product] as const
+const GROUPS = [...chrome, ...home, ...product, ...designing] as const
 
 type Group = (typeof GROUPS)[number]
 /** Every key with its entry, whichever group it is in */

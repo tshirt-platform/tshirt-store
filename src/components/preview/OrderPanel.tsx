@@ -12,6 +12,7 @@ import { capital, nounOf } from "@/lib/print/garment-words"
 import { normalize } from "@/lib/product/variants"
 import { designColors } from "@/lib/product/choice"
 import { useDesignStore } from "@/lib/store/design.store"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { ColorChoices } from "./ColorChoices"
 
@@ -42,13 +43,18 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
   const row = garment.config.size_chart.find((r) => normalize(r.size) === normalize(garment.size ?? ""))
   const [warning] = sideProblems(sides, garment)
   const noun = nounOf(garment.shirtType)
-  const panel = isFlatPanel(garment.shirtType)
+  const [across, down] = row ? [cm(row.chest / 2), cm(row.length)] : ["", ""]
+  const measures = !row
+    ? !garment.size && t("preview.buy.pickSize")
+    : isFlatPanel(garment.shirtType)
+      ? t("preview.buy.panelMeasures", { width: across, height: down })
+      : t("preview.buy.shirtMeasures", { chest: across, length: down })
 
   return (
     <div className="px-4 pb-8 pt-6 lg:px-10 lg:pt-10">
-      <h1 className="display text-5xl lg:text-7xl">{garment.productTitle ?? `${capital(noun)} của bạn`}</h1>
+      <h1 className="display text-5xl lg:text-7xl">{garment.productTitle ?? t("editor.title", { noun: capital(noun) })}</h1>
 
-      <Row title={`Màu ${noun}`} note={garment.color.name}>
+      <Row title={t("cloth.of", { noun })} note={garment.color.name}>
         {!locked && (
           <ColorChoices
             noun={noun}
@@ -61,9 +67,9 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
         )}
       </Row>
 
-      <Row title="Size" note={locked ? (garment.size ?? undefined) : undefined}>
+      <Row title={t("preview.buy.size")} note={locked ? (garment.size ?? undefined) : undefined}>
         {!locked && (
-          <div role="group" aria-label={`Size ${noun}`} className="inked flex flex-wrap bg-white">
+          <div role="group" aria-label={t("preview.buy.sizeOf", { noun })} className="inked flex flex-wrap bg-white">
             {sizes.map((size) => (
               <button
                 key={size}
@@ -79,19 +85,19 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
           </div>
         )}
         <p className="mt-2.5 text-[15px] text-ink-2">
-          {row ? panel ? `Ngang ${cm(row.chest / 2)} cm, cao ${cm(row.length)} cm.` : `Ngang ngực ${cm(row.chest / 2)} cm, dài ${cm(row.length)} cm khi trải phẳng.` : garment.size ? "" : "Chọn size để xem số đo."}
+          {measures}
         </p>
       </Row>
 
       {!locked && (
         <section className="mt-7 flex items-center justify-between">
-          <h2 className="font-semibold">Số lượng</h2>
-          <div role="group" aria-label="Số lượng" className="inked flex items-center bg-white">
-            <button type="button" aria-label={`Bớt một ${noun}`} disabled={garment.quantity <= 1} onClick={() => setQuantity(garment.quantity - 1)} className="grid size-12 place-items-center hover:bg-sun disabled:opacity-30 disabled:hover:bg-transparent">
+          <h2 className="font-semibold">{t("preview.buy.quantity")}</h2>
+          <div role="group" aria-label={t("preview.buy.quantity")} className="inked flex items-center bg-white">
+            <button type="button" aria-label={t("preview.buy.fewer", { noun })} disabled={garment.quantity <= 1} onClick={() => setQuantity(garment.quantity - 1)} className="grid size-12 place-items-center hover:bg-sun disabled:opacity-30 disabled:hover:bg-transparent">
               <Minus className="size-5" aria-hidden />
             </button>
             <output aria-live="polite" className="min-w-9 text-center font-semibold tabular-nums">{garment.quantity}</output>
-            <button type="button" aria-label={`Thêm một ${noun}`} disabled={garment.quantity >= 100} onClick={() => setQuantity(garment.quantity + 1)} className="grid size-12 place-items-center hover:bg-sun disabled:opacity-30">
+            <button type="button" aria-label={t("preview.buy.more", { noun })} disabled={garment.quantity >= 100} onClick={() => setQuantity(garment.quantity + 1)} className="grid size-12 place-items-center hover:bg-sun disabled:opacity-30">
               <Plus className="size-5" aria-hidden />
             </button>
           </div>
@@ -99,14 +105,14 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
       )}
       {!locked && <TierHint tiers={offer.tiers} count={offer.count} inCart={offer.inCart} piece={offer.piece} className="mt-3" />}
 
-      <Row title="Hình in">
+      <Row title={t("preview.buy.print")}>
         <dl className="grid gap-2">
           {sidesOf(garment).map((side) => {
             const size = sides.find((s) => s.side === side)?.printedCm
             return (
               <div key={side} className="flex justify-between gap-3">
                 <dt>{SIDE_LABEL[side]}</dt>
-                <dd className={cn("tabular-nums text-ink-2")}>{size ? `${cm(size.width)} × ${cm(size.height)} cm` : "Để trơn"}</dd>
+                <dd className={cn("tabular-nums text-ink-2")}>{size ? `${cm(size.width)} × ${cm(size.height)} cm` : t("preview.buy.plain")}</dd>
               </div>
             )
           })}
@@ -114,12 +120,12 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
         {warning && (
           <p role="alert" className="mt-3 flex items-center justify-between gap-3 bg-sun px-3 py-2.5 font-semibold">
             {warning}
-            <button type="button" onClick={onEdit} className="shrink-0 underline underline-offset-4">Sửa lại</button>
+            <button type="button" onClick={onEdit} className="shrink-0 underline underline-offset-4">{t("preview.buy.fix")}</button>
           </p>
         )}
       </Row>
 
-      <p className="mt-7 text-sm text-ink-2">Ảnh minh họa. {capital(noun)} và hình in thật có thể khác đôi chút về màu và vị trí.</p>
+      <p className="mt-7 text-sm text-ink-2">{t("preview.buy.note", { noun: capital(noun) })}</p>
     </div>
   )
 }

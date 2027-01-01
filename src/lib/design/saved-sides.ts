@@ -1,4 +1,5 @@
 import type { DesignSide } from "@tshirt-platform/shared"
+import { t } from "@/lib/texts"
 
 export type SavedSides = Partial<Record<DesignSide, string>>
 
@@ -13,6 +14,7 @@ export function sortSides(saved: SavedSides, printable: DesignSide[]) {
 /** What to tell a customer whose design had a side that is not printed any more. Null when nothing was lost */
 export function droppedMessage(dropped: DesignSide[], printable: DesignSide[]): string | null {
   if (dropped.length === 0) return null
-  const [gone, left] = dropped[0] === "back" ? ["mặt sau", "mặt trước"] : ["mặt trước", "mặt sau"]
-  return `Sản phẩm này không còn in ${gone}, nên phần đó đã được bỏ ra.${printable.length > 0 ? ` Bạn vẫn thiết kế được ${left}.` : ""}`
+  const [front, back] = [t("side.front").toLowerCase(), t("side.back").toLowerCase()]
+  const [side, left] = dropped[0] === "back" ? [back, front] : [front, back]
+  return printable.length > 0 ? t("open.sideGone.left", { side, left }) : t("open.sideGone", { side })
 }

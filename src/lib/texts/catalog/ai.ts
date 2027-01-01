@@ -1,0 +1,42 @@
+import { group } from "../define"
+
+/** Drawing a picture from a description. Kept apart: a shop that has it switched off never needs these */
+export const ai = [
+  group("Vẽ ảnh bằng AI", {
+    "ai.label": "Tả hình bạn muốn",
+    "ai.placeholder": ["Con gì, đang làm gì, vẽ kiểu nào", "Chữ mờ trong ô khi chưa gõ gì"],
+    "ai.example.1": ["Mèo phi hành gia ngồi trên trăng", "Ba lời tả gợi ý. Khách bấm vào là điền sẵn"],
+    "ai.example.2": "Ly cà phê sữa đá, tranh cổ động",
+    "ai.example.3": "Phố cổ Hội An, nét mực đen",
+    "ai.draw": ["Vẽ ảnh", "Nút bắt đầu vẽ"],
+    "ai.drawAgain": ["Vẽ ảnh khác", "Nút bắt đầu vẽ khi đã có ảnh"],
+    "ai.drawing": "Đang vẽ…",
+    "ai.checking": "Chờ xác nhận…",
+    "ai.spelling": ["AI hay viết sai chữ tiếng Việt. Muốn có chữ thì {link}, chữ sẽ đúng dấu và sửa được.", "{link} là câu bấm được ở dòng dưới. Bỏ {link} đi thì câu của bạn không được dùng"],
+    "ai.spelling.link": ["thêm bằng công cụ {tool}", "{tool} là tên công cụ Chữ"],
+    "ai.privacy": "Lời tả được gửi cho dịch vụ AI bên ngoài, nên đừng ghi thông tin cá nhân.",
+    "ai.waiting": "Đang vẽ “{asked}”. Thường dưới nửa phút, bạn cứ chỉnh áo tiếp, vẽ xong sẽ báo.",
+    "ai.choose": "Chọn ảnh để đặt lên áo",
+    "ai.earlier": ["Ảnh vẽ lần trước vẫn dùng được", "Khi lần vẽ mới bị lỗi"],
+    "ai.place": ["Đặt ảnh {number} lên áo: {about}", "Lời đọc cho người dùng trình đọc màn hình. {about} là lời tả của khách"],
+    "ai.look": "Xem lại ảnh",
+  }),
+  group("Vẽ ảnh bằng AI: thông báo", {
+    "ai.ready": "Ảnh vẽ xong rồi",
+    "ai.show": ["Xem", "Nút cạnh thông báo"],
+    "ai.noPicture": "Chưa tạo được ảnh",
+    "ai.failed": "Chưa tạo được ảnh. Hãy thử lại.",
+    "ai.busy": "Máy chủ đang bận. Hãy thử lại.",
+    "ai.slow": "Ảnh vẽ lâu hơn bình thường. Hãy bấm để xem lại.",
+    "ai.gone": "Ảnh này không còn nữa. Hãy vẽ lại.",
+    "ai.cutOff": ["Lần trước bị ngắt giữa chừng. Bấm {button} để làm tiếp, không tính thêm lượt nếu ảnh đã vẽ.", "{button} là chữ trên nút Vẽ ảnh"],
+    "ai.elsewhere": ["Ảnh vẫn còn đó. Mở lại trang thiết kế rồi bấm {tool}.", "Khách bấm Xem khi đã rời trang thiết kế. {tool} là tên công cụ Vẽ AI"],
+    "ai.wait": "Thiết kế đang được xử lý. Đợi vài giây rồi bấm lại.",
+    "ai.tick": ["Tick vào ô này để bắt đầu vẽ", "Trên ô kiểm tra người thật của Cloudflare"],
+    "ai.tickAbove": "Tick vào ô xác nhận phía trên áo để bắt đầu vẽ.",
+    "ai.tickNeeded": "Cần bạn tick một ô xác nhận thì mới vẽ được",
+    "ai.toTick": ["Tới ô đó", "Nút cạnh thông báo"],
+    "ai.checkFailed": "Chưa kiểm tra được bạn không phải là máy. Hãy tắt trình chặn quảng cáo nếu có, rồi bấm lại.",
+    "ai.checkClosed": ["Trang thiết kế đã đóng khi đang kiểm tra. Hãy bấm {button} lại.", "{button} là chữ trên nút Vẽ ảnh"],
+  }),
+] as const

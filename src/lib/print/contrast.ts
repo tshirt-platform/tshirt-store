@@ -39,4 +39,4 @@ export function isLowContrast(fill: unknown, garmentHex: string): boolean {
 
 /** The ink that always reads on this fabric */
 export const inkOn = (color: { is_dark: boolean }) =>
-  color.is_dark ? { hex: "#FFFFFF", name: "trắng" } : { hex: "#141414", name: "đen" }
+  color.is_dark ? { hex: "#FFFFFF" } : { hex: "#141414" }

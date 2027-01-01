@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import type { DesignSide } from "@tshirt-platform/shared"
 import type { PlacedArtwork } from "@/lib/mockup/artwork"
 import { mountShirt3D, type Shirt3D } from "@/lib/shirt3d/shirt"
+import { t } from "@/lib/texts"
 
 interface Props {
   artwork: Record<DesignSide, PlacedArtwork>
@@ -56,7 +57,7 @@ export function TurnStage({ artwork, hex, startSide }: Props) {
         ref={holder}
         tabIndex={0}
         role="img"
-        aria-label="Áo 3D mang thiết kế của bạn. Kéo hoặc dùng phím mũi tên để xoay"
+        aria-label={t("preview.shirt3d")}
         className="absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing lg:left-28"
         onKeyDown={(e) => {
           const turn = { ArrowLeft: -STEP, ArrowRight: STEP }[e.key]
@@ -67,7 +68,7 @@ export function TurnStage({ artwork, hex, startSide }: Props) {
       />
       {state !== "ready" && (
         <p role="status" className="inked absolute left-1/2 top-1/2 -translate-1/2 bg-white px-4 py-2 font-semibold">
-          {state === "loading" ? "Đang dựng áo…" : "Trình duyệt này không xoay được áo 3D"}
+          {state === "loading" ? t("preview.shirtLoading") : t("preview.shirtFailed")}
         </p>
       )}
     </div>

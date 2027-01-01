@@ -1,9 +1,10 @@
 "use client"
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
-import { DEFAULT_GARMENT_COLORS, type GarmentColor } from "@tshirt-platform/shared"
+import { DEFAULT_GARMENT_COLORS, findGarmentColor, type GarmentColor } from "@tshirt-platform/shared"
 import { useWordsArtwork } from "@/hooks/useWordsArtwork"
 import { useHomeShirt } from "@/lib/store/home-shirt.store"
+import { t } from "@/lib/texts"
 import type { HeroProduct } from "./TemplatesOn"
 
 interface TryOnState {
@@ -47,8 +48,8 @@ export function TryOn({ coming, words, children }: Props) {
     }
   }, [coming])
   const colors = (shirt?.colors.length ? shirt.colors : DEFAULT_GARMENT_COLORS).slice(0, SHOWN_COLORS)
-  const [picked, setPicked] = useState("Trắng")
-  const color: GarmentColor = colors.find((c) => c.name === picked) ?? colors[0]
+  const [picked, setPicked] = useState(() => t("start.color"))
+  const color: GarmentColor = findGarmentColor(picked, colors) ?? colors[0]
   const [printed, setPrinted] = useState(words)
   const artwork = useWordsArtwork(printed, color, shirt?.garment)
   useEffect(() => {

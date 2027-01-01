@@ -12,6 +12,7 @@ import {
   Saira_Stencil_One,
 } from "next/font/google"
 import { within } from "@/lib/abort"
+import type { TextKey } from "@/lib/texts"
 
 // next/font needs one literal call per font. Files are only fetched when a font is first drawn.
 const bigShoulders = Big_Shoulders({ subsets: ["vietnamese"], preload: false })
@@ -34,21 +35,24 @@ const nameOf = (font: { style: { fontFamily: string } }) => font.style.fontFamil
 export interface DesignFont {
   family: string
   weight: number
+  /** What templates call it, here and in the backend. Never shown and never changed */
   label: string
+  /** What the customer reads */
+  name: TextKey & `font.${string}`
 }
 
 /** Fonts a customer can print with. All of them have Vietnamese letters */
 export const DESIGN_FONTS: DesignFont[] = [
-  { family: nameOf(bigShoulders), weight: 850, label: "Áp phích" },
-  { family: nameOf(oswald), weight: 600, label: "Cao" },
-  { family: nameOf(beVietnam), weight: 600, label: "Gọn" },
-  { family: nameOf(baloo), weight: 700, label: "Tròn" },
-  { family: nameOf(bungee), weight: 400, label: "Khối" },
-  { family: nameOf(stencil), weight: 400, label: "Khuôn" },
-  { family: nameOf(playfair), weight: 800, label: "Cổ điển" },
-  { family: nameOf(lobster), weight: 400, label: "Bảng hiệu" },
-  { family: nameOf(pacifico), weight: 400, label: "Cọ" },
-  { family: nameOf(dancing), weight: 700, label: "Viết tay" },
+  { family: nameOf(bigShoulders), weight: 850, label: "Áp phích", name: "font.poster" },
+  { family: nameOf(oswald), weight: 600, label: "Cao", name: "font.tall" },
+  { family: nameOf(beVietnam), weight: 600, label: "Gọn", name: "font.neat" },
+  { family: nameOf(baloo), weight: 700, label: "Tròn", name: "font.round" },
+  { family: nameOf(bungee), weight: 400, label: "Khối", name: "font.block" },
+  { family: nameOf(stencil), weight: 400, label: "Khuôn", name: "font.stencil" },
+  { family: nameOf(playfair), weight: 800, label: "Cổ điển", name: "font.classic" },
+  { family: nameOf(lobster), weight: 400, label: "Bảng hiệu", name: "font.sign" },
+  { family: nameOf(pacifico), weight: 400, label: "Cọ", name: "font.brush" },
+  { family: nameOf(dancing), weight: 700, label: "Viết tay", name: "font.handwriting" },
 ]
 
 /** Fonts only old designs use. Naming one here keeps its files in the build */

@@ -2,6 +2,7 @@
 
 import type { GarmentColor } from "@tshirt-platform/shared"
 import type { DrawnPicture } from "@/lib/store/ai-pictures.store"
+import { t } from "@/lib/texts"
 import { DrawnImage } from "./DrawnImage"
 
 type Props = {
@@ -29,7 +30,7 @@ export function AiResult({ phase, ticking, pictures, count, asked, about, messag
   if (phase === "idle") return null
   return (
     <div className="grid gap-2" aria-busy={phase === "drawing"}>
-      {ticking && <p role="status" className="bg-sun p-3 text-sm font-semibold">Tick vào ô xác nhận phía trên áo để bắt đầu vẽ.</p>}
+      {ticking && <p role="status" className="bg-sun p-3 text-sm font-semibold">{t("ai.tickAbove")}</p>}
       {phase === "drawing" && !ticking && (
         <>
           <div className={GRID} aria-hidden>
@@ -37,8 +38,8 @@ export function AiResult({ phase, ticking, pictures, count, asked, about, messag
               <span key={i} className="aspect-square animate-pulse bg-muted motion-reduce:animate-none" />
             ))}
           </div>
-          <p role="status" className="text-sm">
-            Đang vẽ “{asked}”. Thường dưới nửa phút, bạn cứ chỉnh áo tiếp, vẽ xong sẽ báo.
+          <p role="status" className="text-sm wrap-anywhere">
+            {t("ai.waiting", { asked })}
           </p>
         </>
       )}
@@ -47,20 +48,20 @@ export function AiResult({ phase, ticking, pictures, count, asked, about, messag
           <p>{message}</p>
           {onLook && (
             <button type="button" onClick={onLook} className="inked h-11 bg-white px-4 font-semibold hover:bg-sun">
-              Xem lại ảnh
+              {t("ai.look")}
             </button>
           )}
         </div>
       )}
       {phase !== "drawing" && pictures.length > 0 && (
         <>
-          <p role="status" className="text-sm font-semibold">{phase === "done" ? "Chọn ảnh để đặt lên áo" : "Ảnh vẽ lần trước vẫn dùng được"}</p>
+          <p role="status" className="text-sm font-semibold">{phase === "done" ? t("ai.choose") : t("ai.earlier")}</p>
           <div className={GRID}>
             {pictures.map((p, i) => (
               <button
                 key={p.url}
                 type="button"
-                aria-label={`Đặt ảnh ${i + 1} lên áo: ${about}`}
+                aria-label={t("ai.place", { number: i + 1, about })}
                 onClick={() => onPick(p)}
                 onContextMenu={(e) => e.preventDefault()}
                 className="grid aspect-square place-items-center overflow-hidden p-2 outline-ink transition-[outline] hover:outline-[2.5px] focus-visible:outline-[2.5px]"

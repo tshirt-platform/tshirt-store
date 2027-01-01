@@ -1,6 +1,6 @@
 import { isFlatPanel, mockupsForColor, type DesignSide, type ShirtType } from "@tshirt-platform/shared"
 import type { Mockup, MockupsBySide } from "@/lib/mockup/types"
-import { lazyTexts } from "@/lib/texts"
+import { lazyTexts, t } from "@/lib/texts"
 
 /** One way of looking at the product: on a person, lying flat, or as a model that turns */
 export type PreviewView =
@@ -19,7 +19,7 @@ export function viewsFor(mockups: MockupsBySide, hex: string, shirtType: ShirtTy
     return photos.map((mockup) => ({ kind: "photo", key: mockup.id, label: mockup.name, side, mockup }))
   })
   // The model is a T-shirt; a polo or a hoodie would be shown as something it is not
-  return shirtType === "tshirt" ? [...views, { kind: "turn", key: "turn", label: "Xoay 3D" }] : views
+  return shirtType === "tshirt" ? [...views, { kind: "turn", key: "turn", label: t("preview.turn") }] : views
 }
 
 /** The view to go to when the current one is not offered in the new colour: the same side */

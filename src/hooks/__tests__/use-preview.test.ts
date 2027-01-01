@@ -12,7 +12,7 @@ vi.mock("react", async (actual) => ({
   useEffect: () => undefined,
 }))
 vi.mock("sonner", () => ({ toast }))
-vi.mock("@/lib/design/collect", () => ({ collectSides, EMPTY_DESIGN_MESSAGE: "empty" }))
+vi.mock("@/lib/design/collect", () => ({ collectSides }))
 vi.mock("@/lib/mockup/api", () => ({ fetchMockups }))
 vi.mock("@/lib/mockup/artwork", () => ({ placeArtwork: async () => ({ canvas: {} }) }))
 vi.mock("@/lib/mockup/renderer", () => ({ MockupRenderer: { create } }))

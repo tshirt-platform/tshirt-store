@@ -1,5 +1,6 @@
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { garmentPicture } from "@/lib/canvas/garment-picture"
+import { InternalError } from "@/lib/internal-error"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { brandColor } from "@/lib/site/palette"
 
@@ -42,7 +43,7 @@ export async function renderFlatPreview(
   out.width = sheet.width
   out.height = sheet.height
   const ctx = out.getContext("2d")
-  if (!ctx) throw new Error("2D canvas is not available")
+  if (!ctx) throw new InternalError("2D canvas is not available")
   ctx.imageSmoothingQuality = "high"
 
   ctx.fillStyle = brandColor("stage")
@@ -57,7 +58,7 @@ export async function renderFlatPreview(
 
   return new Promise((resolve, reject) => {
     out.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Preview export failed"))),
+      (blob) => (blob ? resolve(blob) : reject(new InternalError("Preview export failed"))),
       "image/jpeg",
       0.9
     )

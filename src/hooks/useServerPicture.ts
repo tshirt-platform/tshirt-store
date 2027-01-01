@@ -5,19 +5,20 @@ import type { GarmentColor } from "@tshirt-platform/shared"
 import { renderFlatPreview } from "@/lib/design/flat-preview"
 import { requestPreview } from "@/lib/design/preview"
 import type { PreviewView } from "@/lib/design/preview-views"
+import { InternalError } from "@/lib/internal-error"
 import { layoutForGarment } from "@/lib/print/garment"
 import { useDesignStore } from "@/lib/store/design.store"
 import type { Preview } from "./usePreview"
 
 const toPng = (canvas: HTMLCanvasElement) =>
   new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Canvas export failed"))), "image/png")
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new InternalError("Canvas export failed"))), "image/png")
   })
 
 /** A finished picture of one view, without WebGL: from the render service, else the flat drawing */
 export async function finishedPicture(preview: Preview, view: PreviewView, color: GarmentColor, width: number): Promise<Blob> {
   const { garment } = useDesignStore.getState()
-  if (view.kind === "turn" || !garment) throw new Error("This view has no still picture")
+  if (view.kind === "turn" || !garment) throw new InternalError("This view has no still picture")
   if (view.kind === "photo") {
     const artwork = await toPng(preview.artwork[view.side].canvas)
     const photo = await requestPreview({ artwork, mockupId: view.mockup.id, garmentHex: color.hex, width })

@@ -8,6 +8,7 @@ import { placeArtwork } from "@/lib/mockup/artwork"
 import { layoutForGarment, sidesOf, type GarmentContext } from "@/lib/print/garment"
 import { mountShirt3D, type Shirt3D } from "@/lib/shirt3d/shirt"
 import { useDesignStore } from "@/lib/store/design.store"
+import { t } from "@/lib/texts"
 
 const SETTLE_MS = 250
 
@@ -49,9 +50,9 @@ export default function MiniShirt({ garment }: { garment: GarmentContext }) {
     if (!shirt || facing.current === side) return
     facing.current = side
     let turned = 0
-    return tween(700, (t) => {
-      shirt.turnBy(Math.PI * (t - turned))
-      turned = t
+    return tween(700, (share) => {
+      shirt.turnBy(Math.PI * (share - turned))
+      turned = share
     })
   }, [shirt, side])
 
@@ -79,7 +80,7 @@ export default function MiniShirt({ garment }: { garment: GarmentContext }) {
   return (
     <div className="absolute right-6 bottom-4 z-[5] hidden w-40 text-center text-[13px] text-ink-2 [@media(min-width:1280px)_and_(min-height:720px)]:block">
       <div ref={holder} className="h-44 cursor-grab touch-none active:cursor-grabbing" aria-hidden />
-      {shirt && "Kéo để xoay"}
+      {shirt && t("editor.turn")}
     </div>
   )
 }

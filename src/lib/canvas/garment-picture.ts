@@ -1,9 +1,11 @@
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { within } from "@/lib/abort"
+import { InternalError } from "@/lib/internal-error"
 import { luminance, toLinearRgb } from "@/lib/mockup/color"
 import type { ArtLayer, GarmentArt } from "@/lib/print/garment-art"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 import { foldOpacity } from "@/lib/print/folds"
+import { t } from "@/lib/texts"
 
 interface Layers {
   shadow: CanvasImageSource
@@ -22,7 +24,7 @@ const PATIENCE_MS = 15_000
 async function loadImage(src: string): Promise<HTMLImageElement> {
   const img = new Image()
   img.src = src
-  await within(img.decode(), PATIENCE_MS, "Không tải được hình sản phẩm")
+  await within(img.decode(), PATIENCE_MS, t("add.garment"))
   return img
 }
 
@@ -31,7 +33,7 @@ function sheet(width: number, height: number) {
   canvas.width = Math.round(width)
   canvas.height = Math.round(height)
   const ctx = canvas.getContext("2d")
-  if (!ctx) throw new Error("2D canvas is not available")
+  if (!ctx) throw new InternalError("2D canvas is not available")
   return { canvas, ctx }
 }
 

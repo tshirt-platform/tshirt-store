@@ -9,6 +9,7 @@ import { selectColor } from "@/lib/canvas/constraints"
 import { listenToCanvas, styleControls } from "@/lib/canvas/interaction"
 import { applyScene } from "@/lib/canvas/scene"
 import { useDesignStore } from "@/lib/store/design.store"
+import { t } from "@/lib/texts"
 
 /** The shirt being worked on. Fills the whole screen; bars and panels float above it */
 export default function DesignCanvas() {
@@ -64,7 +65,7 @@ export default function DesignCanvas() {
     <div
       ref={containerRef}
       role="application"
-      aria-label="Sản phẩm đang thiết kế. Dùng danh sách Lớp để chọn từng phần bằng bàn phím"
+      aria-label={t("editor.canvas", { layers: t("tool.layers") })}
       className="absolute inset-0 overflow-hidden"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {

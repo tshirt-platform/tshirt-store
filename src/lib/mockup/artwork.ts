@@ -1,4 +1,5 @@
 import { MOCKUP_AREA, toMockupRect } from "@tshirt-platform/shared"
+import { InternalError } from "@/lib/internal-error"
 import type { EditorLayout } from "@/lib/print/editor-layout"
 
 const WIDTH = 1050
@@ -37,7 +38,7 @@ export async function placeArtwork(artwork: Blob | HTMLCanvasElement | null, lay
   canvas.width = WIDTH
   canvas.height = HEIGHT
   const ctx = canvas.getContext("2d")
-  if (!ctx) throw new Error("2D canvas is not available")
+  if (!ctx) throw new InternalError("2D canvas is not available")
   if (!artwork || !layout) return { canvas, middle: 0.4 }
 
   const image = await createImageBitmap(artwork)

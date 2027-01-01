@@ -1,3 +1,5 @@
+import { InternalError } from "@/lib/internal-error"
+
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 const METRES_PER_INCH = 0.0254
 
@@ -40,7 +42,7 @@ export function buildPhys(dpi: number): Uint8Array<ArrayBuffer> {
  */
 export function setPngDpi(png: Uint8Array, dpi: number): Uint8Array<ArrayBuffer> {
   if (!PNG_SIGNATURE.every((b, i) => png[i] === b)) {
-    throw new Error("Not a PNG file")
+    throw new InternalError("Not a PNG file")
   }
 
   const view = new DataView(png.buffer, png.byteOffset, png.byteLength)
@@ -60,7 +62,7 @@ export function setPngDpi(png: Uint8Array, dpi: number): Uint8Array<ArrayBuffer>
     }
     offset = end
   }
-  if (!inserted) throw new Error("PNG has no IHDR chunk")
+  if (!inserted) throw new InternalError("PNG has no IHDR chunk")
 
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
   let at = 0

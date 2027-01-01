@@ -1,6 +1,7 @@
 "use client"
 
 import type { GarmentColor } from "@tshirt-platform/shared"
+import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 
 interface Props {
@@ -10,14 +11,14 @@ interface Props {
   unavailable: (color: GarmentColor) => string | null
   onPick: (color: GarmentColor) => void
   /** What is being coloured, for screen readers */
-  noun?: string
+  noun: string
   className?: string
 }
 
 /** Fabric colours as round swatches, 48 px to touch */
-export function ColorChoices({ colors, selected, unavailable, onPick, noun = "áo", className }: Props) {
+export function ColorChoices({ colors, selected, unavailable, onPick, noun, className }: Props) {
   return (
-    <div role="group" aria-label={`Màu ${noun}`} className={cn("flex flex-wrap gap-1", className)}>
+    <div role="group" aria-label={t("cloth.of", { noun })} className={cn("flex flex-wrap gap-1", className)}>
       {colors.map((c) => {
         const reason = unavailable(c)
         const active = c.name === selected.name
