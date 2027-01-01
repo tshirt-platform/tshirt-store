@@ -8,7 +8,6 @@ import { sidesOf, type GarmentContext } from "./garment"
 import { garmentArt, type ArtLayer } from "./garment-art"
 
 const SHEET = { width: 1200, height: 630 }
-const SUN = "#ffc917"
 const ROOM = 24
 
 /** Layers are drawings inside a data address, or files of this site */
@@ -20,8 +19,8 @@ async function read(src: string): Promise<Buffer> {
 const faded = (picture: Buffer, opacity: number) =>
   sharp(picture).ensureAlpha().linear([1, 1, 1, opacity], [0, 0, 0, 0]).png().toBuffer()
 
-/** The garment lying flat in the chosen colour, put together from the same layers as in the browser */
-export async function sharePicture(garment: GarmentContext): Promise<Buffer> {
+/** The garment lying flat in the chosen colour on a plain ground, put together from the same layers as in the browser */
+export async function sharePicture(garment: GarmentContext, ground: string): Promise<Buffer> {
   const side = sidesOf(garment)[0] ?? "front"
   const art = garmentArt(toGarmentMeasurements(garment.config), side)
   const k = Math.min((SHEET.width - 2 * ROOM) / art.width, (SHEET.height - 2 * ROOM) / art.height)
@@ -53,7 +52,7 @@ export async function sharePicture(garment: GarmentContext): Promise<Buffer> {
 
   const place = { left: Math.round((SHEET.width - width) / 2), top: Math.round((SHEET.height - height) / 2) }
   const layers = [await whole(art.shadow), cloth, cut, ...(art.details ? [await whole(art.details)] : [])]
-  return sharp({ create: { ...SHEET, channels: 4, background: SUN } })
+  return sharp({ create: { ...SHEET, channels: 4, background: ground } })
     .composite(layers.map((input) => ({ input, ...place })))
     .jpeg({ quality: 86 })
     .toBuffer()

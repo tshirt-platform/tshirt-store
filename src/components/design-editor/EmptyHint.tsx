@@ -41,11 +41,11 @@ export default function EmptyHint({ dark, noun }: { dark: boolean; noun: string 
   if (!shown) return null
   return (
     <div ref={ref} className="pointer-events-none absolute z-[5] flex w-max -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3">
-      <p className={cn("display text-3xl lg:text-4xl", dark ? "text-white" : "text-ink")}>
+      <p className={cn("display text-3xl lg:text-4xl", dark ? "text-[#fff]" : "text-shade")}>
         {side === "front" ? "Bắt đầu từ đâu?" : noun === "áo" ? "Lưng áo còn trống" : "Mặt sau còn trống"}
       </p>
       <div className="flex gap-2 *:pointer-events-auto">
-        <button type="button" onClick={() => void addWords()} className="inked h-12 bg-ink px-5 font-semibold text-white">
+        <button type="button" onClick={() => void addWords()} className={cn("inked h-12 px-5 font-semibold", dark ? "bg-ink text-white" : "border-shade bg-shade text-[#fff]")}>
           Thêm chữ
         </button>
         {hasTemplates && (

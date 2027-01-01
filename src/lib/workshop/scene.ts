@@ -75,7 +75,7 @@ export async function createWorkshop(holder: HTMLElement): Promise<Workshop> {
       floorPaint.color.copy(GROUND[from]).lerp(GROUND[from + 1], place - from)
       aim(camera, t, gaze, width, height)
       stage.render(aimAt(t), floorPaint.color)
-      return floorPaint.color.getStyle()
+      return `#${floorPaint.color.getHexString()}`
     },
     destroy: stage.destroy,
   }

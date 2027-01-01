@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, type RefObject } from "react"
+import { brandColor, readableOn } from "@/lib/site/palette"
 import { useHomeShirt } from "@/lib/store/home-shirt.store"
 import { hasWebGL2, wipeOver } from "@/lib/workshop/browser"
 import type { Player, Scene } from "@/lib/workshop/player"
@@ -18,6 +19,14 @@ interface Refs {
   stage: RefObject<HTMLDivElement | null>
   holder: RefObject<HTMLDivElement | null>
   wipe: RefObject<HTMLDivElement | null>
+}
+
+/** The ground takes the colour of each machine, and the words on it have to stay readable */
+function paintGround(stage: HTMLElement | null, color: string): void {
+  if (!stage || stage.dataset.ground === color) return
+  stage.dataset.ground = color
+  stage.style.backgroundColor = color
+  stage.style.color = readableOn(color, brandColor("ink"))
 }
 
 /** Loads the 3D scene once the visitor comes near it, and turns scrolling into steps */
@@ -49,7 +58,7 @@ export function useWorkshop({ track, stage, holder, wipe }: Refs) {
         const made = await playWorkshop(target, {
           cut: (change) => wipeOver(wipe.current, change),
           scene: setScene,
-          ground: (color) => stage.current?.style.setProperty("background-color", color),
+          ground: (color) => paintGround(stage.current, color),
         })
         if (!live) return made.destroy()
         player.current = made

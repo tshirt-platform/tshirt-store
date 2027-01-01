@@ -5,6 +5,7 @@ import type { Canvas } from "fabric"
 import { usePinch } from "@/hooks/usePinch"
 import { useAddToDesign } from "@/hooks/useAddToDesign"
 import { useEditorCamera } from "@/hooks/useEditorCamera"
+import { selectColor } from "@/lib/canvas/constraints"
 import { listenToCanvas, styleControls } from "@/lib/canvas/interaction"
 import { applyScene } from "@/lib/canvas/scene"
 import { useDesignStore } from "@/lib/store/design.store"
@@ -38,8 +39,8 @@ export default function DesignCanvas() {
         height: box.clientHeight,
         backgroundColor: "transparent",
         preserveObjectStacking: true,
-        selectionColor: "rgba(209, 16, 107, 0.08)",
-        selectionBorderColor: "#d1106b",
+        selectionColor: `${selectColor()}14`,
+        selectionBorderColor: selectColor(),
       })
       await applyScene(canvas, layout, garment.color)
       if (cancelled) return

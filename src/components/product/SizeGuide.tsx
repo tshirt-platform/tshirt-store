@@ -22,7 +22,7 @@ const HOW = {
 } as const
 
 const Letter = ({ i }: { i: number }) => (
-  <span aria-hidden className="inline-grid size-6 shrink-0 place-items-center rounded-full border-2 border-ink bg-sun text-sm leading-none font-semibold text-ink">{"ABC"[i]}</span>
+  <span aria-hidden className="inline-grid size-6 shrink-0 place-items-center rounded-full border-2 border-ink bg-sun text-sm leading-none font-semibold">{"ABC"[i]}</span>
 )
 
 /** The shop's own measurements, and how to hold them against a shirt at home */

@@ -29,7 +29,7 @@ export function PrintFrame({ garment, side, named = true }: { garment: GarmentCo
       }}
     >
       {named && (
-        <span className={cn("absolute top-full left-1/2 mt-1 -translate-x-1/2 px-1.5 text-xs font-semibold whitespace-nowrap tabular-nums lg:text-sm", dark ? "bg-white text-ink" : "bg-ink text-white")}>
+        <span className={cn("absolute top-full left-1/2 mt-1 -translate-x-1/2 px-1.5 text-xs font-semibold whitespace-nowrap tabular-nums lg:text-sm", dark ? "bg-[#fff] text-shade" : "bg-shade text-[#fff]")}>
           {printSizeText(garment, side)}
         </span>
       )}

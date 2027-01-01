@@ -1,7 +1,7 @@
 import type * as Fabric from "fabric"
 import type { Canvas, FabricObject } from "fabric"
 import { useDesignStore } from "@/lib/store/design.store"
-import { applyPrintClip, isUserObject, scaleGuides, SELECT } from "./constraints"
+import { applyPrintClip, isUserObject, scaleGuides, selectColor } from "./constraints"
 import { isText } from "./objects"
 
 const SNAP_PX = 6
@@ -11,10 +11,10 @@ export const TEXT_FIELD_ID = "design-text"
 /** Square handles on the corners and one to turn; no stretching along one side */
 export function styleControls(fabric: typeof Fabric): void {
   Object.assign(fabric.InteractiveFabricObject.ownDefaults, {
-    borderColor: SELECT,
+    borderColor: selectColor(),
     borderScaleFactor: 1.5,
     cornerColor: "#ffffff",
-    cornerStrokeColor: SELECT,
+    cornerStrokeColor: selectColor(),
     cornerStyle: "rect",
     cornerSize: 12,
     touchCornerSize: 44,

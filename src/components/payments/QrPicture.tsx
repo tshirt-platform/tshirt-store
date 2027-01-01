@@ -60,7 +60,7 @@ export function QrPicture({ url, orderId }: { url: string; orderId: string }) {
         unoptimized
         priority
         onError={() => setFailed(url)}
-        className="aspect-square w-full border-[2.5px] border-ink bg-white object-contain"
+        className="aspect-square w-full border-[2.5px] border-ink bg-[#fff] object-contain"
       />
       <p className="text-muted-foreground text-center text-sm md:hidden">
         {file ? "Bấm nút dưới và chọn lưu ảnh" : "Nhấn giữ ảnh để lưu vào thư viện ảnh"}, rồi trong app ngân hàng chọn quét QR từ ảnh có sẵn.
