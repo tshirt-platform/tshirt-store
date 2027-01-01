@@ -9,6 +9,8 @@ import { CheckoutForm, type SubmittedAddress } from "@/components/checkout/Check
 import { CheckoutSummary } from "@/components/checkout/CheckoutSummary"
 import { PaymentMethods } from "@/components/checkout/PaymentMethods"
 import { ShippingChoices } from "@/components/checkout/ShippingChoices"
+import { ClosedNote } from "@/components/site/ClosedShop"
+import { useShopStatus } from "@/components/site/SiteProvider"
 import { useCartStore, selectItems } from "@/lib/cart/cart.store"
 import { cartSubtotal } from "@/lib/cart/line-item"
 import { listShippingChoices, placeOrder, type ShippingChoice } from "@/lib/checkout/api"
@@ -32,6 +34,7 @@ export default function CheckoutPage() {
   const [choiceError, setChoiceError] = useState<string | null>(null)
   const [shippingId, setShippingId] = useState<string | null>(null)
   const pay = usePaymentOptions()
+  const { open: taking } = useShopStatus()
   const [submitting, setSubmitting] = useState(false)
   // Once the order exists the cart is emptied; that must not bounce the customer back to /cart
   const [placed, setPlaced] = useState(false)
@@ -103,6 +106,7 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
       <h1 className="mb-6 display text-6xl lg:text-8xl">Thanh toán</h1>
+      <ClosedNote cart className="mb-6" />
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="space-y-8">
           <CheckoutForm id={FORM_ID} disabled={submitting} onSubmit={submit} />
@@ -144,7 +148,7 @@ export default function CheckoutPage() {
           formId={FORM_ID}
           split={pay.chosen && total !== null ? splitTotal(pay.chosen, total) : null}
           submitting={submitting}
-          canSubmit={chosen !== null && pay.chosen !== null}
+          canSubmit={taking && chosen !== null && pay.chosen !== null}
         />
       </div>
 

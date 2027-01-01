@@ -1,6 +1,9 @@
 import Link from "next/link"
+import { ClosedNote } from "@/components/site/ClosedShop"
+import { useShopStatus } from "@/components/site/SiteProvider"
 import { Button } from "@/components/ui/button"
 import { formatVND } from "@/lib/format"
+import { t } from "@/lib/texts"
 
 interface Props {
   subtotal: number
@@ -8,7 +11,8 @@ interface Props {
 }
 
 export function OrderSummary({ subtotal, count }: Props) {
-  const empty = count === 0
+  const { open } = useShopStatus()
+  const empty = count === 0 || !open
   return (
     <aside className="h-fit inked bg-white p-5 lg:sticky lg:top-24">
       <h2 className="display text-3xl">Tóm tắt đơn hàng</h2>
@@ -26,8 +30,9 @@ export function OrderSummary({ subtotal, count }: Props) {
           <dd>{formatVND(subtotal)}</dd>
         </div>
       </dl>
+      <ClosedNote cart className="mt-5" />
       <Button asChild={!empty} disabled={empty} size="lg" className="mt-5 w-full">
-        {empty ? <span>Tiến hành thanh toán</span> : <Link href="/checkout">Tiến hành thanh toán</Link>}
+        {empty ? <span>{open ? "Tiến hành thanh toán" : t("closed.button")}</span> : <Link href="/checkout">Tiến hành thanh toán</Link>}
       </Button>
     </aside>
   )
