@@ -2,6 +2,8 @@
 const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
 /** Long enough for someone who has to tick a box */
 const PATIENCE_MS = 90_000
+/** For Cloudflare's script, which some networks swallow without an answer */
+const LOADING_MS = 20_000
 const TROUBLE = "Chưa kiểm tra được bạn không phải là máy. Hãy tắt trình chặn quảng cáo nếu có, rồi bấm lại."
 
 interface Turnstile {
@@ -47,37 +49,46 @@ export function setPersonCheckPlace(box: HTMLElement | null): void {
 
 /** A word from Cloudflare for one request. Every one works once only. `onAsk` tells when the customer has to tick a box */
 export async function personToken(siteKey: string, onAsk: (asking: boolean) => void): Promise<string> {
-  const api = await load()
-  if (!place) throw new Error(CLOSED)
+  const into = place
+  if (!into) throw new Error(CLOSED)
   const box = document.createElement("div")
-  place.append(box)
+  into.append(box)
+  let api: Turnstile | undefined
   let id: string | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
+  let over = false
   try {
     return await new Promise<string>((done, failed) => {
       const fail = () => failed(new Error(TROUBLE))
-      timer = setTimeout(fail, PATIENCE_MS)
       giveUp = () => failed(new Error(CLOSED))
-      id = api.render(box, {
-        sitekey: siteKey,
-        appearance: "interaction-only",
-        size: "normal",
-        language: "vi",
-        callback: done,
-        "before-interactive-callback": () => onAsk(true),
-        "error-callback": () => {
-          fail()
-          return true // handled: it would be written to the console otherwise
-        },
-        "unsupported-callback": fail,
-      })
-      if (!id) fail()
+      timer = setTimeout(fail, LOADING_MS)
+      load().then((loaded) => {
+        if (over) return
+        clearTimeout(timer)
+        timer = setTimeout(fail, PATIENCE_MS)
+        api = loaded
+        id = api.render(box, {
+          sitekey: siteKey,
+          appearance: "interaction-only",
+          size: "normal",
+          language: "vi",
+          callback: done,
+          "before-interactive-callback": () => onAsk(true),
+          "error-callback": () => {
+            fail()
+            return true // handled: it would be written to the console otherwise
+          },
+          "unsupported-callback": fail,
+        })
+        if (!id) fail()
+      }).catch(failed)
     })
   } finally {
+    over = true
     giveUp = null
     onAsk(false)
     clearTimeout(timer)
-    if (id) api.remove(id)
+    if (id) api?.remove(id)
     box.remove()
   }
 }

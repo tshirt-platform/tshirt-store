@@ -2,7 +2,7 @@
 const NETWORK_MESSAGES = /failed to fetch|networkerror|load failed|network request failed/i
 
 export function isNetworkError(e: unknown): boolean {
-  return e instanceof TypeError && NETWORK_MESSAGES.test(e.message)
+  return (e instanceof TypeError && NETWORK_MESSAGES.test(e.message)) || (e instanceof Error && e.name === "TimeoutError")
 }
 
 /** A message a customer can act on: no raw "Failed to fetch", and a fallback when there is nothing useful */
