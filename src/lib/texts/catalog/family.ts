@@ -27,6 +27,8 @@ export const family = [
     "family.person.size": "Size",
     "family.person.pickSize": "Chọn size",
     "family.person.option": ["{value} ({reason})", "Lựa chọn không đặt được. Ví dụ: XL (hết hàng)"],
+    "family.person.gone": ["Áo của {name} không còn bán. Chọn loại áo khác.", "Khi khách mở lại nhóm cũ trong giỏ"],
+    "family.person.pickProduct": "Chọn loại áo",
     "family.person.addPicture": "Chọn hình",
     "family.person.changePicture": "Đổi hình",
     "family.person.reading": "Đang đọc…",

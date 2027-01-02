@@ -13,6 +13,7 @@ import { drawPhoto } from "@/lib/mockup/photo"
 import type { GarmentContext } from "@/lib/print/garment"
 import { capital, nounOf } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
+import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { BuyBar } from "./BuyBar"
@@ -54,7 +55,9 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
   const [picked, setPicked] = useState<PreviewView | null>(null)
   const [zoomed, setZoomed] = useState(false)
   const view = closestView(views, picked, startSide)
-  const { working, save } = useSaveDesign()
+  const { save } = useSaveDesign()
+  // Whoever does it, a list of names included: changes made now would not be in what is ordered
+  const working = useEditorUi((s) => s.saving)
   const offer = useQuantityOffer(garment)
   const fields = useMemo(() => fieldsOf(preview.sides), [preview.sides])
 
@@ -135,7 +138,7 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
           <NamesOrder garment={garment} sides={preview.sides} fields={fields} pictureOf={pictureOf} onEdit={onBack} />
         ) : (
           <>
-            <div className="flex-1 lg:overflow-y-auto">
+            <div inert={working} className="flex-1 lg:overflow-y-auto">
               <OrderPanel garment={garment} sides={preview.sides} offer={offer} onEdit={onBack} />
             </div>
             <BuyBar garment={garment} sides={preview.sides.length} tier={offer.tier} working={working} onAdd={() => void save(pictureOf)} />

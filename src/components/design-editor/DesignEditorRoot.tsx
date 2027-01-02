@@ -10,6 +10,7 @@ import { useLoadSavedDesign } from "@/hooks/useLoadSavedDesign"
 import { usePreview } from "@/hooks/usePreview"
 import type { PictureOffer } from "@/lib/ai-pictures/offer"
 import type { GarmentContext } from "@/lib/print/garment"
+import { useNames } from "@/lib/names/names.store"
 import { useAiPictures } from "@/lib/store/ai-pictures.store"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
@@ -86,7 +87,10 @@ export default function DesignEditorRoot({ garment, offered, pictures }: Props) 
   useEffect(() => {
     setGarment(start)
     if (new URL(window.location.href).searchParams.get("panel") === "names") useEditorUi.setState({ panel: "names" })
-    return () => useEditorUi.getState().closePanel()
+    return () => {
+      useEditorUi.getState().closePanel()
+      useNames.getState().close()
+    }
   }, [start, setGarment])
 
   return (

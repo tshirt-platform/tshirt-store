@@ -42,7 +42,7 @@ export function NamesOrder({ garment, sides, fields, pictureOf, onEdit }: Props)
     for (const { size } of filled) if (size) counts[size] = (counts[size] ?? 0) + 1
     return { ...garment, counts }
   }, [garment, filled])
-  const offer = useQuantityOffer(ordered)
+  const offer = useQuantityOffer(ordered, useNames((s) => s.groupId))
 
   const words = filled.map((row) => wordsOf(row, fields, capitals))
   const pictures = useNamePictures(sides, garment, words.filter((w) => w.name || w.number))
@@ -60,7 +60,7 @@ export function NamesOrder({ garment, sides, fields, pictureOf, onEdit }: Props)
 
   return (
     <>
-      <div className="flex-1 lg:overflow-y-auto">
+      <div inert={done !== null} className="flex-1 lg:overflow-y-auto">
         <OrderPanel
           garment={ordered}
           sides={sides}

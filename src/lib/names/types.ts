@@ -14,6 +14,8 @@ export interface NameRow {
 }
 
 export interface NameList {
+  /** Of the group it becomes in the cart. It stays the same when ordering is tried again, or the group would be there twice */
+  id: string
   /** What the group is called, such as the class */
   label: string
   /** Names are printed in capitals, whatever was typed */

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react"
 import { selectItems, useCartStore } from "@/lib/cart/cart.store"
+import { memberOf } from "@/lib/cart/groups"
 import { itemCount, onlyShirts } from "@/lib/cart/line-item"
 import { tierFor, type QuantityTier } from "@/lib/discounts/tiers"
 import { orderedCount } from "@/lib/groups/sizes"
@@ -19,10 +20,10 @@ export interface QuantityOffer {
   piece: string
 }
 
-/** What the quantity being chosen is worth, with what is in the cart already */
-export function useQuantityOffer(garment: GarmentContext): QuantityOffer {
+/** What the quantity being chosen is worth, with what is in the cart already. `replaces`: a group that is ordered anew */
+export function useQuantityOffer(garment: GarmentContext, replaces: string | null = null): QuantityOffer {
   const tiers = useQuantityTiers()
-  const items = useCartStore(selectItems)
+  const items = useCartStore(selectItems).filter((line) => !replaces || memberOf(line)?.id !== replaces)
   useEffect(() => {
     void useCartStore.getState().restore()
   }, [])

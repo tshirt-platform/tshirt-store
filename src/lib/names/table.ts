@@ -3,7 +3,7 @@ import { newRow } from "./fields"
 import type { NameRow } from "./types"
 
 /** What a column of a list holds */
-export type Column = "name" | "number" | "size" | "skip"
+export type Column = "name" | "number" | "size" | "count" | "skip"
 
 /** The cells of one delimited text. Quotes hold delimiters, line breaks and doubled quotes, as Excel writes them */
 function cellsOf(text: string, delimiter: string): string[][] {
@@ -44,12 +44,19 @@ export function readTable(text: string): string[][] {
 
 const bare = (text: string) => normalize(text).replace(/đ/g, "d").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim()
 
+/** Without accents "Họ" is also the family name Hồ, and "Cỡ" the teacher Cô Lan: those two are headings only as they stand here */
 const HEADINGS: [Column, RegExp][] = [
-  ["skip", /^(stt|tt|no|so thu tu|#)$/],
-  ["size", /^(size|co|co ao|size ao|kich (co|thuoc))$/],
-  ["number", /^(so|so ao|so in|so in ao|number)$/],
-  ["name", /^(ten|ho ten|ho va ten|ten in|ten in ao|ten tren ao|name)$/],
+  ["skip", /^(stt|tt|no|so thu tu|so dien thoai|sdt|so dt|ten (lop|doi|truong|nhom))$/],
+  ["count", /^(so luong|sl|quantity|qty)( |$)/],
+  ["size", /^((size|kich (co|thuoc))( .*)?|co( ao| so)?)$/],
+  ["number", /^(so|number)( (ao|in|tren|mac|cau thu).*)?$/],
+  ["name", /^((ten|ho ten|ho va ten|ho (dem|lot)|name)( .*)?)$/],
 ]
+/** So many rows at the top may be a title */
+const TITLES = 5
+/** More of one print than this is a slip, or a telephone number */
+const MOST_ALIKE = 50
+
 const headingOf = (cell: string): Column | null => (cell.trim() === "#" ? "skip" : (HEADINGS.find(([, words]) => words.test(bare(cell)))?.[0] ?? null))
 
 /** "2XL" and "xxl" are one size, and so are "size M" and "M" */
@@ -70,32 +77,37 @@ export interface ReadList {
 
 /** Guesses what each column holds, by its heading or by what is in it. The customer has the last word */
 export function guessColumns(table: string[][], sizes: string[]): ReadList {
-  const headings = (table[0] ?? []).map(headingOf)
-  if (headings.some((h) => h !== null && h !== "skip")) {
-    // Of two columns with the same heading the first counts
-    return { rows: table.slice(1), columns: headings.map((h, i) => (h && headings.indexOf(h) === i ? h : "skip")) }
-  }
-  const columns: Column[] = Array<Column>((table[0] ?? []).length).fill("skip")
-  const cells = (i: number) => table.map((r) => r[i]).filter(Boolean)
+  // A title may stand above the headings
+  const headed = table.slice(0, TITLES).map((row) => row.map(headingOf))
+  const known = (row: (Column | null)[]) => new Set(row.filter((h) => h !== null && h !== "skip")).size
+  const at = headed.findIndex((row, i) => known(row) > (i === 0 ? 0 : 1))
+  const headings = headed[at] ?? []
+  const rows = table.slice(at + 1)
+  // Of two columns with the same heading the first counts
+  const columns = (table[0] ?? []).map((_, i): Column => (headings[i] && headings.indexOf(headings[i]) === i ? headings[i] : "skip"))
+  const cells = (i: number) => rows.map((r) => r[i]).filter(Boolean)
   const most = (i: number, test: (cell: string) => boolean) => cells(i).length > 0 && cells(i).filter(test).length >= cells(i).length * 0.6
-  const free = () => columns.flatMap((c, i) => (c === "skip" ? [i] : []))
+  // Columns with a heading nobody knows are judged by what is in them
+  const free = () => columns.flatMap((c, i) => (c === "skip" && !headings[i] ? [i] : []))
   const give = (column: Column, i: number | undefined) => {
-    if (i !== undefined) columns[i] = column
+    if (i !== undefined && !columns.includes(column)) columns[i] = column
   }
   give("size", free().find((i) => most(i, (c) => sizeNamed(c, sizes) !== null && !/^\d+$/.test(c))))
   give("name", free().find((i) => most(i, (c) => /\p{L}/u.test(c))))
   const numeric = free().filter((i) => most(i, (c) => /^\d{1,4}$/.test(c)))
-  // 1, 2, 3… beside another column of numbers only counts the rows
-  const counts = (i: number) => table.every((r, n) => r[i] === String(n + 1))
-  give("number", numeric.length > 1 ? (numeric.find((i) => !counts(i)) ?? numeric[1]) : numeric[0])
-  return { rows: table, columns }
+  // 1, 2, 3… in front of a list only counts the rows
+  const counts = (i: number) => rows.length > 1 && rows.every((r, n) => r[i] === String(n + 1))
+  give("number", numeric.find((i) => !counts(i)) ?? numeric.find((i) => i > 0))
+  return { rows, columns }
 }
 
 export function rowsFrom({ rows, columns }: ReadList, sizes: string[]): NameRow[] {
   const cell = (row: string[], column: Column) => (columns.includes(column) ? row[columns.indexOf(column)] : "")
-  return rows.map((row) => {
+  return rows.flatMap((row) => {
     const asked = cell(row, "size")
     const size = asked ? sizeNamed(asked, sizes) : null
-    return newRow({ name: cell(row, "name"), number: cell(row, "number"), size, ...(asked && !size ? { unknownSize: asked } : {}) })
+    const pieces = Math.min(MOST_ALIKE, Math.max(1, Number.parseInt(cell(row, "count"), 10) || 1))
+    return Array.from({ length: pieces }, () =>
+      newRow({ name: cell(row, "name"), number: cell(row, "number"), size, ...(asked && !size ? { unknownSize: asked } : {}) }))
   })
 }

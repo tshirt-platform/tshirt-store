@@ -26,7 +26,7 @@ export function useNameList(garment: GarmentContext): NameList | null {
   const groupId = useEditedGroup(garment)
   useEffect(() => {
     const list = groupId && listFromCart(selectItems(useCartStore.getState()), groupId)
-    useNames.getState().open(productId, groupId && list ? { id: groupId, list } : undefined)
+    useNames.getState().open(productId, list || undefined)
   }, [productId, groupId])
   return useNames((s) => (s.productId === productId && s.groupId === groupId ? s.list : null))
 }

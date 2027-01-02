@@ -33,20 +33,24 @@ export async function openFiller(json: string, layout: EditorLayout): Promise<Fi
   await canvas.loadFromJSON(json)
   const samples = canvas.getObjects().filter(isUserObject).filter(isFilled).map((obj) => ({
     obj, scaleX: obj.scaleX, scaleY: obj.scaleY, centre: obj.getCenterPoint(), base: baseline(obj), shown: obj.visible,
-    wide: obj.getBoundingRect().width,
+    box: obj.getBoundingRect(),
   }))
 
   function fill(words: Words): Field[] {
     const tooWide = new Set<Field>()
-    for (const { obj, scaleX, scaleY, centre, base, shown, wide } of samples) {
+    for (const { obj, scaleX, scaleY, centre, base, shown, box } of samples) {
       const text = words[obj.fills]
       obj.set({ visible: shown && text !== null })
       if (!text) continue
       obj.set({ text, scaleX, scaleY })
       obj.initDimensions()
       // As wide as the sample may be anywhere, even where it was put over the edge on purpose
-      const room = Math.max(wide, 2 * Math.min(centre.x, layout.width - centre.x) - 2 * MARGIN * layout.width)
-      const fit = Math.min(1, room / obj.getBoundingRect().width)
+      const room = (sample: number, at: number, of: number) => Math.max(sample, 2 * Math.min(at, of - at) - 2 * MARGIN * of)
+      const now = obj.getBoundingRect()
+      const across = room(box.width, centre.x, layout.width) / now.width
+      // Upright words only grow in height by their accents, which is no reason to set them smaller
+      const turned = Math.abs(Math.sin((obj.angle * Math.PI) / 180)) > 0.1
+      const fit = Math.min(1, across, turned ? room(box.height, centre.y, layout.height) / now.height : 1)
       if (fit < SMALLEST) tooWide.add(obj.fills)
       const k = Math.max(fit, SMALLEST)
       obj.set({ scaleX: scaleX * k, scaleY: scaleY * k })

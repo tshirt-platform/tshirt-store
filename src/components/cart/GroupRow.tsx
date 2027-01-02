@@ -8,6 +8,7 @@ import { formatVND } from "@/lib/format"
 import { sizeText } from "@/lib/print/garment-words"
 import { t } from "@/lib/texts"
 import { LineQuantity } from "./LineQuantity"
+import { usePercentLost } from "./RemoveGroup"
 
 interface Props {
   line: CartLine
@@ -16,12 +17,14 @@ interface Props {
   busy: boolean
   onZoom: () => void
   onQuantity: (quantity: number) => void
-  onRemove: () => void
+  /** `ask`: a discount goes with it */
+  onRemove: (ask: boolean) => void
 }
 
 /** One piece of a group: whose it is, or its size */
 export function GroupRow({ line, picture, busy, onZoom, onQuantity, onRemove }: Props) {
   const design = readDesign(line)
+  const loses = usePercentLost(line.quantity) !== null
   const member = memberOf(line)
   const who = member && wearerText(member)
   const cloth = design?.garment ? [who && line.title, design.garment.color_name, sizeText(design.garment.size)].filter(Boolean).join(" · ") : line.title
@@ -42,7 +45,7 @@ export function GroupRow({ line, picture, busy, onZoom, onQuantity, onRemove }: 
       </div>
       <div className="ml-auto flex items-center">
         <LineQuantity line={line} busy={busy} onQuantity={onQuantity} />
-        <Button variant="ghost" size="icon" className="size-11" onClick={onRemove} disabled={busy} aria-label={t("cart.line.remove")}>
+        <Button variant="ghost" size="icon" className="size-11" onClick={() => onRemove(loses)} disabled={busy} aria-label={t("cart.line.remove")}>
           <X className="size-4" />
         </Button>
       </div>

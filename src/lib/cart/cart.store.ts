@@ -140,6 +140,8 @@ export const useCartStore = create<CartState>((set, get) => {
         const group = memberOf(line)
         // One design in many sizes: the new one is for all of them
         if (group?.kind === "sizes") return api.putGroup(id, group.id, withDesign(cart.items, group.id, metadata))
+        // Medusa would keep the old name on the line, and everyone else the old design
+        if (group) throw new ShownError(t("names.framesGone"))
         return api.updateLine(id, lineId, { quantity: line.quantity, metadata })
       }),
 

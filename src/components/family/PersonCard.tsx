@@ -14,10 +14,11 @@ import { colorProblem, sizeProblem, sizesOf, type GarmentContext } from "@/lib/p
 import { designColors } from "@/lib/product/choice"
 import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
+import { GoneCard } from "./GoneCard"
 
 const FIELD = "inked h-12 w-full min-w-0 bg-white px-2.5 text-base font-semibold"
 
-function Choice({ label, value, onChange, className, children }: { label: string; value: string; onChange: (v: string) => void; className?: string; children: React.ReactNode }) {
+export function Choice({ label, value, onChange, className, children }: { label: string; value: string; onChange: (v: string) => void; className?: string; children: React.ReactNode }) {
   return (
     <label className={cn("block min-w-0 text-[13px] text-ink-2", className)}>
       {label}
@@ -40,7 +41,7 @@ export function PersonCard({ person, number, family, garments, slot }: Props) {
   const file = useRef<HTMLInputElement>(null)
   const [reading, setReading] = useState(false)
   const garment = garmentFor(person, garments)
-  if (!garment) return null
+  if (!garment) return <GoneCard person={person} number={number} garments={garments} alone={family.people.length === 1} />
   const { key, picture } = person
   const name = person.name.trim() || t("family.someone", { number })
   const anySize = { ...garment, size: null, variantId: null }
@@ -52,7 +53,9 @@ export function PersonCard({ person, number, family, garments, slot }: Props) {
     setReading(true)
     try {
       const read = await readPicture(chosen, chosen.name.replace(/\.[^.]+$/, ""))
-      setPicture(key, read)
+      // The person may have been taken out meanwhile
+      if (useFamily.getState().family?.people.some((p) => p.key === key)) setPicture(key, read)
+      else URL.revokeObjectURL(read.url)
     } catch (e) {
       toast.error(friendlyError(e, t("add.unreadable")))
     } finally {

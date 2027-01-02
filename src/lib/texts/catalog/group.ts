@@ -27,6 +27,7 @@ export const groupOrder = [
     "group.cart.edit": ["Sửa cả nhóm", "Khi mỗi người một hình hoặc một tên"],
     "group.cart.remove": ["Xoá cả nhóm", "Nút, và tiêu đề hộp hỏi lại"],
     "group.cart.removeText": "{count} cái trong nhóm này sẽ bị bỏ khỏi giỏ cùng thiết kế của chúng.",
+    "group.cart.removeOne": ["{count} cái sẽ bị bỏ khỏi nhóm.", "Hộp hỏi lại khi xoá một dòng của nhóm làm mất mức giảm theo số lượng"],
     "group.cart.losesTier": ["Giỏ hàng cũng sẽ không còn được giảm {percent}% theo số lượng.", "Thêm vào hộp hỏi lại khi xoá nhóm làm mất mức giảm đang có"],
     "group.cart.keep": "Giữ lại",
   }),

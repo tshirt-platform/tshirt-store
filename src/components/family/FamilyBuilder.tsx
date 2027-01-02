@@ -24,6 +24,7 @@ interface Props {
 export function FamilyBuilder({ garments, first, editId }: Props) {
   const state = useOpenFamily(garments, first, editId)
   const family = useFamily((s) => s.family)
+  const ordering = useFamily((s) => s.ordering)
   const { add, start, close } = useFamily.getState()
 
   if (state === "gone" || state === "unreachable") {
@@ -54,6 +55,7 @@ export function FamilyBuilder({ garments, first, editId }: Props) {
           <h1 className="display text-5xl lg:text-6xl">{t("family.title")}</h1>
           <p className="mt-3 text-[17px] leading-relaxed">{t("family.intro")}</p>
         </div>
+        <div inert={ordering} className="grid min-w-0 content-start gap-6">
         <ul className="grid gap-4">
           {family.people.map((person, i) => (
             <PersonCard key={person.key} person={person} number={i + 1} family={family} garments={garments} slot={slots?.get(person.productId) ?? null} />
@@ -74,6 +76,7 @@ export function FamilyBuilder({ garments, first, editId }: Props) {
             {t("family.again")}
           </button>
         )}
+        </div>
         <FamilyOrder family={family} garments={garments} slots={slots} editing={editId !== null} />
       </div>
     </div>

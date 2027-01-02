@@ -13,6 +13,22 @@ describe("a pasted list", () => {
     expect(read("1\tThảo\t7\tM\n2\tMinh\t10\tL\n3\tAn\t11\tS")).toEqual([["Thảo", "7", "M", undefined], ["Minh", "10", "L", undefined], ["An", "11", "S", undefined]])
   })
 
+  it("is read under a title, by longer headings, and as many times as it says", () => {
+    expect(read("DANH SÁCH LỚP 12A\t\t\t\t\nSTT\tTên học sinh\tSố áo\tSize\tSố lượng\n1\tAn\t07\tM\t2")).toEqual([["An", "07", "M", undefined], ["An", "07", "M", undefined]])
+    expect(read("Họ tên HS\tLớp\tSize áo\nAn\t12A\tM")).toEqual([["An", "", "M", undefined]])
+    expect(read("Cầu thủ\tSố\tSize\nAn\t9\tM")).toEqual([["An", "9", "M", undefined]])
+  })
+
+  it("does not take people for headings", () => {
+    expect(read("Hồ Văn An\tM\nCô Lan\tL")).toEqual([["Hồ Văn An", "", "M", undefined], ["Cô Lan", "", "L", undefined]])
+    expect(read("Cô Lan\tM\nSơn\tL")).toEqual([["Cô Lan", "", "M", undefined], ["Sơn", "", "L", undefined]])
+  })
+
+  it("does not print the count of the rows", () => {
+    expect(read("1\tAn\tM\n2\tMinh\tL")).toEqual([["An", "", "M", undefined], ["Minh", "", "L", undefined]])
+    expect(read("An\t1\tM\nMinh\t2\tL")).toEqual([["An", "1", "M", undefined], ["Minh", "2", "L", undefined]])
+  })
+
   it("keeps quoted cells whole, whatever the delimiter", () => {
     expect(readTable('\uFEFFTên;Size\r\n"Lê; ""Tí""\nAn";M\r\n\r\n')).toEqual([["Tên", "Size"], ['Lê; "Tí"\nAn', "M"]])
     expect(readTable("a,b\nc")).toEqual([["a", "b"], ["c", ""]])

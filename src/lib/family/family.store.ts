@@ -8,6 +8,8 @@ interface FamilyState {
   garments: GarmentContext[]
   /** Null until it is known whether there is one to go on with */
   family: Family | null
+  /** Its files are being made: what is changed now would not be in them */
+  ordering: boolean
   start: (garments: GarmentContext[], family: Family) => void
   change: (props: Partial<Pick<Family, "label" | "side" | "scale" | "square">>) => void
   add: (names: string[]) => void
@@ -45,6 +47,7 @@ export const useFamily = create<FamilyState>((set, get) => {
   return {
     garments: [],
     family: null,
+    ordering: false,
     start: (garments, family) => set({ garments, family: { ...family, people: family.people.map((p) => settle(p, garments)) } }),
     change: (props) => set(({ family }) => (family ? { family: { ...family, ...props } } : {})),
     add: (names) => people((now) => {
@@ -68,7 +71,7 @@ export const useFamily = create<FamilyState>((set, get) => {
     }),
     close: () => {
       release(get().family?.people.map((p) => p.picture) ?? [])
-      set({ family: null, garments: [] })
+      set({ family: null, garments: [], ordering: false })
     },
   }
 })

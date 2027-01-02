@@ -241,6 +241,13 @@ describe("mutations", () => {
     expect(sdk.cart.updateLineItem).toHaveBeenCalledWith("cart_1", "l1", { quantity: 3, metadata: { designs: ["new"] } }, expect.anything())
   })
 
+  it("will not put a design without names on one line of a group with names", async () => {
+    const named = { ...line("l1"), metadata: { group: { id: "g", kind: "names", no: 1, print_name: "AN" } } }
+    const store = await ready([named])
+    await expect(store.getState().replaceDesign("l1", { designs: ["new"] })).rejects.toThrow("khung tên")
+    expect(sdk.cart.updateLineItem).not.toHaveBeenCalled()
+  })
+
   it("will not replace a design on a line that is gone", async () => {
     const store = await ready()
     await expect(store.getState().replaceDesign("nope", {})).rejects.toThrow("không còn")

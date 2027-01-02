@@ -31,15 +31,15 @@ export function garmentFor(person: Person, garments: GarmentContext[]): GarmentC
   return person.size ? withSize(colored, person.size) : colored
 }
 
-/** The slot of every product in the group, by its id. Null when two of them have no place in common */
+/** The slot of every product in the group, by its id; one that is not sold any more has none. Null when two have no place in common */
 export function slotsFor(family: Pick<Family, "side" | "scale" | "people">, garments: GarmentContext[]): Map<string, GroupSlot> | null {
-  const ids = [...new Set(family.people.map((p) => p.productId))]
+  const ids = [...new Set(family.people.map((p) => p.productId))].filter((id) => garments.some((g) => g.productId === id))
   const own = ids.map((id) => {
     const garment = garments.find((g) => g.productId === id)
     return garment ? slotOf(garment, family.side) : null
   })
   const known = own.filter((s) => s !== null)
-  const aligned = known.length === ids.length ? alignSlots(known) : null
+  const aligned = ids.length > 0 && known.length === ids.length ? alignSlots(known) : null
   return aligned && new Map(ids.map((id, i) => [id, scaleSlot(aligned[i], family.scale)]))
 }
 
@@ -67,13 +67,6 @@ export function sceneBox(cut: Box, slot: GroupSlot, layout: EditorLayout, garmen
     width: width * unit,
     height: height * unit,
   }
-}
-
-/** Where the collar is in the editor's units, in the middle of the garment */
-export function collarPoint(layout: EditorLayout, garment: GarmentMeasurements): { x: number; y: number; unit: number } {
-  const { area } = layout
-  const unit = layout.width / area.widthMm
-  return { x: (area.widthMm / 2 - area.offsetXMm) * unit, y: (collarMm(garment, layout.side) - area.topOffsetMm) * unit, unit }
 }
 
 export const dpiOf = (cut: Box, slot: GroupSlot): number => cut.width / (printedMm(cut, slot).width / 25.4)

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import type { DesignSide } from "@tshirt-platform/shared"
@@ -23,6 +23,7 @@ import { t } from "@/lib/texts"
 export function useSaveDesign() {
   const router = useRouter()
   const [working, setWorking] = useState(false)
+  const groupId = useRef<string | null>(null)
 
   const save = useCallback(async (pictureOf: (side: DesignSide) => Promise<Blob>) => {
     const state = useDesignStore.getState()
@@ -62,8 +63,10 @@ export function useSaveDesign() {
 
       const cart = useCartStore.getState()
       if (pieces.length > 1) {
-        const id = crypto.randomUUID()
+        // The same on a second try: the first may have arrived although its answer did not
+        const id = (groupId.current ??= crypto.randomUUID())
         await cart.putGroup(id, sizesGroup(id, garment, uploaded))
+        groupId.current = null
         toast.success(t("preview.buy.added"))
       } else if (garment.editLineItemId) {
         await cart.replaceDesign(garment.editLineItemId, metadata as unknown as Record<string, unknown>)

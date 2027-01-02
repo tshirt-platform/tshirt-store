@@ -136,7 +136,7 @@ export function OrderPanel({ garment, sides, offer, onEdit, names }: Props) {
             )
           })}
         </dl>
-        {!locked && secondSide > 0 && <p className="mt-2 text-[15px] text-ink-2">{t("group.secondSide", { price: formatVND(secondSide) })}</p>}
+        {secondSide > 0 && <p className="mt-2 text-[15px] text-ink-2">{t("group.secondSide", { price: formatVND(secondSide) })}</p>}
         {name > 0 && <p className="mt-2 text-[15px] text-ink-2">{t("names.fee", { price: formatVND(name) })}</p>}
         {warning && (
           <p role="alert" className="mt-3 flex items-center justify-between gap-3 bg-sun px-3 py-2.5 font-semibold">

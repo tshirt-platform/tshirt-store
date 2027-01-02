@@ -9,7 +9,7 @@ import type { Field, NameRow } from "@/lib/names/types"
 import { sizesOf, type GarmentContext } from "@/lib/print/garment"
 import { lazyTexts, t } from "@/lib/texts"
 
-const COLUMN = lazyTexts({ name: "names.name", number: "names.number", size: "names.size", skip: "names.column.skip" })
+const COLUMN = lazyTexts({ name: "names.name", number: "names.number", size: "names.size", count: "names.column.count", skip: "names.column.skip" })
 /** Rows shown while the columns are checked */
 const SAMPLES = 3
 
@@ -38,7 +38,8 @@ export function ImportList({ fields, garment, onRows, onClose }: Props) {
   const mean = (at: number, column: Column) =>
     setRead((now) => now && { ...now, columns: now.columns.map((c, i) => (i === at ? column : c === column ? "skip" : c)) })
 
-  const offered: Column[] = [...fields, "size", "skip"]
+  const offered: Column[] = [...fields, "size", "count", "skip"]
+  const rows = read ? rowsFrom(read, sizes) : []
   const usable = read?.columns.some((c) => c !== "skip")
   return (
     <div className="inked mt-3 grid gap-3 bg-white p-3">
@@ -95,8 +96,8 @@ export function ImportList({ fields, garment, onRows, onClose }: Props) {
         </>
       )}
       <div className="flex gap-2.5">
-        <button type="button" disabled={!read || !usable} onClick={() => read && onRows(rowsFrom(read, sizes))} className="min-h-12 flex-1 bg-ink px-3 font-semibold text-white disabled:bg-ink-2">
-          {read ? t("names.import.take", { count: read.rows.length }) : t("names.import.takeNone")}
+        <button type="button" disabled={!read || !usable} onClick={() => onRows(rows)} className="min-h-12 flex-1 bg-ink px-3 font-semibold text-white disabled:bg-ink-2">
+          {read ? t("names.import.take", { count: rows.length }) : t("names.import.takeNone")}
         </button>
         <button type="button" onClick={onClose} className="inked min-h-12 bg-white px-4 font-semibold hover:bg-sun">{t("names.import.close")}</button>
       </div>

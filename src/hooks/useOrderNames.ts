@@ -25,19 +25,20 @@ export function useOrderNames(garment: GarmentContext, sides: SideExport[], fiel
   const [done, setDone] = useState<number | null>(null)
 
   async function order(pictureOf: (side: DesignSide) => Promise<Blob>) {
-    const { list, groupId: editing } = useNames.getState()
+    const { list, groupId } = useNames.getState()
+    const editing = groupId !== null
     const { canvas, draftId } = useDesignStore.getState()
     if (done !== null) return
     setDone(0)
     useEditorUi.setState({ saving: true })
     try {
-      const groupId = editing ?? crypto.randomUUID()
-      const items = await namesGroup({ groupId, list, garment, sides, fields, pictureOf, sent: sent.current, onDone: setDone })
-      await useCartStore.getState().putGroup(groupId, items)
+      const items = await namesGroup({ groupId: list.id, list, garment, sides, fields, pictureOf, sent: sent.current, onDone: setDone })
+      await useCartStore.getState().putGroup(list.id, items)
       toast.success(editing ? t("preview.buy.updated") : t("preview.buy.added"))
       if (draftId) clearDraft(garment.productId, draftId)
       if (useDesignStore.getState().canvas === canvas) router.push("/cart")
-      useNames.getState().forget(garment.productId)
+      // The list being typed for another group of this product stays
+      if (!editing) useNames.getState().forget(garment.productId)
     } catch (e) {
       toast.error(friendlyError(e, t("save.failed")))
     } finally {

@@ -28,8 +28,9 @@ async function pictureFrom(jsonUrl: string): Promise<FamilyPicture | null> {
 }
 
 /** How much smaller than they could be the pictures were ordered */
-function scaleFrom(slot: GroupSlot | undefined, family: Family, garments: GarmentContext[]): number {
-  const full = slotsFor({ ...family, scale: 1 }, garments)?.get(family.people[0].productId)
+function scaleFrom(slots: Map<string, GroupSlot | undefined>, family: Family, garments: GarmentContext[]): number {
+  const [[id, full] = ["", undefined]] = slotsFor({ ...family, scale: 1 }, garments) ?? []
+  const slot = slots.get(id)
   const scale = slot && full ? slot.width_mm / full.width_mm : 1
   return Math.min(1, Math.max(MIN_SCALE, Math.round(scale * 100) / 100))
 }
@@ -53,5 +54,5 @@ export async function familyFromCart(lines: CartLine[], groupId: string, garment
   const side: DesignSide = own[0].design.designs[0].side
   // The pictures come back as they were cut, so there is nothing left to cut
   const family: Family = { groupId, label: own[0].member.label ?? "", side, scale: 1, square: false, people: people.flat() }
-  return { ...family, scale: scaleFrom(own[0].member.slots?.[side], family, garments) }
+  return { ...family, scale: scaleFrom(new Map(own.map((o) => [o.line.product_id ?? "", o.member.slots?.[side]])), family, garments) }
 }

@@ -21,6 +21,7 @@ export function useOrderFamily(editing: boolean) {
     const { family, garments } = useFamily.getState()
     if (!family || done !== null) return
     setDone(0)
+    useFamily.setState({ ordering: true })
     try {
       const items = await groupItems(family, garments, sent.current, setDone)
       await useCartStore.getState().putGroup(family.groupId, items)
@@ -36,6 +37,7 @@ export function useOrderFamily(editing: boolean) {
       toast.error(friendlyError(e, t("family.error.save")))
     } finally {
       setDone(null)
+      useFamily.setState({ ordering: false })
     }
   }
 
