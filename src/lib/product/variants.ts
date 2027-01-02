@@ -30,14 +30,14 @@ export interface ProductOptions {
 export const VARIANT_FIELDS =
   "options.id,options.title,variants.id,*variants.options,+variants.calculated_price,variants.manage_inventory,variants.allow_backorder,+variants.inventory_quantity"
 
-export const normalize = (value: string) => value.trim().toLowerCase()
+export const normalize = (value: string) => value.trim().toLowerCase().normalize("NFC")
 
 /** What shops call these options. The admin reads the same names: `fabric-colors.ts` and `usePrintForm.ts` in tshirt-backend */
 const COLOR_OPTION = /^(colou?rs?|màu( sắc| vải| áo)?)$/
 const SIZE_OPTION = /^(sizes?|kích (thước|cỡ)|cỡ)$/
 
 export function toVariantChoices(product: ProductOptions): VariantChoice[] {
-  const optionId = (name: RegExp) => product.options?.find((o) => name.test(normalize(o.title ?? "").normalize("NFC")))?.id
+  const optionId = (name: RegExp) => product.options?.find((o) => name.test(normalize(o.title ?? "")))?.id
   const colorId = optionId(COLOR_OPTION)
   const sizeId = optionId(SIZE_OPTION)
   return (product.variants ?? []).map((variant) => {

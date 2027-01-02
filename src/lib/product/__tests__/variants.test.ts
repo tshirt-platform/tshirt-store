@@ -45,6 +45,7 @@ describe("toVariantChoices", () => {
 describe("findVariant", () => {
   it("ignores case and surrounding space, and returns null for a combination that is not sold", () => {
     expect(findVariant(variants, " đen ", "m")?.id).toBe("black_m")
+    expect(findVariant(variants, "Trắng".normalize("NFD"), "M")?.id).toBe("white_m")
     expect(findVariant(variants, "Đen", "L")).toBeNull()
   })
 
