@@ -30,8 +30,9 @@ describe("what is ordered", () => {
 
   it("costs more with a second side, per piece", () => {
     setSelling({ ...DEFAULT_SELLING, secondSideFee: 80_000 })
-    expect(orderPrice(shirt, 1)).toEqual({ total: 200_000, count: 2, each: 100_000, secondSide: 0 })
-    expect(orderPrice(shirt, 2)).toEqual({ total: 360_000, count: 2, each: 180_000, secondSide: 80_000 })
+    expect(orderPrice(shirt, 1)).toEqual({ total: 200_000, count: 2, each: 100_000, secondSide: 0, name: 0 })
+    expect(orderPrice(shirt, 2)).toEqual({ total: 360_000, count: 2, each: 180_000, secondSide: 80_000, name: 0 })
+    expect(orderPrice(shirt, 1, true)).toMatchObject({ total: 220_000, name: 10_000 })
     expect(orderPrice({ ...shirt, counts: { S: 1, L: 1 } }, 1)).toMatchObject({ total: 220_000, each: null })
     expect(orderPrice({ ...shirt, counts: {} }, 1)).toBeNull()
   })

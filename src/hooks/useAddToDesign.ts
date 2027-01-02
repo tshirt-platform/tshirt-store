@@ -3,8 +3,10 @@
 import { toast } from "sonner"
 import { addDrawnPicture, addFile, addSentence, addTemplate, addText, type Easel } from "@/lib/canvas/add"
 import { TEXT_FIELD_ID } from "@/lib/canvas/interaction"
+import { addFrame } from "@/lib/canvas/add-frame"
 import type { DesignTemplate } from "@/lib/canvas/templates"
 import { friendlyError } from "@/lib/errors"
+import type { Field } from "@/lib/names/types"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useTemplates } from "@/lib/store/templates.store"
 import { t } from "@/lib/texts"
@@ -23,6 +25,7 @@ const actions = {
   addPicture: (file: File) => onEasel((easel) => addFile(easel, file)),
   addReady: (template: DesignTemplate) => onEasel((easel) => addTemplate(easel, template)),
   addDrawn: (picture: Blob, about: string) => onEasel((easel) => addDrawnPicture(easel, picture, about)),
+  addNameFrame: (field: Field) => onEasel((easel) => addFrame(easel, field)),
   addWords: () =>
     onEasel(async (easel) => {
       await addText(easel)

@@ -35,21 +35,25 @@ export interface OrderPrice {
   each: number | null
   /** What printing a second side adds to each piece; in `each` and `total` already */
   secondSide: number
+  /** What a name or a number adds to each piece; in them too */
+  name: number
 }
 
 /** What the pieces cost with this many printed sides. Null while it is not known; the cart has the last word */
-export function orderPrice(garment: GarmentContext, sides: number): OrderPrice | null {
+export function orderPrice(garment: GarmentContext, sides: number, named = false): OrderPrice | null {
   const secondSide = Math.max(0, sides - 1) * sellingRules().secondSideFee
+  const name = named ? sellingRules().nameFee : 0
   const pieces = piecesOf(garment)
   // Until a size is picked any piece of the product stands in
   const priced = pieces.length > 0 || garment.counts ? pieces : [{ quantity: garment.quantity, price: unitPrice(garment) }]
-  const prices = priced.flatMap((p) => (p.price === null ? [] : [p.price + secondSide]))
+  const prices = priced.flatMap((p) => (p.price === null ? [] : [p.price + secondSide + name]))
   if (prices.length === 0 || prices.length < priced.length) return null
   return {
     total: priced.reduce((sum, p, i) => sum + prices[i] * p.quantity, 0),
     count: priced.reduce((n, p) => n + p.quantity, 0),
     each: new Set(prices).size === 1 ? prices[0] : null,
     secondSide,
+    name,
   }
 }
 

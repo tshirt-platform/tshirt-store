@@ -24,7 +24,7 @@ export interface Easel {
 }
 
 /** Middle of the tallest empty band, so new things do not land on what is already there */
-function freeSpot({ canvas, layout }: Easel): { y: number; height: number } {
+export function freeSpot({ canvas, layout }: Easel): { y: number; height: number } {
   const boxes = userObjects(canvas)
     .filter((o) => o.visible)
     .map((o) => o.getBoundingRect())
@@ -41,14 +41,14 @@ function freeSpot({ canvas, layout }: Easel): { y: number; height: number } {
   return { y: best.top + best.height / 2, height: best.height }
 }
 
-async function place(easel: Easel, obj: FabricObject): Promise<void> {
+export async function place(easel: Easel, obj: FabricObject): Promise<void> {
   await applyPrintClip(obj, easel.layout)
   easel.canvas.add(obj)
   easel.canvas.setActiveObject(obj)
   changed(easel.canvas, obj)
 }
 
-async function makeText(line: TemplateLine, { layout, color }: Easel) {
+export async function makeText(line: TemplateLine, { layout, color }: Easel) {
   const { Lettering } = await import("./lettering")
   const font = DESIGN_FONTS.find((f) => f.label === line.font) ?? defaultFont()
   await loadDesignFont(font.family, font.weight)

@@ -47,6 +47,12 @@ export class Lettering extends FabricText {
     }
   }
 
+  /** How far the line the letters stand on is below the middle. A curved line counts as its middle */
+  baseline(): number {
+    const { glyphs, top, height } = this.laid
+    return this.curve || glyphs.length === 0 ? 0 : glyphs[0].y - (top + height / 2)
+  }
+
   initDimensions(): void {
     pen ??= document.createElement("canvas").getContext("2d")
     if (!pen) return

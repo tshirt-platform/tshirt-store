@@ -2,7 +2,9 @@ import type { Canvas, FabricImage, FabricObject, FabricText } from "fabric"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { contrastRatio, inkOn, isLowContrast, MIN_TEXT_CONTRAST, normalizeHex } from "@/lib/print/contrast"
 import type { EditorLayout } from "@/lib/print/editor-layout"
-import { t } from "@/lib/texts"
+import { isField } from "@/lib/names/fields"
+import type { Field } from "@/lib/names/types"
+import { lazyTexts, t } from "@/lib/texts"
 import { inkInfo, type InkInfo } from "./ink-check"
 import type { Lettering } from "./lettering"
 import type { LetteringStyle } from "./lettering-paint"
@@ -27,10 +29,14 @@ export interface ObjectInfo {
   src: string | null
   /** Drawn by AI */
   drawn: boolean
+  /** Words that differ from piece to piece; these here are only the sample */
+  fills: Field | null
   text: { content: string; family: string; color: string | null; align: string; fades: boolean; style: LetteringStyle | null } | null
 }
 
-type Custom = FabricObject & { label?: string; drawn?: boolean }
+type Custom = FabricObject & { label?: string; drawn?: boolean; fills?: unknown }
+
+const FIELD_LABEL = lazyTexts({ name: "names.frame.name", number: "names.frame.number" })
 
 const ids = new WeakMap<object, number>()
 let lastId = 0
@@ -72,7 +78,7 @@ const needsInkInfo = ({ limits }: EditorLayout) => limits.minLineMm !== null || 
 
 export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: string): ObjectInfo {
   const cm = cmPerUnit(layout)
-  const { label, drawn } = obj as Custom
+  const { label, drawn, fills } = obj as Custom
   const base = {
     id: idOf(obj),
     widthCm: obj.getScaledWidth() * cm,
@@ -85,6 +91,7 @@ export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: st
     ink: needsInkInfo(layout) ? inkInfo(obj, cm * 10) : null,
     src: null,
     drawn: false,
+    fills: isLettering(obj) && isField(fills) ? fills : null,
     text: null,
   }
   if (isText(obj)) {
@@ -92,7 +99,7 @@ export function describe(obj: FabricObject, layout: EditorLayout, garmentHex: st
     return {
       ...base,
       kind: "text",
-      label: content.replace(/\s+/g, " ").trim() || t("layers.emptyText"),
+      label: base.fills ? FIELD_LABEL[base.fills] : content.replace(/\s+/g, " ").trim() || t("layers.emptyText"),
       text: {
         content,
         family: obj.fontFamily,

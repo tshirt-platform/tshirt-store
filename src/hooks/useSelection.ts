@@ -31,7 +31,7 @@ export async function duplicateObject(id: number): Promise<void> {
   const { canvas, layout } = useDesignStore.getState()
   const obj = canvas && findObject(canvas, id)
   if (!canvas || !layout || !obj) return
-  const copy = await obj.clone(["label", "vector", "drawn", ...STYLE_PROPS])
+  const copy = await obj.clone(["label", "vector", "drawn", "fills", ...STYLE_PROPS])
   typedInPanel(copy)
   const step = Math.min(40, layout.height / 12)
   copy.set({ left: copy.left + step, top: copy.top + step })

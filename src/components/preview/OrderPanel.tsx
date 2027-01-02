@@ -36,15 +36,17 @@ interface Props {
   sides: SideExport[]
   offer: QuantityOffer
   onEdit: () => void
+  /** The list of names, in place of one size or a few */
+  names?: React.ReactNode
 }
 
 /** What is being ordered: colour, size, how many, and how big the print comes out */
-export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
+export function OrderPanel({ garment, sides, offer, onEdit, names }: Props) {
   const { setColor, setSize, setQuantity, setCounts } = useDesignStore.getState()
   // The cart line keeps its variant while its design is edited, so these are only shown
   const locked = garment.editLineItemId !== null
   const counts = locked ? null : (garment.counts ?? null)
-  const secondSide = orderPrice(garment, sides.length)?.secondSide ?? 0
+  const { secondSide = 0, name = 0 } = orderPrice(garment, sides.length, names !== undefined) ?? {}
   const several = garment.variants.length > 0 && sizesOf(garment).length > 1
   const sizes = sizesOf(garment)
   const row = garment.config.size_chart.find((r) => normalize(r.size) === normalize(garment.size ?? ""))
@@ -74,7 +76,7 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
         )}
       </Row>
 
-      <Row title={counts ? t("group.sizes.title") : t("preview.buy.size")} note={locked ? (garment.size ?? undefined) : undefined}>
+      {names ?? <Row title={counts ? t("group.sizes.title") : t("preview.buy.size")} note={locked ? (garment.size ?? undefined) : undefined}>
         {counts && <SizeTable garment={garment} counts={counts} onChange={setCounts} />}
         {!locked && !counts && (
           <div role="group" aria-label={t("preview.buy.sizeOf", { noun })} className="inked flex flex-wrap bg-white">
@@ -104,9 +106,9 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
             {counts ? t("group.sizes.stop") : t("group.sizes.start")}
           </button>
         )}
-      </Row>
+      </Row>}
 
-      {!locked && !counts && (
+      {!locked && !counts && !names && (
         <section className="mt-7 flex items-center justify-between">
           <h2 className="font-semibold">{t("preview.buy.quantity")}</h2>
           <div role="group" aria-label={t("preview.buy.quantity")} className="inked flex items-center bg-white">
@@ -135,6 +137,7 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
           })}
         </dl>
         {!locked && secondSide > 0 && <p className="mt-2 text-[15px] text-ink-2">{t("group.secondSide", { price: formatVND(secondSide) })}</p>}
+        {name > 0 && <p className="mt-2 text-[15px] text-ink-2">{t("names.fee", { price: formatVND(name) })}</p>}
         {warning && (
           <p role="alert" className="mt-3 flex items-center justify-between gap-3 bg-sun px-3 py-2.5 font-semibold">
             {warning}

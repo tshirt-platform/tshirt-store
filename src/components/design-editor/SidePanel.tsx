@@ -12,9 +12,10 @@ import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { lazyTexts, t } from "@/lib/texts"
 import AiPictures from "./AiPictures"
 import LayerList from "./LayerList"
+import NamesPanel from "./NamesPanel"
 import TemplateList from "./TemplateList"
 
-const TITLE = lazyTexts({ templates: "panel.templates", ai: "panel.ai", layers: "tool.layers", colors: "tool.cloth" })
+const TITLE = lazyTexts({ templates: "panel.templates", ai: "panel.ai", names: "names.panel", layers: "tool.layers", colors: "tool.cloth" })
 
 /** Opens beside the shirt on a desktop and under it on a phone, never over it */
 export default function SidePanel({ garment }: { garment: GarmentContext }) {
@@ -46,6 +47,7 @@ export default function SidePanel({ garment }: { garment: GarmentContext }) {
       <div className="min-h-0 overflow-y-auto px-3 pb-3">
         {panel === "templates" && <TemplateList fabric={garment.color} />}
         {panel === "ai" && <AiPictures fabric={garment.color} />}
+        {panel === "names" && <NamesPanel garment={garment} />}
         {panel === "layers" && <LayerList />}
         {panel === "colors" && (
           <ColorChoices

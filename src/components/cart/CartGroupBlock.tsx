@@ -41,7 +41,7 @@ export function CartGroupBlock({ group, busyId, onQuantity, onRemove, onRemoveGr
   const { lines } = group
   const busy = busyId === group.id || lines.some((l) => l.id === busyId)
   const familyOf = group.kind === "pictures" ? lines[0].product_id : null
-  const editHref = group.kind === "sizes" ? editDesignHref(lines[0]) : familyOf ? editFamilyHref(familyOf, group.id) : null
+  const editHref = familyOf ? editFamilyHref(familyOf, group.id) : group.kind !== "pictures" ? editDesignHref(lines[0]) : null
   const shown = all || lines.length <= SHOWN + 1 ? lines : lines.slice(0, SHOWN)
   const design = zoomed && readDesign(zoomed)
 

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowRight, Users } from "lucide-react"
+import { ArrowRight, ListOrdered, Users } from "lucide-react"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { ColorChoices } from "@/components/preview/ColorChoices"
 import { ClosedNote } from "@/components/site/ClosedShop"
@@ -13,7 +13,7 @@ import { colorProblem, sidesOf, sizeProblem, sizesOf, type GarmentContext } from
 import { isShirt, nounOf, sizeText } from "@/lib/print/garment-words"
 import { closedReason, colorsUnknown, madeColors, priceOf } from "@/lib/product/choice"
 import { canJoin } from "@/lib/family/place"
-import { designHref, familyHref } from "@/lib/product/hrefs"
+import { designHref, familyHref, namesHref } from "@/lib/product/hrefs"
 import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { printSizeText } from "./PrintFrame"
@@ -142,8 +142,13 @@ export function BuyPanel({ garment, title, description, note, tiers, onColor, on
       {/* On a phone the same button stays at the bottom of the screen */}
       <DesignButton garment={garment} className="mt-7 mr-[7px] max-lg:hidden" />
       {family && (
-        <Link href={familyHref(garment)} className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4">
+        <Link href={familyHref(garment)} className="mt-4 flex w-fit min-h-11 items-center gap-2 font-semibold underline underline-offset-4">
           <Users className="size-5 shrink-0" aria-hidden /> {t("family.enter")}
+        </Link>
+      )}
+      {!garment.printBroken && !closed && (
+        <Link href={namesHref(garment)} className="mt-1 flex min-h-11 w-fit items-center gap-2 font-semibold underline underline-offset-4">
+          <ListOrdered className="size-5 shrink-0" aria-hidden /> {t("names.enter")}
         </Link>
       )}
       {!garment.printBroken && <InShort garment={garment} />}

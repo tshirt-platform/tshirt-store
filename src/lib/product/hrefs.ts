@@ -8,6 +8,9 @@ const choiceOf = ({ color, size }: Choice) =>
 /** The editor, in the colour and size chosen */
 export const designHref = (garment: Choice) => `/design/${garment.productId}?${choiceOf(garment)}`
 
+/** The editor with the places for names and numbers open */
+export const namesHref = (garment: Choice) => `${designHref(garment)}&panel=names`
+
 /** The product's own page, as it was left */
 export const productHref = (garment: Choice) => `/products/${garment.productId}?${choiceOf(garment)}`
 

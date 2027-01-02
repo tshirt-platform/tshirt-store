@@ -12,7 +12,7 @@ import { SceneBroken } from "./scene-broken"
 import { garmentPicture, type GarmentPicture } from "./garment-picture"
 
 /** Properties Fabric leaves out of its JSON unless asked */
-export const KEPT_PROPS = ["selectable", "evented", "label", "vector", "drawn", ...STYLE_PROPS]
+export const KEPT_PROPS = ["selectable", "evented", "label", "vector", "drawn", "fills", ...STYLE_PROPS]
 const DYE_MS = 260
 
 interface Worn extends GarmentPicture {
