@@ -24,6 +24,25 @@ describe("a pasted list", () => {
     expect(read("Cô Lan\tM\nSơn\tL")).toEqual([["Cô Lan", "", "M", undefined], ["Sơn", "", "L", undefined]])
   })
 
+  it("takes the given name where a list has it in a column of its own", () => {
+    for (const first of ["Họ đệm", "Họ và tên đệm", "Họ lót", "Họ và đệm"]) {
+      expect(read(`STT\t${first}\tTên\tSize\n1\tNguyễn Văn\tAn\tM`)).toEqual([["An", "", "M", undefined]])
+    }
+  })
+
+  it.each(["Tên lớp: 12A1", "Size áo lớp 12A1", "Số áo đội bóng"])("does not take the title %s for the headings", (title) => {
+    expect(read(`${title}\t\t\nTên\tSố\tSize\nAn\t7\tM\nBình\t8\tL`)).toEqual([["An", "7", "M", undefined], ["Bình", "8", "L", undefined]])
+    expect(read(`${title}\t\nHọ tên\tLớp\nAn\tA`)).toEqual([["An", "", null, undefined]])
+  })
+
+  it("keeps a first person whose name looks like a heading", () => {
+    for (const name of ["Sò", "Cơ", "Tên Khánh"]) expect(read(`${name}\tM\nAn\tL`)[0]).toEqual([name, "", "M", undefined])
+  })
+
+  it("leaves out years, totals and who wants none", () => {
+    expect(read("Họ tên\tNăm sinh\tSize\tSố lượng\nAn\t2010\tM\t1\nChi\t2011\tS\t0\nTổng cộng\t\t\t1")).toEqual([["An", "", "M", undefined]])
+  })
+
   it("does not print the count of the rows", () => {
     expect(read("1\tAn\tM\n2\tMinh\tL")).toEqual([["An", "", "M", undefined], ["Minh", "", "L", undefined]])
     expect(read("An\t1\tM\nMinh\t2\tL")).toEqual([["An", "1", "M", undefined], ["Minh", "2", "L", undefined]])

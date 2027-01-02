@@ -46,11 +46,11 @@ const bare = (text: string) => normalize(text).replace(/đ/g, "d").normalize("NF
 
 /** Without accents "Họ" is also the family name Hồ, and "Cỡ" the teacher Cô Lan: those two are headings only as they stand here */
 const HEADINGS: [Column, RegExp][] = [
-  ["skip", /^(stt|tt|no|so thu tu|so dien thoai|sdt|so dt|ten (lop|doi|truong|nhom))$/],
+  ["skip", /^(stt|tt|no|so thu tu|so dien thoai|sdt|so dt|ten (lop|doi|truong|nhom)|ho (va )?(ten )?(dem|lot))$/],
   ["count", /^(so luong|sl|quantity|qty)( |$)/],
   ["size", /^((size|kich (co|thuoc))( .*)?|co( ao| so)?)$/],
   ["number", /^(so|number)( (ao|in|tren|mac|cau thu).*)?$/],
-  ["name", /^((ten|ho ten|ho va ten|ho (dem|lot)|name)( .*)?)$/],
+  ["name", /^((ten|ho ten|ho va ten|name)( .*)?)$/],
 ]
 /** So many rows at the top may be a title */
 const TITLES = 5
@@ -70,6 +70,15 @@ function sizeKey(text: string): string {
 export const sizeNamed = (text: string, sizes: string[]): string | null =>
   sizes.find((s) => sizeKey(s) === sizeKey(text)) ?? sizes.find((s) => /^\d+$/.test(text.trim()) && /^\d+\b/.exec(s)?.[0] === text.trim()) ?? null
 
+/** A line across the table, above it */
+const isTitle = (row: string[]): boolean => row.length > 1 && row.filter(Boolean).length === 1
+
+/** Headings have no size and no number among them, as the row of a person has */
+const isHeading = (row: string[], sizes: string[]): boolean =>
+  !isTitle(row) && !row.some((c) => /^\d+$/.test(c) || (c !== "" && headingOf(c) === null && sizeNamed(c, sizes) !== null))
+
+const isTotal = (row: string[]): boolean => /^tong (cong|so)/.test(bare(row.find(Boolean) ?? ""))
+
 export interface ReadList {
   rows: string[][]
   columns: Column[]
@@ -79,10 +88,12 @@ export interface ReadList {
 export function guessColumns(table: string[][], sizes: string[]): ReadList {
   // A title may stand above the headings
   const headed = table.slice(0, TITLES).map((row) => row.map(headingOf))
-  const known = (row: (Column | null)[]) => new Set(row.filter((h) => h !== null && h !== "skip")).size
-  const at = headed.findIndex((row, i) => known(row) > (i === 0 ? 0 : 1))
+  const known = headed.map((row, i) => (isHeading(table[i], sizes) ? new Set(row.filter((h) => h !== null && h !== "skip")).size : 0))
+  const best = Math.max(0, ...known)
+  // One word alone may be somebody's name: it only counts where headings are expected, right below the title
+  const at = best > 1 ? known.indexOf(best) : known.findIndex((n, i) => n === 1 && table.slice(0, i).every(isTitle))
   const headings = headed[at] ?? []
-  const rows = table.slice(at + 1)
+  const rows = table.slice(at + 1).filter((row) => !isTotal(row))
   // Of two columns with the same heading the first counts
   const columns = (table[0] ?? []).map((_, i): Column => (headings[i] && headings.indexOf(headings[i]) === i ? headings[i] : "skip"))
   const cells = (i: number) => rows.map((r) => r[i]).filter(Boolean)
@@ -97,7 +108,8 @@ export function guessColumns(table: string[][], sizes: string[]): ReadList {
   const numeric = free().filter((i) => most(i, (c) => /^\d{1,4}$/.test(c)))
   // 1, 2, 3… in front of a list only counts the rows
   const counts = (i: number) => rows.length > 1 && rows.every((r, n) => r[i] === String(n + 1))
-  give("number", numeric.find((i) => !counts(i)) ?? numeric.find((i) => i > 0))
+  // Numbers under a heading nobody knows are a year or a telephone number
+  if (at < 0) give("number", numeric.find((i) => !counts(i)) ?? numeric.find((i) => i > 0))
   return { rows, columns }
 }
 
@@ -106,7 +118,7 @@ export function rowsFrom({ rows, columns }: ReadList, sizes: string[]): NameRow[
   return rows.flatMap((row) => {
     const asked = cell(row, "size")
     const size = asked ? sizeNamed(asked, sizes) : null
-    const pieces = Math.min(MOST_ALIKE, Math.max(1, Number.parseInt(cell(row, "count"), 10) || 1))
+    const pieces = Math.min(MOST_ALIKE, /^\d+$/.test(cell(row, "count")) ? Number(cell(row, "count")) : 1)
     return Array.from({ length: pieces }, () =>
       newRow({ name: cell(row, "name"), number: cell(row, "number"), size, ...(asked && !size ? { unknownSize: asked } : {}) }))
   })

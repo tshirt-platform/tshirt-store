@@ -84,6 +84,7 @@ export const useNames = create<NamesState>((set, get) => ({
     } catch {
       // Nothing was kept either
     }
-    get().close()
+    // Another product may be open by now
+    if (get().productId === productId) get().close()
   },
 }))

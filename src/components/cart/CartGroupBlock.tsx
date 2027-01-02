@@ -36,15 +36,19 @@ function titleOf({ kind, label, lines }: CartGroup): string {
 /** Pieces that were ordered as one: many sizes of a design, a family, a team */
 export function CartGroupBlock({ group, busyId, onQuantity, onRemove, onRemoveGroup }: Props) {
   const [all, setAll] = useState(false)
-  /** What is about to be taken out: all of it, or one line */
-  const [asking, setAsking] = useState<"group" | CartLine | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [one, setOne] = useState<CartLine | null>(null)
   const [zoomed, setZoomed] = useState<CartLine | null>(null)
   const { lines } = group
   const busy = busyId === group.id || lines.some((l) => l.id === busyId)
   const familyOf = group.kind === "pictures" ? lines[0].product_id : null
   const editHref = familyOf ? editFamilyHref(familyOf, group.id) : group.kind !== "pictures" ? editDesignHref(lines[0]) : null
   const shown = all || lines.length <= SHOWN + 1 ? lines : lines.slice(0, SHOWN)
-  const one = asking !== "group" ? asking : null
+  /** Before all of it is taken out, or one line */
+  const ask = (line: CartLine | null) => {
+    setOne(line)
+    setAsking(true)
+  }
   const design = zoomed && readDesign(zoomed)
 
   return (
@@ -54,7 +58,7 @@ export function CartGroupBlock({ group, busyId, onQuantity, onRemove, onRemoveGr
           <h3 className="display text-3xl wrap-anywhere">{titleOf(group)}</h3>
           <p className="text-muted-foreground text-sm">{t("group.cart.count", { count: itemCount(lines) })}</p>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setAsking("group")} disabled={busy} aria-label={t("group.cart.remove")}>
+        <Button variant="ghost" size="icon" onClick={() => ask(null)} disabled={busy} aria-label={t("group.cart.remove")}>
           <Trash2 className="size-4" />
         </Button>
       </div>
@@ -69,7 +73,7 @@ export function CartGroupBlock({ group, busyId, onQuantity, onRemove, onRemoveGr
             busy={busyId === line.id || busyId === group.id}
             onZoom={() => setZoomed(line)}
             onQuantity={(q) => onQuantity(line.id, q)}
-            onRemove={(ask) => (lines.length === 1 ? setAsking("group") : ask ? setAsking(line) : onRemove(line.id))}
+            onRemove={(loses) => (lines.length === 1 ? ask(null) : loses ? ask(line) : onRemove(line.id))}
           />
         ))}
       </ul>
@@ -89,8 +93,8 @@ export function CartGroupBlock({ group, busyId, onQuantity, onRemove, onRemoveGr
         <strong>{formatVND(cartSubtotal(lines))}</strong>
       </div>
 
-      <RemoveGroup open={asking !== null} single={one !== null} count={one?.quantity ?? itemCount(lines)} onAnswer={(go) => {
-        setAsking(null)
+      <RemoveGroup open={asking} single={one !== null} count={one?.quantity ?? itemCount(lines)} onAnswer={(go) => {
+        setAsking(false)
         if (!go) return
         if (one) onRemove(one.id)
         else onRemoveGroup()
