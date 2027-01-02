@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { formatVND } from "@/lib/format"
 import type { CartGroup } from "@/lib/cart/groups"
 import { cartSubtotal, editDesignHref, itemCount, previewOf, readDesign, type CartLine } from "@/lib/cart/line-item"
+import { editFamilyHref } from "@/lib/product/hrefs"
 import { t } from "@/lib/texts"
 import { DesignLightbox } from "./DesignLightbox"
 import { GroupRow } from "./GroupRow"
@@ -39,7 +40,8 @@ export function CartGroupBlock({ group, busyId, onQuantity, onRemove, onRemoveGr
   const [zoomed, setZoomed] = useState<CartLine | null>(null)
   const { lines } = group
   const busy = busyId === group.id || lines.some((l) => l.id === busyId)
-  const editHref = group.kind === "sizes" ? editDesignHref(lines[0]) : null
+  const familyOf = group.kind === "pictures" ? lines[0].product_id : null
+  const editHref = group.kind === "sizes" ? editDesignHref(lines[0]) : familyOf ? editFamilyHref(familyOf, group.id) : null
   const shown = all || lines.length <= SHOWN + 1 ? lines : lines.slice(0, SHOWN)
   const design = zoomed && readDesign(zoomed)
 
@@ -79,7 +81,7 @@ export function CartGroupBlock({ group, busyId, onQuantity, onRemove, onRemoveGr
       <div className="mt-2 flex items-center justify-between gap-3">
         {editHref ? (
           <Link href={editHref} className="text-muted-foreground hover:text-foreground inline-flex h-11 items-center gap-2 font-semibold underline underline-offset-4">
-            <Pencil className="size-4" aria-hidden /> {t("cart.line.edit")}
+            <Pencil className="size-4" aria-hidden /> {group.kind === "sizes" ? t("cart.line.edit") : t("group.cart.edit")}
           </Link>
         ) : <span />}
         <strong>{formatVND(cartSubtotal(lines))}</strong>

@@ -1,4 +1,4 @@
-import type { Canvas } from "fabric"
+import type { StaticCanvas } from "fabric"
 import { isUserObject } from "@/lib/canvas/constraints"
 
 /**
@@ -6,7 +6,7 @@ import { isUserObject } from "@/lib/canvas/constraints"
  * into the print file. The file is cut at the print area anyway: without clip and cache, every object is
  * drawn straight from its font or its picture, at full resolution.
  */
-export async function withoutCaches<T>(canvas: Canvas, draw: () => Promise<T>): Promise<T> {
+export async function withoutCaches<T>(canvas: StaticCanvas, draw: () => Promise<T>): Promise<T> {
   const before = canvas.getObjects().filter(isUserObject).map((obj) => ({ obj, clipPath: obj.clipPath, objectCaching: obj.objectCaching }))
   before.forEach(({ obj }) => obj.set({ clipPath: undefined, objectCaching: false }))
   try {

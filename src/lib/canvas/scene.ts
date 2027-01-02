@@ -1,4 +1,4 @@
-import type { Canvas } from "fabric"
+import type { Canvas, StaticCanvas } from "fabric"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { until } from "@/lib/abort"
 import { tween } from "@/lib/animate"
@@ -74,7 +74,7 @@ export async function applyScene(canvas: Canvas, layout: EditorLayout, color: Ga
 }
 
 /** Snapshot of user content only; the garment is rebuilt from the layout */
-export function serializeCanvas(canvas: Canvas): string {
+export function serializeCanvas(canvas: StaticCanvas): string {
   const { backgroundImage, overlayImage } = canvas
   canvas.backgroundImage = canvas.overlayImage = undefined
   try {
