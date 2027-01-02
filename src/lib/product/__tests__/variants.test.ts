@@ -31,6 +31,11 @@ describe("toVariantChoices", () => {
     expect(variants[1]).toEqual({ id: "black_m", color: "Đen", size: "M", price: null })
   })
 
+  it.each([["Màu", "Kích thước"], ["màu sắc", "Cỡ"], ["Màu".normalize("NFD"), "kích cỡ"], ["Colour", "Sizes"]])("knows the options as %s and %s", (color, size) => {
+    const named = { ...product, options: [{ id: "o_color", title: color }, { id: "o_size", title: size }] }
+    expect(toVariantChoices(named)).toEqual(variants)
+  })
+
   it("copes with missing data", () => {
     expect(toVariantChoices({})).toEqual([])
     expect(toVariantChoices({ variants: [{ id: "v" }] })).toEqual([{ id: "v", color: null, size: null, price: null }])

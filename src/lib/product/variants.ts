@@ -32,10 +32,14 @@ export const VARIANT_FIELDS =
 
 export const normalize = (value: string) => value.trim().toLowerCase()
 
+/** What shops call these options. The admin reads the same names: `fabric-colors.ts` and `usePrintForm.ts` in tshirt-backend */
+const COLOR_OPTION = /^(colou?rs?|màu( sắc| vải| áo)?)$/
+const SIZE_OPTION = /^(sizes?|kích (thước|cỡ)|cỡ)$/
+
 export function toVariantChoices(product: ProductOptions): VariantChoice[] {
-  const optionId = (title: string) => product.options?.find((o) => normalize(o.title ?? "") === title)?.id
-  const colorId = optionId("color")
-  const sizeId = optionId("size")
+  const optionId = (name: RegExp) => product.options?.find((o) => name.test(normalize(o.title ?? "").normalize("NFC")))?.id
+  const colorId = optionId(COLOR_OPTION)
+  const sizeId = optionId(SIZE_OPTION)
   return (product.variants ?? []).map((variant) => {
     // "" matches nothing: a variant whose value is missing must not pass for any colour or size
     const valueOf = (id: string | undefined) =>
