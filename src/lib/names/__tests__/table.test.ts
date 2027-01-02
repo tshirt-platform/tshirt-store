@@ -46,6 +46,18 @@ describe("a pasted list", () => {
     expect(read("An\tSize 1\nBình\tSize 2", ["Size 1", "Size 2"])).toEqual([["An", "", "Size 1", undefined], ["Bình", "", "Size 2", undefined]])
   })
 
+  it.each(["Size XXXL", "Size 5", "Size M (nữ)", "XXXL", "Cỡ 3XL", "size 110"])("keeps a first person with the size %s, made or not", (size) => {
+    for (const name of ["An", "Sò", "Tên Khánh"]) {
+      expect(read(`${name}\t${size}\nBình\tL`)).toHaveLength(2)
+      expect(read(`${size}\t${name}\nL\tBình\nM\tChi`).map(([n]) => n)).toContain(name)
+    }
+  })
+
+  it("takes a heading that lists the sizes, and commas in a note for no columns", () => {
+    expect(read("Họ tên\tSize (S, M, L)\nAn\tM")).toEqual([["An", "", "M", undefined]])
+    expect(read("Tên;Size;Ghi chú\nAn;M;giao sớm, gọi trước, tầng 3, cổng B")).toEqual([["An", "", "M", undefined]])
+  })
+
   it("reads quantities with a unit, a lone heading, a saint's name and a CSV below a title", () => {
     expect(read("Tên\tSL\tSize\nAn\t2 cái\tM")).toHaveLength(2)
     expect(read("Họ tên\t\nAn\tM")).toEqual([["An", "", "M", undefined]])

@@ -39,8 +39,8 @@ export function readTable(text: string): string[][] {
   const plain = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").normalize("NFC")
   // A title above the list may have none
   const first = plain.split("\n").slice(0, TITLES + 1)
-  const often = (d: string) => Math.max(...first.map((line) => line.split(d).length))
-  const delimiter = plain.includes("\t") ? "\t" : often(";") > often(",") ? ";" : ","
+  const often = (d: string) => first.filter((line) => line.includes(d)).length
+  const delimiter = plain.includes("\t") ? "\t" : often(";") > 0 && often(";") >= often(",") ? ";" : ","
   const rows = cellsOf(plain, delimiter).filter((r) => r.some(Boolean))
   const width = Math.max(0, ...rows.map((r) => r.length))
   return rows.map((r) => [...r, ...Array<string>(width - r.length).fill("")])
@@ -52,7 +52,7 @@ const bare = (text: string) => normalize(text).replace(/đ/g, "d").normalize("NF
 const HEADINGS: [Column, RegExp][] = [
   ["skip", /^(stt|tt|no|so thu tu|so dien thoai|sdt|so dt|ten (lop|doi|truong|nhom)|ten thanh|ho (va )?(ten )?(dem|lot))$/],
   ["count", /^(so luong|sl|quantity|qty)( |$)/],
-  ["size", /^((size|kich (co|thuoc))( .*)?|co( ao| so)?)$/],
+  ["size", /^(size|kich (co|thuoc)|co)( ao| so| quan)?(( (\d+|\d?x*[sml])){2,})?$/],
   ["number", /^(so|number)( (ao|in|tren|mac|cau thu).*)?$/],
   ["name", /^((ten|ho ten|ho va ten|name)( .*)?)$/],
 ]
@@ -78,9 +78,12 @@ const isTitle = (row: string[]): boolean => {
   return row.length > 1 && more.length === 0 && !/^(ten|ho ten|ho va ten|size|so ao)$/.test(bare(only))
 }
 
+/** One size, whether this product is made in it or not. "Size (S, M, L)" names several and is a heading */
+const ONE_SIZE = /^((size|co|kich (co|thuoc)) )?(\d+|\d?x*[sml])(?! (\d+|\d?x*[sml])( |$))( |$)/
+
 /** Headings have no size and no number among them, as the row of a person has */
 const isHeading = (row: string[], sizes: string[]): boolean =>
-  !isTitle(row) && !row.some((c) => /^\d+$/.test(c) || (c !== "" && sizeNamed(c, sizes) !== null))
+  !isTitle(row) && !row.some((c) => c !== "" && (ONE_SIZE.test(bare(c)) || sizeNamed(c, sizes) !== null))
 
 /** With its accents: without them Tống Sơn is a total too */
 const isTotal = (row: string[], sizes: string[]): boolean =>
