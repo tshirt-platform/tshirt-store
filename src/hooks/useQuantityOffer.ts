@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import { selectItems, useCartStore } from "@/lib/cart/cart.store"
 import { itemCount, onlyShirts } from "@/lib/cart/line-item"
 import { tierFor, type QuantityTier } from "@/lib/discounts/tiers"
+import { orderedCount } from "@/lib/groups/sizes"
 import type { GarmentContext } from "@/lib/print/garment"
 import { isShirt } from "@/lib/print/garment-words"
 import { t } from "@/lib/texts"
@@ -26,7 +27,7 @@ export function useQuantityOffer(garment: GarmentContext): QuantityOffer {
     void useCartStore.getState().restore()
   }, [])
   const inCart = itemCount(items)
-  const count = inCart + garment.quantity
+  const count = inCart + orderedCount(garment)
   const shirts = isShirt(garment.shirtType) && (items.length === 0 || onlyShirts(items))
   return { tiers, count, inCart, tier: tierFor(tiers, count), piece: shirts ? t("noun.shirt") : t("noun.product") }
 }

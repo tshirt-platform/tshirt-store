@@ -33,7 +33,7 @@ export default async function RootLayout({
   return (
     <html lang="vi" style={look} className={`${fontClasses} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <SiteProvider state={{ status, texts: usableOverrides(texts), maxQuantity: selling.maxQuantity, design }}>
+        <SiteProvider state={{ status, texts: usableOverrides(texts), selling, design }}>
           {children}
           <Toaster />
         </SiteProvider>

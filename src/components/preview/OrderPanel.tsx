@@ -8,14 +8,17 @@ import { colorProblem, isSizeAvailable, sidesOf, sizesOf, type GarmentContext } 
 import type { SideExport } from "@/lib/design/save"
 import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { sideProblems } from "@/lib/design/side-problems"
+import { orderedCount, orderPrice } from "@/lib/groups/sizes"
 import { capital, nounOf } from "@/lib/print/garment-words"
 import { normalize } from "@/lib/product/variants"
 import { designColors } from "@/lib/product/choice"
 import { useDesignStore } from "@/lib/store/design.store"
+import { formatVND } from "@/lib/format"
 import { maxQuantity } from "@/lib/site/selling"
 import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { ColorChoices } from "./ColorChoices"
+import { SizeTable } from "./SizeTable"
 
 const cm = (v: number) => v.toLocaleString("vi-VN", { maximumFractionDigits: 1 })
 
@@ -37,9 +40,12 @@ interface Props {
 
 /** What is being ordered: colour, size, how many, and how big the print comes out */
 export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
-  const { setColor, setSize, setQuantity } = useDesignStore.getState()
+  const { setColor, setSize, setQuantity, setCounts } = useDesignStore.getState()
   // The cart line keeps its variant while its design is edited, so these are only shown
   const locked = garment.editLineItemId !== null
+  const counts = locked ? null : (garment.counts ?? null)
+  const secondSide = orderPrice(garment, sides.length)?.secondSide ?? 0
+  const several = garment.variants.length > 0 && sizesOf(garment).length > 1
   const sizes = sizesOf(garment)
   const row = garment.config.size_chart.find((r) => normalize(r.size) === normalize(garment.size ?? ""))
   const [warning] = sideProblems(sides, garment)
@@ -68,8 +74,9 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
         )}
       </Row>
 
-      <Row title={t("preview.buy.size")} note={locked ? (garment.size ?? undefined) : undefined}>
-        {!locked && (
+      <Row title={counts ? t("group.sizes.title") : t("preview.buy.size")} note={locked ? (garment.size ?? undefined) : undefined}>
+        {counts && <SizeTable garment={garment} counts={counts} onChange={setCounts} />}
+        {!locked && !counts && (
           <div role="group" aria-label={t("preview.buy.sizeOf", { noun })} className="inked flex flex-wrap bg-white">
             {sizes.map((size) => (
               <button
@@ -86,11 +93,20 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
           </div>
         )}
         <p className="mt-2.5 text-[15px] text-ink-2">
-          {measures}
+          {counts ? t("group.sizes.total", { count: orderedCount(garment), noun }) : measures}
         </p>
+        {!locked && several && (
+          <button
+            type="button"
+            onClick={() => setCounts(counts ? null : garment.size ? { [garment.size]: garment.quantity } : {})}
+            className="mt-1 h-11 font-semibold underline underline-offset-4"
+          >
+            {counts ? t("group.sizes.stop") : t("group.sizes.start")}
+          </button>
+        )}
       </Row>
 
-      {!locked && (
+      {!locked && !counts && (
         <section className="mt-7 flex items-center justify-between">
           <h2 className="font-semibold">{t("preview.buy.quantity")}</h2>
           <div role="group" aria-label={t("preview.buy.quantity")} className="inked flex items-center bg-white">
@@ -118,6 +134,7 @@ export function OrderPanel({ garment, sides, offer, onEdit }: Props) {
             )
           })}
         </dl>
+        {!locked && secondSide > 0 && <p className="mt-2 text-[15px] text-ink-2">{t("group.secondSide", { price: formatVND(secondSide) })}</p>}
         {warning && (
           <p role="alert" className="mt-3 flex items-center justify-between gap-3 bg-sun px-3 py-2.5 font-semibold">
             {warning}

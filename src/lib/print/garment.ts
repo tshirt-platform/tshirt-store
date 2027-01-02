@@ -32,6 +32,8 @@ export interface GarmentContext {
   /** The product's variants; empty when the product could not be loaded */
   variants: VariantChoice[]
   quantity: number
+  /** How many of each size, when several are ordered at once; `size` and `quantity` do not count then */
+  counts?: Record<string, number> | null
   /** Cart line whose saved design is being edited, when the editor was opened from the cart */
   editLineItemId: string | null
 }
@@ -68,7 +70,8 @@ export function unitPrice(garment: GarmentContext): number | null {
 
 /** Why this colour cannot be ordered in the chosen size, in the customer's words; null when it can */
 export function colorProblem(garment: GarmentContext, color: GarmentColor): string | null {
-  const { variants, size, variantId } = garment
+  const { variants, variantId } = garment
+  const size = garment.counts ? null : garment.size
   if (!size) {
     // Any size will do. One reason stands for all of them, the most hopeful first
     const made = sizesOf(garment).map((s) => findVariant(variants, color.name, s))

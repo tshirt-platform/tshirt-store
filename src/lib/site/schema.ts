@@ -96,7 +96,14 @@ const site = z.object({
   selling: z.object({
     max_quantity: z.number().int().min(1).max(100_000).catch(D.selling.maxQuantity),
     per_page: z.number().int().min(1).max(200).catch(D.selling.perPage),
-  }).transform((s) => ({ maxQuantity: s.max_quantity, perPage: s.per_page })).catch(D.selling),
+    second_side_fee: z.number().int().min(0).catch(D.selling.secondSideFee),
+    name_fee: z.number().int().min(0).catch(D.selling.nameFee),
+    max_group: z.number().int().min(2).max(500).catch(D.selling.maxGroup),
+    group_deposit_from: z.number().int().min(0).catch(D.selling.groupDepositFrom),
+  }).transform((s) => ({
+    maxQuantity: s.max_quantity, perPage: s.per_page, secondSideFee: s.second_side_fee, nameFee: s.name_fee,
+    maxGroup: s.max_group, groupDepositFrom: s.group_deposit_from,
+  })).catch(D.selling),
   home: z.object({ sections: items(readSection).transform(onceEach) }).transform((h) => h.sections).catch(D.sections),
   design: z.unknown().transform(readDesign),
   texts: z.record(z.string(), z.unknown()).transform((t) => Object.fromEntries(Object.entries(t).filter((e): e is [string, string] => typeof e[1] === "string"))).catch({}),

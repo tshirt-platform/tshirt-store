@@ -9,9 +9,10 @@ import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { collectSides } from "@/lib/design/collect"
 import { clearDraft } from "@/lib/design/draft"
-import { buildCartMetadata, type UploadedSide } from "@/lib/design/save"
-import { newDesignId, uploadDesignFile, uploadDesignScene } from "@/lib/design/upload"
+import { buildCartMetadata } from "@/lib/design/save"
+import { uploadSides } from "@/lib/design/upload-sides"
 import { friendlyError } from "@/lib/errors"
+import { piecesOf, sizesGroup } from "@/lib/groups/sizes"
 import { capital, nounOf, printBrokenMessage, sizeText } from "@/lib/print/garment-words"
 import { t } from "@/lib/texts"
 
@@ -25,15 +26,18 @@ export function useSaveDesign() {
 
   const save = useCallback(async (pictureOf: (side: DesignSide) => Promise<Blob>) => {
     const state = useDesignStore.getState()
-    const { canvas, garment } = state
-    if (!canvas || !garment) return
+    const { canvas, garment: chosen } = state
+    if (!canvas || !chosen) return
+    // Several sizes of which one was filled in are an order like any other
+    const pieces = chosen.counts ? piecesOf(chosen) : []
+    const garment = pieces.length === 1 ? { ...chosen, ...pieces[0], counts: null } : chosen
 
     if (garment.printBroken) {
       toast.error(printBrokenMessage())
       return
     }
     const editing = garment.editLineItemId !== null
-    if (!garment.size || (!garment.variantId && !editing)) {
+    if (pieces.length < 2 && (!garment.size || (!garment.variantId && !editing))) {
       toast.error(
         garment.size && garment.variants.length > 0
           ? t("preview.buy.noVariant", { noun: capital(nounOf(garment.shirtType)), color: garment.color.name, size: sizeText(garment.size) })
@@ -52,23 +56,16 @@ export function useSaveDesign() {
         return
       }
 
-      const designId = newDesignId()
-      const uploaded: UploadedSide[] = []
-      for (const side of sides) {
-        const ref = { designId, side: side.side as DesignSide }
-        const [pngUrl, jsonUrl, previewUrl] = await Promise.all([
-          uploadDesignFile(side.png, { ...ref, kind: "png" }),
-          uploadDesignScene(side.json, ref),
-          uploadDesignFile(await pictureOf(side.side), { ...ref, kind: "jpg" }),
-        ])
-        uploaded.push({ side: side.side, pngUrl, jsonUrl, previewUrl })
-      }
-
-      const metadata = buildCartMetadata(garment, uploaded)
+      const uploaded = await uploadSides(sides, pictureOf)
+      const metadata = buildCartMetadata(pieces.length > 1 ? { ...garment, size: pieces[0].size } : garment, uploaded)
       useDesignStore.getState().setSavedDesign(metadata)
 
       const cart = useCartStore.getState()
-      if (garment.editLineItemId) {
+      if (pieces.length > 1) {
+        const id = crypto.randomUUID()
+        await cart.putGroup(id, sizesGroup(id, garment, uploaded))
+        toast.success(t("preview.buy.added"))
+      } else if (garment.editLineItemId) {
         await cart.replaceDesign(garment.editLineItemId, metadata as unknown as Record<string, unknown>)
         toast.success(t("preview.buy.updated"))
       } else {

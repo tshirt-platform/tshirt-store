@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { friendlyError, ShownError } from "@/lib/errors"
 import { t } from "@/lib/texts"
 import * as api from "./api"
+import { memberOf, withDesign } from "./groups"
 import { clampQuantity, itemCount, type CartLine } from "./line-item"
 import { typedCode } from "./totals"
 
@@ -25,6 +26,9 @@ interface CartState {
     quantity: number
     metadata: Record<string, unknown>
   }) => Promise<void>
+  /** A group as a whole, in place of what the cart had of it */
+  putGroup: (groupId: string, items: api.GroupItem[]) => Promise<void>
+  removeGroup: (groupId: string) => Promise<void>
   setQuantity: (lineId: string, quantity: number) => Promise<void>
   replaceDesign: (lineId: string, metadata: Record<string, unknown>) => Promise<void>
   remove: (lineId: string) => Promise<void>
@@ -116,6 +120,10 @@ export const useCartStore = create<CartState>((set, get) => {
     addDesign: ({ variantId, quantity, metadata }) =>
       mutate(null, null, (id) => api.addLine(id, { variantId, quantity: clampQuantity(quantity), metadata })),
 
+    putGroup: (groupId, items) => mutate(null, null, (id) => api.putGroup(id, groupId, items)),
+
+    removeGroup: (groupId) => mutate(groupId, null, (id) => api.removeGroup(id, groupId)),
+
     setQuantity: (lineId, quantity) => {
       const q = clampQuantity(quantity)
       return mutate(
@@ -129,6 +137,9 @@ export const useCartStore = create<CartState>((set, get) => {
       mutate(lineId, null, (id, cart) => {
         const line = cart.items.find((l) => l.id === lineId)
         if (!line) throw new ShownError(t("cart.error.gone"))
+        const group = memberOf(line)
+        // One design in many sizes: the new one is for all of them
+        if (group?.kind === "sizes") return api.putGroup(id, group.id, withDesign(cart.items, group.id, metadata))
         return api.updateLine(id, lineId, { quantity: line.quantity, metadata })
       }),
 

@@ -1,4 +1,5 @@
 import type { DesignSettings } from "./design"
+import type { Selling } from "./selling"
 
 export interface BrandColors {
   ink: string
@@ -70,7 +71,7 @@ export interface Site {
   menus: { header: MenuItem[]; footer: MenuItem[] }
   /** Working days until the shirt arrives; null when the shop promises none */
   delivery: { min: number; max: number } | null
-  selling: { maxQuantity: number; perPage: number }
+  selling: Selling & { perPage: number }
   sections: HomeSection[]
   design: DesignSettings
   /** Raw overrides of interface texts; lib/texts decides which are usable */

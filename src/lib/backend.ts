@@ -3,7 +3,7 @@ import { BackendError } from "@/lib/errors"
 import { readRefusal } from "@/lib/refusals"
 
 interface Ask {
-  method?: "GET" | "POST" | "DELETE"
+  method?: "GET" | "POST" | "PUT" | "DELETE"
   body?: object
   timeout?: number
 }

@@ -4,6 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import { DesignLightbox } from "@/components/cart/DesignLightbox"
 import { formatVND } from "@/lib/format"
+import { wearerText } from "@/lib/cart/groups"
 import { sideLabel } from "@/lib/cart/line-item"
 import type { TrackedItem, TrackedJob } from "@/lib/orders/api"
 import { jobLabel } from "@/lib/orders/status"
@@ -14,6 +15,8 @@ function OrderItem({ item, jobs }: { item: TrackedItem; jobs: TrackedJob[] }) {
   const [zoom, setZoom] = useState(false)
   const cover = item.designs[0]?.image_url ?? item.thumbnail
   const garment = [item.garment?.color_name, item.garment?.size && sizeText(item.garment.size)].filter(Boolean).join(" · ")
+
+  const who = item.group && wearerText(item.group)
 
   return (
     <li className="flex gap-3 py-4 first:pt-0 last:pb-0">
@@ -27,7 +30,8 @@ function OrderItem({ item, jobs }: { item: TrackedItem; jobs: TrackedJob[] }) {
         {cover && <Image src={cover} alt="" fill unoptimized sizes="80px" className="object-contain" />}
       </button>
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-semibold">{item.title}</p>
+        {who && <p className="font-semibold wrap-anywhere">{who}</p>}
+        <p className={who ? undefined : "font-semibold"}>{item.title}</p>
         {garment && <p className="text-muted-foreground text-sm">{garment}</p>}
         <p className="text-muted-foreground text-sm">
           {t("order.line.price", { count: item.quantity, price: formatVND(item.unit_price) })}

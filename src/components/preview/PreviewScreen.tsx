@@ -131,7 +131,7 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
         <div className="flex-1 lg:overflow-y-auto">
           <OrderPanel garment={garment} sides={preview.sides} offer={offer} onEdit={onBack} />
         </div>
-        <BuyBar garment={garment} tier={offer.tier} working={working} onAdd={() => void save(pictureOf)} />
+        <BuyBar garment={garment} sides={preview.sides.length} tier={offer.tier} working={working} onAdd={() => void save(pictureOf)} />
       </div>
     </div>
   )

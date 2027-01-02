@@ -89,6 +89,8 @@ export const useDesignStore = create<DesignStoreState>((set, get) => {
     setQuantity: (quantity) =>
       set(({ garment }) => (garment ? { garment: { ...garment, quantity: clampQuantity(quantity) } } : {})),
 
+    setCounts: (counts) => set(({ garment }) => (garment ? { garment: { ...garment, counts } } : {})),
+
     setSide: (side) =>
       show(async () => {
         const { canvas, garment, side: from } = get()

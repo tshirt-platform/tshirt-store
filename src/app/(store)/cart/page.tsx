@@ -3,12 +3,14 @@
 import { useEffect } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { CartGroupBlock } from "@/components/cart/CartGroupBlock"
 import { CartItem } from "@/components/cart/CartItem"
 import { CartSkeleton } from "@/components/cart/CartSkeleton"
 import { EmptyCart } from "@/components/cart/EmptyCart"
 import { OrderSummary } from "@/components/cart/OrderSummary"
 import { PlacedOrderNotice } from "@/components/cart/PlacedOrderNotice"
 import { useCartStore, selectItems } from "@/lib/cart/cart.store"
+import { blocksOf, isGroup } from "@/lib/cart/groups"
 import { friendlyError } from "@/lib/errors"
 import { t } from "@/lib/texts"
 
@@ -19,7 +21,7 @@ export default function CartPage() {
   const items = useCartStore(selectItems)
   const cart = useCartStore((s) => s.cart)
   const pending = useCartStore((s) => s.pending > 0)
-  const { hydrate, setQuantity, remove } = useCartStore.getState()
+  const { hydrate, setQuantity, remove, removeGroup } = useCartStore.getState()
 
   useEffect(() => {
     void useCartStore.getState().hydrate()
@@ -49,15 +51,26 @@ export default function CartPage() {
       {cart && items.length > 0 && (
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
           <ul className="space-y-3">
-            {items.map((line) => (
-              <CartItem
-                key={line.id}
-                line={line}
-                busy={busyLineId === line.id}
-                onQuantity={(q) => void run(setQuantity(line.id, q))}
-                onRemove={() => void run(remove(line.id))}
-              />
-            ))}
+            {blocksOf(items).map((block) =>
+              isGroup(block) ? (
+                <CartGroupBlock
+                  key={block.id}
+                  group={block}
+                  busyId={busyLineId}
+                  onQuantity={(id, q) => void run(setQuantity(id, q))}
+                  onRemove={(id) => void run(remove(id))}
+                  onRemoveGroup={() => void run(removeGroup(block.id))}
+                />
+              ) : (
+                <CartItem
+                  key={block.id}
+                  line={block}
+                  busy={busyLineId === block.id}
+                  onQuantity={(q) => void run(setQuantity(block.id, q))}
+                  onRemove={() => void run(remove(block.id))}
+                />
+              )
+            )}
           </ul>
           <OrderSummary cart={cart} pending={pending} />
         </div>
