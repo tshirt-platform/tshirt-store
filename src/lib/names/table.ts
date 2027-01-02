@@ -5,6 +5,9 @@ import type { NameRow } from "./types"
 /** What a column of a list holds */
 export type Column = "name" | "number" | "size" | "count" | "skip"
 
+/** So many rows at the top may be a title */
+const TITLES = 5
+
 /** The cells of one delimited text. Quotes hold delimiters, line breaks and doubled quotes, as Excel writes them */
 function cellsOf(text: string, delimiter: string): string[][] {
   const rows: string[][] = [[]]
@@ -34,8 +37,9 @@ function cellsOf(text: string, delimiter: string): string[][] {
 /** Cells pasted from a spreadsheet, or a CSV. Rows are made equally long, and empty ones left out */
 export function readTable(text: string): string[][] {
   const plain = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").normalize("NFC")
-  const [first = ""] = plain.split("\n")
-  const often = (d: string) => first.split(d).length
+  // A title above the list may have none
+  const first = plain.split("\n").slice(0, TITLES + 1)
+  const often = (d: string) => Math.max(...first.map((line) => line.split(d).length))
   const delimiter = plain.includes("\t") ? "\t" : often(";") > often(",") ? ";" : ","
   const rows = cellsOf(plain, delimiter).filter((r) => r.some(Boolean))
   const width = Math.max(0, ...rows.map((r) => r.length))
@@ -46,14 +50,12 @@ const bare = (text: string) => normalize(text).replace(/đ/g, "d").normalize("NF
 
 /** Without accents "Họ" is also the family name Hồ, and "Cỡ" the teacher Cô Lan: those two are headings only as they stand here */
 const HEADINGS: [Column, RegExp][] = [
-  ["skip", /^(stt|tt|no|so thu tu|so dien thoai|sdt|so dt|ten (lop|doi|truong|nhom)|ho (va )?(ten )?(dem|lot))$/],
+  ["skip", /^(stt|tt|no|so thu tu|so dien thoai|sdt|so dt|ten (lop|doi|truong|nhom)|ten thanh|ho (va )?(ten )?(dem|lot))$/],
   ["count", /^(so luong|sl|quantity|qty)( |$)/],
   ["size", /^((size|kich (co|thuoc))( .*)?|co( ao| so)?)$/],
   ["number", /^(so|number)( (ao|in|tren|mac|cau thu).*)?$/],
   ["name", /^((ten|ho ten|ho va ten|name)( .*)?)$/],
 ]
-/** So many rows at the top may be a title */
-const TITLES = 5
 /** More of one print than this is a slip, or a telephone number */
 const MOST_ALIKE = 50
 
@@ -71,13 +73,18 @@ export const sizeNamed = (text: string, sizes: string[]): string | null =>
   sizes.find((s) => sizeKey(s) === sizeKey(text)) ?? sizes.find((s) => /^\d+$/.test(text.trim()) && /^\d+\b/.exec(s)?.[0] === text.trim()) ?? null
 
 /** A line across the table, above it */
-const isTitle = (row: string[]): boolean => row.length > 1 && row.filter(Boolean).length === 1
+const isTitle = (row: string[]): boolean => {
+  const [only = "", ...more] = row.filter(Boolean)
+  return row.length > 1 && more.length === 0 && !/^(ten|ho ten|ho va ten|size|so ao)$/.test(bare(only))
+}
 
 /** Headings have no size and no number among them, as the row of a person has */
 const isHeading = (row: string[], sizes: string[]): boolean =>
-  !isTitle(row) && !row.some((c) => /^\d+$/.test(c) || (c !== "" && headingOf(c) === null && sizeNamed(c, sizes) !== null))
+  !isTitle(row) && !row.some((c) => /^\d+$/.test(c) || (c !== "" && sizeNamed(c, sizes) !== null))
 
-const isTotal = (row: string[]): boolean => /^tong (cong|so)/.test(bare(row.find(Boolean) ?? ""))
+/** With its accents: without them Tống Sơn is a total too */
+const isTotal = (row: string[], sizes: string[]): boolean =>
+  /^tổng( cộng| số)?( *:.*| áo| người| số lượng)?$/.test(normalize(row.find(Boolean) ?? "")) && !row.some((c) => c !== "" && sizeNamed(c, sizes) !== null)
 
 export interface ReadList {
   rows: string[][]
@@ -93,7 +100,7 @@ export function guessColumns(table: string[][], sizes: string[]): ReadList {
   // One word alone may be somebody's name: it only counts where headings are expected, right below the title
   const at = best > 1 ? known.indexOf(best) : known.findIndex((n, i) => n === 1 && table.slice(0, i).every(isTitle))
   const headings = headed[at] ?? []
-  const rows = table.slice(at + 1).filter((row) => !isTotal(row))
+  const rows = table.slice(at + 1).filter((row) => !isTotal(row, sizes))
   // Of two columns with the same heading the first counts
   const columns = (table[0] ?? []).map((_, i): Column => (headings[i] && headings.indexOf(headings[i]) === i ? headings[i] : "skip"))
   const cells = (i: number) => rows.map((r) => r[i]).filter(Boolean)
@@ -118,7 +125,7 @@ export function rowsFrom({ rows, columns }: ReadList, sizes: string[]): NameRow[
   return rows.flatMap((row) => {
     const asked = cell(row, "size")
     const size = asked ? sizeNamed(asked, sizes) : null
-    const pieces = Math.min(MOST_ALIKE, /^\d+$/.test(cell(row, "count")) ? Number(cell(row, "count")) : 1)
+    const pieces = Math.min(MOST_ALIKE, /^\d/.test(cell(row, "count")) ? Number.parseInt(cell(row, "count"), 10) : 1)
     return Array.from({ length: pieces }, () =>
       newRow({ name: cell(row, "name"), number: cell(row, "number"), size, ...(asked && !size ? { unknownSize: asked } : {}) }))
   })

@@ -96,7 +96,7 @@ export function ImportList({ fields, garment, onRows, onClose }: Props) {
         </>
       )}
       <div className="flex gap-2.5">
-        <button type="button" disabled={!read || !usable} onClick={() => onRows(rows)} className="min-h-12 flex-1 bg-ink px-3 font-semibold text-white disabled:bg-ink-2">
+        <button type="button" disabled={!usable || rows.length === 0} onClick={() => onRows(rows)} className="min-h-12 flex-1 bg-ink px-3 font-semibold text-white disabled:bg-ink-2">
           {read ? t("names.import.take", { count: rows.length }) : t("names.import.takeNone")}
         </button>
         <button type="button" onClick={onClose} className="inked min-h-12 bg-white px-4 font-semibold hover:bg-sun">{t("names.import.close")}</button>

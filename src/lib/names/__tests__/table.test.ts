@@ -39,6 +39,20 @@ describe("a pasted list", () => {
     for (const name of ["Sò", "Cơ", "Tên Khánh"]) expect(read(`${name}\tM\nAn\tL`)[0]).toEqual([name, "", "M", undefined])
   })
 
+  it("loses nobody called Tống, and nobody whose size is written out", () => {
+    expect(read("Tống Công Minh\tM\nAn\tL").map(([n]) => n)).toEqual(["Tống Công Minh", "An"])
+    expect(read("Họ tên\tSize\nTống Sơn\tM\nTống Số\tL\nAn\tL").map(([n]) => n)).toEqual(["Tống Sơn", "Tống Số", "An"])
+    expect(read("An\tSize M\nBình\tSize L")).toEqual([["An", "", "M", undefined], ["Bình", "", "L", undefined]])
+    expect(read("An\tSize 1\nBình\tSize 2", ["Size 1", "Size 2"])).toEqual([["An", "", "Size 1", undefined], ["Bình", "", "Size 2", undefined]])
+  })
+
+  it("reads quantities with a unit, a lone heading, a saint's name and a CSV below a title", () => {
+    expect(read("Tên\tSL\tSize\nAn\t2 cái\tM")).toHaveLength(2)
+    expect(read("Họ tên\t\nAn\tM")).toEqual([["An", "", "M", undefined]])
+    expect(read("Tên thánh\tHọ tên\tSize\nMaria\tAn\tM")[0][0]).toBe("An")
+    expect(read("Danh sách lớp\nTên;Số;Size\nAn;7;M\nTổng;;")).toEqual([["An", "7", "M", undefined]])
+  })
+
   it("leaves out years, totals and who wants none", () => {
     expect(read("Họ tên\tNăm sinh\tSize\tSố lượng\nAn\t2010\tM\t1\nChi\t2011\tS\t0\nTổng cộng\t\t\t1")).toEqual([["An", "", "M", undefined]])
   })
