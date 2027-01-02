@@ -31,6 +31,11 @@ describe("toVariantChoices", () => {
     expect(variants[1]).toEqual({ id: "black_m", color: "Đen", size: "M", price: null })
   })
 
+  it.each([["Màu", "Kích thước"], ["màu sắc", "Cỡ"], ["Màu".normalize("NFD"), "kích cỡ"], ["Colour", "Sizes"]])("knows the options as %s and %s", (color, size) => {
+    const named = { ...product, options: [{ id: "o_color", title: color }, { id: "o_size", title: size }] }
+    expect(toVariantChoices(named)).toEqual(variants)
+  })
+
   it("copes with missing data", () => {
     expect(toVariantChoices({})).toEqual([])
     expect(toVariantChoices({ variants: [{ id: "v" }] })).toEqual([{ id: "v", color: null, size: null, price: null }])
@@ -40,6 +45,7 @@ describe("toVariantChoices", () => {
 describe("findVariant", () => {
   it("ignores case and surrounding space, and returns null for a combination that is not sold", () => {
     expect(findVariant(variants, " đen ", "m")?.id).toBe("black_m")
+    expect(findVariant(variants, "Trắng".normalize("NFD"), "M")?.id).toBe("white_m")
     expect(findVariant(variants, "Đen", "L")).toBeNull()
   })
 
