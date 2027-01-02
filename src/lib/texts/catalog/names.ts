@@ -25,6 +25,8 @@ export const names = [
     "names.import.empty": "Không thấy dòng nào. Hãy chọn cả các ô có tên, số và size rồi dán lại.",
     "names.import.columns": "Mỗi cột là gì? Sửa lại nếu đoán sai.",
     "names.import.column": ["Cột {number}", "Lời đọc cho người dùng trình đọc màn hình"],
+    "names.import.head": ["Dòng tiêu đề, không tính là người: {row}", "{row} là dòng đầu của danh sách khách dán"],
+    "names.import.headIsPerson": "Đây là một người",
     "names.import.take": "Thêm {count} người",
     "names.import.takeNone": "Thêm vào danh sách",
     "names.import.close": "Đóng",

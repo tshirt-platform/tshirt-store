@@ -73,6 +73,14 @@ export function ImportList({ fields, garment, onRows, onClose }: Props) {
       {read && (
         <>
           <p className="text-[15px]">{t("names.import.columns")}</p>
+          {read.head && (
+            <p className="bg-stage px-3 py-2 text-[15px]">
+              {t("names.import.head", { row: read.head.filter(Boolean).join(" | ") })}{" "}
+              <button type="button" onClick={() => setRead((now) => now?.head ? { ...now, head: null, rows: [now.head, ...now.rows] } : now)} className="min-h-11 font-semibold underline underline-offset-4">
+                {t("names.import.headIsPerson")}
+              </button>
+            </p>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[15px]">
               <thead>

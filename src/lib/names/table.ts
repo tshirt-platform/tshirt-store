@@ -50,7 +50,7 @@ const bare = (text: string) => normalize(text).replace(/đ/g, "d").normalize("NF
 
 /** Without accents "Họ" is also the family name Hồ, and "Cỡ" the teacher Cô Lan: those two are headings only as they stand here */
 const HEADINGS: [Column, RegExp][] = [
-  ["skip", /^(stt|s t t|s tt|tt|no|so thu tu|so dien thoai|sdt|so dt|ten (lop|doi|truong|nhom)|ten thanh|ho (va )?(ten )?(dem|lot)|(size|co|kich (co|thuoc)) quan.*)$/],
+  ["skip", /^(stt|s t t|s tt|tt|no|so thu tu|so dien thoai|sdt|so dt|ten (lop|doi|truong|nhom)|ten thanh|quan|ho (va )?(ten )?(dem|lot)|(size|co|kich (co|thuoc)) quan.*)$/],
   ["count", /^(so luong|s luong|sl|quantity|qty)( |$)/],
   ["size", /^((size|kich (co|thuoc))( ao .*|( (ao|so|co|dat|mac|nam|nu|cm|\d+|\d?x*[sml]))*)|co( ao| so)?)$/],
   ["number", /^((so|number)( (ao|in|tren|mac|cau thu|lung|sau).*)?|s ao|ao so|jersey (no|number))$/],
@@ -78,19 +78,23 @@ const isTitle = (row: string[]): boolean => {
   return row.length > 1 && more.length === 0 && !/^(ten|ho ten|ho va ten|size|so ao)$/.test(bare(only))
 }
 
-/** One size as people write it, whether this product is made in it or not. "S.T.T" and "Size (S, M, L)" are headings */
-const ONE_SIZE = /^((size|cỡ|co|kích cỡ|kích thước) +)?(\d+|\d?x*[sml])(?=$|[ (])(?![ ,/()]+(\d+|\d?x*[sml])\b)/
+/** The word for a size, whether this product is made in it or not */
+const SIZE_WORD = /(^| )(\d+|\d?x*[sml])( |$)/
+const SURE = /^(ten|ten in( ao)?|ho ten|ho va ten)$/
 
-/** Headings have no size and no number among them, as the row of a person has, or are plain enough without that */
+/** A size or a number in a row means that it is a person's, unless it has a heading nobody could mistake */
 const isHeading = (row: string[], sizes: string[]): boolean =>
   !isTitle(row) && (row.map(headingOf).filter((h) => h !== null && h !== "size").length > 1 ||
-    !row.some((c) => c !== "" && (ONE_SIZE.test(normalize(c)) || sizeNamed(c, sizes) !== null)))
+    row.some((c) => SURE.test(bare(c))) ||
+    !row.some((c) => c !== "" && (SIZE_WORD.test(bare(c)) || sizeNamed(c, sizes) !== null)))
 
 /** With its accents: without them Tống Sơn is a total too */
 const isTotal = (row: string[], sizes: string[]): boolean =>
   /^tổng( cộng| số)?( *:.*| áo| người| số lượng)?$/.test(normalize(row.find(Boolean) ?? "")) && !row.some((c) => c !== "" && sizeNamed(c, sizes) !== null)
 
 export interface ReadList {
+  /** The row that was taken for the headings. It is shown, since it may be somebody after all */
+  head: string[] | null
   rows: string[][]
   columns: Column[]
 }
@@ -105,7 +109,9 @@ export function guessColumns(table: string[][], sizes: string[]): ReadList {
   const at = best > 1 ? known.indexOf(best) : known.findIndex((n, i) => n === 1 && table.slice(0, i).every(isTitle))
   const headings = headed[at] ?? []
   const rows = table.slice(at + 1).filter((row) => !isTotal(row, sizes))
-  // Of two columns with the same heading the first counts
+  // Of two columns with the same heading the first counts; a mere "Số" beside "Số áo" is that of the row
+  const named = (table[at] ?? []).map(bare)
+  if (named.includes("so ao")) headings.forEach((h, i) => h === "number" && named[i] === "so" && (headings[i] = "skip"))
   const columns = (table[0] ?? []).map((_, i): Column => (headings[i] && headings.indexOf(headings[i]) === i ? headings[i] : "skip"))
   const cells = (i: number) => rows.map((r) => r[i]).filter(Boolean)
   const most = (i: number, test: (cell: string) => boolean) => cells(i).length > 0 && cells(i).filter(test).length >= cells(i).length * 0.6
@@ -120,14 +126,16 @@ export function guessColumns(table: string[][], sizes: string[]): ReadList {
   // 1, 2, 3… in front of a list only counts the rows
   const counts = (i: number) => {
     const list = /^\d+$/.test(rows[0]?.[i] ?? "") ? rows : rows.slice(1)
-    return list.length > 1 && list.every((r, n) => r[i] === String(n + 1))
+    // A part of a longer list may begin anywhere
+    const from = i === 0 ? Number(list[0]?.[i]) : 1
+    return list.length > 1 && list.every((r, n) => /^\d+$/.test(r[i]) && Number(r[i]) === from + n)
   }
   // Numbers under a heading nobody knows are a year or a telephone number
   if (at < 0) give("number", numeric.find((i) => !counts(i)) ?? numeric.find((i) => i > 0))
-  return { rows, columns }
+  return { head: table[at] ?? null, rows, columns }
 }
 
-export function rowsFrom({ rows, columns }: ReadList, sizes: string[]): NameRow[] {
+export function rowsFrom({ rows, columns }: Omit<ReadList, "head">, sizes: string[]): NameRow[] {
   const cell = (row: string[], column: Column) => (columns.includes(column) ? row[columns.indexOf(column)] : "")
   return rows.flatMap((row) => {
     const asked = cell(row, "size")

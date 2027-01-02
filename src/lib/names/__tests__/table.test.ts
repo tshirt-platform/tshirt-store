@@ -69,6 +69,24 @@ describe("a pasted list", () => {
     expect(read(`STT\tHọ tên\tSố áo\t${size}\n1\tAn\t7\tM\n2\tBình\t9\tL`).map(([n, no]) => [n, no])).toEqual([["An", "7"], ["Bình", "9"]])
   })
 
+  it.each(["Size: XXL", "Size M-nữ", "Size M/nữ", "Size 5-6", "size nam XL"])("keeps a first person with the size written %s", (size) => {
+    expect(read(`An\t${size}\nBình\tL`)).toHaveLength(2)
+    expect(read(`DANH SÁCH\t\nAn\t${size}\nBình\tL`).map(([n]) => n)).toContain("An")
+  })
+
+  it("prints no row count, however it is written, and no size of trousers", () => {
+    const people = [["An", "7", "M", undefined], ["Bình", "9", "L", undefined]]
+    expect(read("01\tAn\t7\tM\n02\tBình\t9\tL")).toEqual(people)
+    expect(read("5\tAn\t7\tM\n6\tBình\t9\tL")).toEqual(people)
+    expect(read("Số\tHọ tên\tSố áo\tSize\n1\tAn\t7\tM\n2\tBình\t9\tL")).toEqual(people)
+    expect(read("Họ tên\tQuần\tÁo\nAn\tM\tL")).toEqual([["An", "", "L", undefined]])
+  })
+
+  it("says which row it took for the headings", () => {
+    expect(guessColumns(readTable("Họ tên\tSize\nAn\tM"), SIZES).head).toEqual(["Họ tên", "Size"])
+    expect(guessColumns(readTable("An\tM\nBình\tL"), SIZES).head).toBeNull()
+  })
+
   it("reads quantities with a unit, a lone heading, a saint's name and a CSV below a title", () => {
     expect(read("Tên\tSL\tSize\nAn\t2 cái\tM")).toHaveLength(2)
     expect(read("Họ tên\t\nAn\tM")).toEqual([["An", "", "M", undefined]])
