@@ -29,6 +29,9 @@ export const chrome = [
     "meta.design": "Thiết kế",
     "meta.family": "Áo nhóm, mỗi người một hình",
   }),
+  group("Băng báo", {
+    "announcement.label": ["Thông báo của cửa hàng", "Lời đọc cho người dùng trình đọc màn hình. Chữ trên băng sửa ở Nội dung > Băng báo"],
+  }),
   group("Khi tạm ngừng nhận đơn", {
     "closed.notice": ["Cửa hàng đang tạm ngừng nhận đơn.", "Chỉ hiện khi bạn không ghi lời nhắn riêng lúc đóng cửa hàng"],
     "closed.still": "Bạn vẫn thiết kế và lưu lại được.",

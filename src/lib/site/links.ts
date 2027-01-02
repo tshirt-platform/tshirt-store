@@ -39,6 +39,10 @@ export function liveLinks(links: MenuItem[], site: Pick<Site, "sections" | "page
   })
 }
 
+/** What the shop announces, without a link that leads nowhere just now */
+export const liveAnnouncement = ({ announcement: bar, ...site }: Pick<Site, "announcement" | "sections" | "pages">) =>
+  bar && { ...bar, link: bar.link && (liveLinks([bar.link], site, true)[0] ?? null) }
+
 const PROFILE = { facebook: "https://www.facebook.com/", instagram: "https://www.instagram.com/", tiktok: "https://www.tiktok.com/@", zalo: "https://zalo.me/" }
 
 /** The shop may write a whole address, a name with or without @, or for Zalo a phone number */

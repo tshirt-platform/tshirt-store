@@ -18,6 +18,7 @@ describe("refusalText", () => {
     expect(refusalText({ code: "ai_brand", values: { brand: "Nike" } })).toContain("“Nike”")
     expect(refusalText({ code: "ai_prompt_long", values: { count: 400 } })).toContain("400")
     expect(refusalText({ code: "too_many_of_one", values: { most: 20 } })).toContain("20")
-    for (const code of ["ai_brand", "ai_prompt_long", "too_many_of_one"]) expect(refusalText({ code })).toBeNull()
+    expect(refusalText({ code: "discount_minimum", values: { from: 300000, missing: 101000 } })).toMatch(/300\.000.*101\.000/)
+    for (const code of ["ai_brand", "ai_prompt_long", "too_many_of_one", "discount_minimum"]) expect(refusalText({ code })).toBeNull()
   })
 })

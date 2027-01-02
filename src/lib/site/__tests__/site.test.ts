@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_SITE } from "../defaults"
+import { liveAnnouncement } from "../links"
 import { readSite } from "../schema"
 
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_MEDUSA_URL: "http://backend.internal:9000", NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: "pk_test" } }))
@@ -57,6 +58,20 @@ describe("readSite", () => {
     const read = readSite(shop("A", { home: { sections } })).sections
     expect(read.map((s) => `${s.type} ${s.visible}`)).toEqual(["closing true", "custom true", "prices false"])
     expect(read[1]).toMatchObject({ button: null, image: null })
+  })
+
+  it("shows an announcement without a link that cannot be used or leads nowhere", () => {
+    const bar = (link_href: unknown, more: object = {}) =>
+      liveAnnouncement(readSite(shop("A", { announcement: { text: "Giảm 10%", link_label: "Xem", link_href }, ...more })))
+    const plain = { text: "Giảm 10%", link: null }
+    expect(bar("/products")).toEqual({ text: "Giảm 10%", link: { label: "Xem", href: "/products" } })
+    expect(bar("javascript:alert(1)")).toEqual(plain)
+    expect(bar("/trang/tet")).toEqual(plain)
+    expect(bar("/trang/tet", { pages: [{ slug: "tet", title: "Tết" }] })?.link?.href).toBe("/trang/tet")
+    expect(bar("")).toEqual(plain)
+    expect(readSite(shop("A", { announcement: null })).announcement).toBeNull()
+    expect(readSite(shop("A", { announcement: { text: " " } })).announcement).toBeNull()
+    expect(readSite(shop("A")).announcement).toBeNull()
   })
 
   it("does not take an answer without a site for an empty one", () => {

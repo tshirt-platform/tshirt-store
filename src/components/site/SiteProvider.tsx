@@ -5,10 +5,15 @@ import { usePathname } from "next/navigation"
 import { fetchShopState, type ShopState } from "@/lib/site/client-state"
 import { setDesignSettings } from "@/lib/site/design"
 import { setSelling } from "@/lib/site/selling"
-import type { ShopStatus } from "@/lib/site/types"
+import type { Announcement, ShopStatus } from "@/lib/site/types"
 import { setOverrides } from "@/lib/texts/overrides"
 
 const Status = createContext<ShopStatus>({ open: true, notice: "" })
+
+const Bar = createContext<Announcement | null>(null)
+
+/** What the shop announces above its pages just now */
+export const useAnnouncement = (): Announcement | null => useContext(Bar)
 
 /** Whether the shop takes orders, and what it says about it when not */
 export const useShopStatus = (): ShopStatus => useContext(Status)
@@ -30,6 +35,7 @@ const FRESH_MS = 30_000
 export function SiteProvider({ state, children }: { state: ShopState; children: ReactNode }) {
   const [given, setGiven] = useState<ShopState | null>(null)
   const [status, setStatus] = useState(state.status)
+  const [announcement, setAnnouncement] = useState(state.announcement)
   const path = usePathname()
   const askedAt = useRef(0)
 
@@ -37,6 +43,7 @@ export function SiteProvider({ state, children }: { state: ShopState; children: 
   if (given !== state) {
     setGiven(state)
     setStatus(state.status)
+    setAnnouncement(state.announcement)
     // On the server they are in use already, for every visitor alike
     if (typeof window !== "undefined") apply(state)
   }
@@ -54,6 +61,7 @@ export function SiteProvider({ state, children }: { state: ShopState; children: 
       if (!fresh || left.signal.aborted) return
       apply(fresh)
       setStatus(fresh.status)
+      setAnnouncement(fresh.announcement)
     }
     void ask()
     document.addEventListener("visibilitychange", ask)
@@ -63,5 +71,5 @@ export function SiteProvider({ state, children }: { state: ShopState; children: 
     }
   }, [path])
 
-  return <Status value={status}>{children}</Status>
+  return <Status value={status}><Bar value={announcement}>{children}</Bar></Status>
 }

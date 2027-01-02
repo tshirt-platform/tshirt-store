@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { formatVND } from "@/lib/format"
 import { t } from "@/lib/texts"
 
 /** Why the backend would not do something: a code that stays the same, its own message, and what the text needs to know */
@@ -37,6 +38,8 @@ const TEXTS: Record<string, Words> = {
   discount_shipping: () => t("discount.error.shipping"),
   discount_email: () => t("discount.error.email"),
   discount_not_met: () => t("discount.error.notMet"),
+  discount_minimum: ({ from, missing }) =>
+    typeof from === "number" && typeof missing === "number" ? t("discount.error.minimum", { from: formatVND(from), missing: formatVND(missing) }) : null,
   discount_better: () => t("discount.error.better"),
   discount_changed: () => t("checkout.error.discount"),
 

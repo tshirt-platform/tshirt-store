@@ -157,6 +157,7 @@ Helpers: `src/lib/design/upload.ts` (`uploadDesignFile`, `fetchDesignScene`).
   `shade` for lines and words on a light shirt. Ink choices and cloth are not brand colours
 - `display` and `poster` headings use the shop's font; `--font-display` stays Big Shoulders, which words are printed in
 - Words of any length: `headingSize` and `posterLines` in `fit-text.ts`. Links typed by a shop: `SiteLink`, `safeHref`, `liveLinks`. JSON-LD: `JsonLd`
+- The bar above the pages: `AnnouncementBar`. The backend sends it only within its dates; `liveAnnouncement` drops a link that leads nowhere
 - Closed shop: `useShopStatus()` and `ClosedNote`. Designing and saving go on, ordering does not (the backend refuses it too)
 - Pages are at `/trang/[slug]`. `lib/markdown` makes data of markdown, never HTML. Its time has to grow
   with the text, not its square (`work.steps` in the tests)

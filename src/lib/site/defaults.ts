@@ -43,6 +43,7 @@ const SECTIONS: HomeSection[] = [
 export const DEFAULT_SITE: Site = {
   brand: { name: "Cửa hàng áo in", tagline: "", logo: null, favicon: null, shareImage: null, colors: DEFAULT_COLORS, headingFont: "big-shoulders" },
   status: { open: true, notice: "" },
+  announcement: null,
   contact: { phone: "", email: "", zalo: "", facebook: "", instagram: "", tiktok: "", address: "", hours: "", company: "", tax_code: "" },
   seo: {
     title: "Tự thiết kế áo theo ý bạn",
