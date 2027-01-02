@@ -50,10 +50,10 @@ const bare = (text: string) => normalize(text).replace(/đ/g, "d").normalize("NF
 
 /** Without accents "Họ" is also the family name Hồ, and "Cỡ" the teacher Cô Lan: those two are headings only as they stand here */
 const HEADINGS: [Column, RegExp][] = [
-  ["skip", /^(stt|tt|no|so thu tu|so dien thoai|sdt|so dt|ten (lop|doi|truong|nhom)|ten thanh|ho (va )?(ten )?(dem|lot))$/],
-  ["count", /^(so luong|sl|quantity|qty)( |$)/],
-  ["size", /^(size|kich (co|thuoc)|co)( ao| so| quan)?(( (\d+|\d?x*[sml])){2,})?$/],
-  ["number", /^(so|number)( (ao|in|tren|mac|cau thu).*)?$/],
+  ["skip", /^(stt|s t t|s tt|tt|no|so thu tu|so dien thoai|sdt|so dt|ten (lop|doi|truong|nhom)|ten thanh|ho (va )?(ten )?(dem|lot)|(size|co|kich (co|thuoc)) quan.*)$/],
+  ["count", /^(so luong|s luong|sl|quantity|qty)( |$)/],
+  ["size", /^((size|kich (co|thuoc))( ao .*|( (ao|so|co|dat|mac|nam|nu|cm|\d+|\d?x*[sml]))*)|co( ao| so)?)$/],
+  ["number", /^((so|number)( (ao|in|tren|mac|cau thu|lung|sau).*)?|s ao|ao so|jersey (no|number))$/],
   ["name", /^((ten|ho ten|ho va ten|name)( .*)?)$/],
 ]
 /** More of one print than this is a slip, or a telephone number */
@@ -78,12 +78,13 @@ const isTitle = (row: string[]): boolean => {
   return row.length > 1 && more.length === 0 && !/^(ten|ho ten|ho va ten|size|so ao)$/.test(bare(only))
 }
 
-/** One size, whether this product is made in it or not. "Size (S, M, L)" names several and is a heading */
-const ONE_SIZE = /^((size|co|kich (co|thuoc)) )?(\d+|\d?x*[sml])(?! (\d+|\d?x*[sml])( |$))( |$)/
+/** One size as people write it, whether this product is made in it or not. "S.T.T" and "Size (S, M, L)" are headings */
+const ONE_SIZE = /^((size|cỡ|co|kích cỡ|kích thước) +)?(\d+|\d?x*[sml])(?=$|[ (])(?![ ,/()]+(\d+|\d?x*[sml])\b)/
 
-/** Headings have no size and no number among them, as the row of a person has */
+/** Headings have no size and no number among them, as the row of a person has, or are plain enough without that */
 const isHeading = (row: string[], sizes: string[]): boolean =>
-  !isTitle(row) && !row.some((c) => c !== "" && (ONE_SIZE.test(bare(c)) || sizeNamed(c, sizes) !== null))
+  !isTitle(row) && (row.map(headingOf).filter((h) => h !== null && h !== "size").length > 1 ||
+    !row.some((c) => c !== "" && (ONE_SIZE.test(normalize(c)) || sizeNamed(c, sizes) !== null)))
 
 /** With its accents: without them Tống Sơn is a total too */
 const isTotal = (row: string[], sizes: string[]): boolean =>
@@ -117,7 +118,10 @@ export function guessColumns(table: string[][], sizes: string[]): ReadList {
   give("name", free().find((i) => most(i, (c) => /\p{L}/u.test(c))))
   const numeric = free().filter((i) => most(i, (c) => /^\d{1,4}$/.test(c)))
   // 1, 2, 3… in front of a list only counts the rows
-  const counts = (i: number) => rows.length > 1 && rows.every((r, n) => r[i] === String(n + 1))
+  const counts = (i: number) => {
+    const list = /^\d+$/.test(rows[0]?.[i] ?? "") ? rows : rows.slice(1)
+    return list.length > 1 && list.every((r, n) => r[i] === String(n + 1))
+  }
   // Numbers under a heading nobody knows are a year or a telephone number
   if (at < 0) give("number", numeric.find((i) => !counts(i)) ?? numeric.find((i) => i > 0))
   return { rows, columns }

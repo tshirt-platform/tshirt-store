@@ -58,6 +58,17 @@ describe("a pasted list", () => {
     expect(read("Tên;Size;Ghi chú\nAn;M;giao sớm, gọi trước, tầng 3, cổng B")).toEqual([["An", "", "M", undefined]])
   })
 
+  it("does not print the count of rows under S.T.T, and takes the size of the shirt, not of the trousers", () => {
+    for (const first of ["S.T.T", "S.TT", "STT"]) expect(read(`${first}\tHọ tên\tSố áo\tSize\n1\tAn\t7\tM\n2\tBình\t9\tL`)).toEqual([["An", "7", "M", undefined], ["Bình", "9", "L", undefined]])
+    expect(read("Họ tên\tSize quần\tSize áo\nAn\tXL\tM")).toEqual([["An", "", "M", undefined]])
+    expect(read("Họ tên\tSize áo thun\nAn\t110", ["110", "120"])).toEqual([["An", "", "110", undefined]])
+    expect(read("Cô Năm\tM\nAn\tL").map(([n]) => n)).toEqual(["Cô Năm", "An"])
+  })
+
+  it.each(["Size 2026", "Size (M)"])("knows the headings next to %s, and prints no row count", (size) => {
+    expect(read(`STT\tHọ tên\tSố áo\t${size}\n1\tAn\t7\tM\n2\tBình\t9\tL`).map(([n, no]) => [n, no])).toEqual([["An", "7"], ["Bình", "9"]])
+  })
+
   it("reads quantities with a unit, a lone heading, a saint's name and a CSV below a title", () => {
     expect(read("Tên\tSL\tSize\nAn\t2 cái\tM")).toHaveLength(2)
     expect(read("Họ tên\t\nAn\tM")).toEqual([["An", "", "M", undefined]])
