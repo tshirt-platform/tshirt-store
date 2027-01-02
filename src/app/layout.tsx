@@ -3,6 +3,7 @@ import { SiteProvider } from "@/components/site/SiteProvider"
 import { Toaster } from "@/components/ui/sonner"
 import { env } from "@/lib/env"
 import { fontClasses, headingVariables } from "@/lib/site/fonts"
+import { liveAnnouncement } from "@/lib/site/links"
 import { pageMetadata } from "@/lib/site/metadata"
 import { cssVariables, paletteOf } from "@/lib/site/palette"
 import { getSite } from "@/lib/site/site"
@@ -28,12 +29,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const { brand, status, texts, selling, design } = await getSite()
+  const site = await getSite()
+  const { brand, status, texts, selling, design } = site
   const look = { ...cssVariables(brand.colors), ...headingVariables(brand.headingFont), colorScheme: paletteOf(brand.colors).dark ? "dark" : "light" }
   return (
     <html lang="vi" style={look} className={`${fontClasses} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <SiteProvider state={{ status, texts: usableOverrides(texts), selling, design }}>
+        <SiteProvider state={{ status, announcement: liveAnnouncement(site), texts: usableOverrides(texts), selling, design }}>
           {children}
           <Toaster />
         </SiteProvider>

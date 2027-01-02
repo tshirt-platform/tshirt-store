@@ -86,6 +86,8 @@ const site = z.object({
     heading_font: words(D.brand.headingFont),
   }).transform(({ logo_url, favicon_url, share_image_url, heading_font, ...rest }) => ({ ...rest, logo: logo_url, favicon: favicon_url, shareImage: share_image_url, headingFont: heading_font })).catch(D.brand),
   status: z.object({ open: z.boolean().catch(true), notice: words() }).catch(D.status),
+  announcement: z.object({ text: z.string().trim().min(1).max(500), link_label: z.unknown(), link_href: z.unknown() })
+    .transform((a) => ({ text: a.text, link: readMenuItem({ label: a.link_label, href: a.link_href }) })).nullable().catch(null),
   contact: contact.catch(D.contact),
   seo: z.object({ title: words(), description: words() }).catch(D.seo),
   menus: z.object({

@@ -30,6 +30,12 @@ export interface ShopStatus {
   notice: string
 }
 
+/** The bar above the pages. The backend only sends it while it is to be seen */
+export interface Announcement {
+  text: string
+  link: MenuItem | null
+}
+
 export const CONTACT_FIELDS = ["phone", "email", "zalo", "facebook", "instagram", "tiktok", "address", "hours", "company", "tax_code"] as const
 export type Contact = Record<(typeof CONTACT_FIELDS)[number], string>
 
@@ -66,6 +72,7 @@ export interface ContentPage {
 export interface Site {
   brand: Brand
   status: ShopStatus
+  announcement: Announcement | null
   contact: Contact
   seo: { title: string; description: string }
   menus: { header: MenuItem[]; footer: MenuItem[] }

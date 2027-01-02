@@ -56,6 +56,7 @@ export const cart = [
     "discount.error.shipping": "Mã này giảm phí vận chuyển. Hãy nhập ở bước thanh toán, sau khi chọn cách giao hàng.",
     "discount.error.email": "Mỗi khách chỉ dùng mã này được một số lần. Hãy điền email ở bước thanh toán rồi nhập lại mã.",
     "discount.error.notMet": "Đơn hàng chưa đủ điều kiện dùng mã này.",
+    "discount.error.minimum": ["Mã này dùng cho đơn từ {from}. Giỏ hàng còn thiếu {missing}.", "Khi mã có đơn tối thiểu. Tính theo giá áo, chưa giảm và chưa gồm phí giao hàng"],
     "discount.error.better": ["Giỏ hàng đang được giảm theo số lượng nhiều hơn mã này. Cửa hàng chỉ tính một mức giảm có lợi hơn cho bạn.", "Khi bạn không cho dùng mã chung với giảm theo số lượng"],
   }),
   group("Giảm giá khi mua nhiều", {
