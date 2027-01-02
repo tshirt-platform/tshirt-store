@@ -66,7 +66,10 @@ export default function SelectionPanel({ object }: { object: ObjectInfo }) {
 
       {object.text ? (
         <>
-          <div className={pane("words")}><WordsControl object={object} /></div>
+          <div className={pane("words")}>
+            <WordsControl object={object} />
+            {object.fills && <p className="pt-1.5 text-[13px] text-ink-2">{t("names.frame.sample")}</p>}
+          </div>
           <div className={pane("font")}><FontControl object={object} /></div>
           <div className={pane("ink")}><InkControl key={object.id} object={object} fabric={fabric} /></div>
           <div className={pane("style")}><StyleControls object={object} /></div>

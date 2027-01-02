@@ -12,6 +12,7 @@ import { ShippingChoices } from "@/components/checkout/ShippingChoices"
 import { ClosedNote } from "@/components/site/ClosedShop"
 import { useShopStatus } from "@/components/site/SiteProvider"
 import { useCartStore, selectItems } from "@/lib/cart/cart.store"
+import { paidAheadFrom } from "@/lib/cart/groups"
 import { cartTotals } from "@/lib/cart/totals"
 import { placeOrder } from "@/lib/checkout/api"
 import type { CheckoutFormValues } from "@/lib/checkout/schema"
@@ -35,7 +36,8 @@ export default function CheckoutPage() {
 
   const delivery = useDelivery()
   const [email, setEmail] = useState<string | null>(null)
-  const pay = usePaymentOptions()
+  const paidAhead = paidAheadFrom(items)
+  const pay = usePaymentOptions(paidAhead !== null)
   const { open: taking } = useShopStatus()
   const [submitting, setSubmitting] = useState(false)
   // Once the order exists the cart is emptied; that must not bounce the customer back to /cart
@@ -125,6 +127,7 @@ export default function CheckoutPage() {
             )}
             {!pay.options && !pay.error && <p className="text-muted-foreground text-sm">{t("checkout.payment.loading")}</p>}
             {pay.options?.length === 0 && <p className="text-sm text-destructive">{t("checkout.payment.none")}</p>}
+            {pay.withoutCash && paidAhead !== null && total !== 0 && <p className="bg-sun px-3 py-2.5 text-[15px]">{t("group.payAhead", { from: paidAhead })}</p>}
             {total === 0 && <p className="text-sm">{t("checkout.payment.free")}</p>}
             {pay.options && total !== 0 && <PaymentMethods options={pay.options} value={pay.chosen?.id ?? null} onChange={pay.choose} total={total} />}
           </section>

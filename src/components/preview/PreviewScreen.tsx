@@ -7,15 +7,18 @@ import { printableSides, type DesignSide } from "@tshirt-platform/shared"
 import type { Preview } from "@/hooks/usePreview"
 import { useSaveDesign } from "@/hooks/useSaveDesign"
 import { finishedPicture } from "@/hooks/useServerPicture"
+import { fieldsOf } from "@/lib/names/fields"
 import { closestView, viewsFor, type PreviewView } from "@/lib/design/preview-views"
 import { drawPhoto } from "@/lib/mockup/photo"
 import type { GarmentContext } from "@/lib/print/garment"
 import { capital, nounOf } from "@/lib/print/garment-words"
 import { useDesignStore } from "@/lib/store/design.store"
+import { useEditorUi } from "@/lib/store/editor-ui.store"
 import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { BuyBar } from "./BuyBar"
 import { useQuantityOffer } from "@/hooks/useQuantityOffer"
+import { NamesOrder } from "@/components/names/NamesOrder"
 import { OrderPanel } from "./OrderPanel"
 import { PhotoStage } from "./PhotoStage"
 import { ServerPicture } from "./ServerPicture"
@@ -52,8 +55,11 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
   const [picked, setPicked] = useState<PreviewView | null>(null)
   const [zoomed, setZoomed] = useState(false)
   const view = closestView(views, picked, startSide)
-  const { working, save } = useSaveDesign()
+  const { save } = useSaveDesign()
+  // Whoever does it, a list of names included: changes made now would not be in what is ordered
+  const working = useEditorUi((s) => s.saving)
   const offer = useQuantityOffer(garment)
+  const fields = useMemo(() => fieldsOf(preview.sides), [preview.sides])
 
   useEffect(() => {
     const offered = views.flatMap((v) => (v.kind === "photo" ? [v.mockup.id] : []))
@@ -128,10 +134,16 @@ export default function PreviewScreen({ preview, garment, onBack }: Props) {
       </section>
 
       <div className={cn("flex flex-col border-ink max-lg:border-t-[2.5px] max-lg:pb-28 lg:w-[27.5rem] lg:border-l-[2.5px]", working && "pointer-events-none")}>
-        <div className="flex-1 lg:overflow-y-auto">
-          <OrderPanel garment={garment} sides={preview.sides} offer={offer} onEdit={onBack} />
-        </div>
-        <BuyBar garment={garment} tier={offer.tier} working={working} onAdd={() => void save(pictureOf)} />
+        {fields.length > 0 ? (
+          <NamesOrder garment={garment} sides={preview.sides} fields={fields} pictureOf={pictureOf} onEdit={onBack} />
+        ) : (
+          <>
+            <div inert={working} className="flex-1 lg:overflow-y-auto">
+              <OrderPanel garment={garment} sides={preview.sides} offer={offer} onEdit={onBack} />
+            </div>
+            <BuyBar garment={garment} sides={preview.sides.length} tier={offer.tier} working={working} onAdd={() => void save(pictureOf)} />
+          </>
+        )}
       </div>
     </div>
   )

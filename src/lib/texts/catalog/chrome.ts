@@ -27,6 +27,7 @@ export const chrome = [
     "meta.orders": "Tra cứu đơn hàng",
     "meta.payment": "Chuyển khoản",
     "meta.design": "Thiết kế",
+    "meta.family": "Áo nhóm, mỗi người một hình",
   }),
   group("Khi tạm ngừng nhận đơn", {
     "closed.notice": ["Cửa hàng đang tạm ngừng nhận đơn.", "Chỉ hiện khi bạn không ghi lời nhắn riêng lúc đóng cửa hàng"],

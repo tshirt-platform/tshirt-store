@@ -1,6 +1,6 @@
 import { DEFAULT_COLORS } from "./colors"
 import { DEFAULT_DESIGN } from "./design-defaults"
-import { DEFAULT_MAX_QUANTITY } from "./selling"
+import { DEFAULT_SELLING } from "./selling"
 import type { HomeSection, Site } from "./types"
 
 const SECTIONS: HomeSection[] = [
@@ -65,7 +65,7 @@ export const DEFAULT_SITE: Site = {
     ],
   },
   delivery: null,
-  selling: { maxQuantity: DEFAULT_MAX_QUANTITY, perPage: 12 },
+  selling: { ...DEFAULT_SELLING, perPage: 12 },
   sections: SECTIONS,
   design: DEFAULT_DESIGN,
   texts: {},

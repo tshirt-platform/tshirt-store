@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, ListOrdered, Users } from "lucide-react"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { ColorChoices } from "@/components/preview/ColorChoices"
 import { ClosedNote } from "@/components/site/ClosedShop"
@@ -12,7 +12,8 @@ import { SIDE_LABEL } from "@/lib/design/preview-views"
 import { colorProblem, sidesOf, sizeProblem, sizesOf, type GarmentContext } from "@/lib/print/garment"
 import { isShirt, nounOf, sizeText } from "@/lib/print/garment-words"
 import { closedReason, colorsUnknown, madeColors, priceOf } from "@/lib/product/choice"
-import { designHref } from "@/lib/product/hrefs"
+import { canJoin } from "@/lib/family/place"
+import { designHref, familyHref, namesHref } from "@/lib/product/hrefs"
 import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 import { printSizeText } from "./PrintFrame"
@@ -84,6 +85,7 @@ export function BuyPanel({ garment, title, description, note, tiers, onColor, on
   const colors = madeColors(garment)
   const sizes = sizesOf(garment)
   const closed = closedReason(garment)
+  const family = canJoin(garment)
   const anySize = { ...garment, size: null, variantId: null }
   const soldOut = colors.flatMap((c) => colorProblem(anySize, c) ?? [])
 
@@ -139,6 +141,16 @@ export function BuyPanel({ garment, title, description, note, tiers, onColor, on
 
       {/* On a phone the same button stays at the bottom of the screen */}
       <DesignButton garment={garment} className="mt-7 mr-[7px] max-lg:hidden" />
+      {family && (
+        <Link href={familyHref(garment)} className="mt-4 flex w-fit min-h-11 items-center gap-2 font-semibold underline underline-offset-4">
+          <Users className="size-5 shrink-0" aria-hidden /> {t("family.enter")}
+        </Link>
+      )}
+      {!garment.printBroken && !closed && (
+        <Link href={namesHref(garment)} className="mt-1 flex min-h-11 w-fit items-center gap-2 font-semibold underline underline-offset-4">
+          <ListOrdered className="size-5 shrink-0" aria-hidden /> {t("names.enter")}
+        </Link>
+      )}
       {!garment.printBroken && <InShort garment={garment} />}
     </div>
   )

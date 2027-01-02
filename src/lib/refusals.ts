@@ -22,6 +22,11 @@ const TEXTS: Record<string, Words> = {
   too_many_of_one: ({ most }) => (most === undefined ? null : t("cart.error.tooMany", { most })),
   cart_empty: () => t("cart.error.empty"),
 
+  price_changed: () => t("group.error.price"),
+  group_broken: () => t("group.error.broken"),
+  group_too_large: ({ most }) => (most === undefined ? null : t("group.error.tooLarge", { most })),
+  group_needs_deposit: ({ from }) => (from === undefined ? null : t("group.payAhead", { from })),
+
   discount_too_many: () => t("discount.error.tooMany"),
   discount_empty: () => t("discount.error.typeCode"),
   discount_unknown: () => t("discount.error.unknown"),

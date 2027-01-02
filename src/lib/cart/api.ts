@@ -172,6 +172,25 @@ export async function dropCode(cartId: string): Promise<Cart> {
   return retrieve(cartId)
 }
 
+export interface GroupItem {
+  variant_id: string
+  quantity: number
+  metadata: Record<string, unknown>
+}
+
+const groupPath = (cartId: string, groupId: string) => `/carts/${encodeURIComponent(cartId)}/groups/${encodeURIComponent(groupId)}`
+
+/** Puts a group in the cart in place of what it had there: all of it or, when refused, nothing */
+export async function putGroup(cartId: string, groupId: string, items: GroupItem[]): Promise<Cart> {
+  await askStore(groupPath(cartId, groupId), { method: "PUT", body: { items } })
+  return retrieve(cartId)
+}
+
+export async function removeGroup(cartId: string, groupId: string): Promise<Cart> {
+  await askStore(groupPath(cartId, groupId), { method: "DELETE" })
+  return retrieve(cartId)
+}
+
 async function retrieve(cartId: string): Promise<Cart> {
   const { cart } = await medusa.store.cart.retrieve(cartId, WITH_PRODUCT)
   return asCart(cart)

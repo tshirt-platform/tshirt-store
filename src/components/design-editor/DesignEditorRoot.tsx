@@ -4,11 +4,13 @@ import { useEffect, useState } from "react"
 import { isFlatPanel } from "@tshirt-platform/shared"
 import PreviewScreen from "@/components/preview/PreviewScreen"
 import { useDesignShortcuts } from "@/hooks/useDesignShortcuts"
+import { useCanName } from "@/hooks/useNameList"
 import { useRestoreDraft } from "@/hooks/useRestoreDraft"
 import { useLoadSavedDesign } from "@/hooks/useLoadSavedDesign"
 import { usePreview } from "@/hooks/usePreview"
 import type { PictureOffer } from "@/lib/ai-pictures/offer"
 import type { GarmentContext } from "@/lib/print/garment"
+import { useNames } from "@/lib/names/names.store"
 import { useAiPictures } from "@/lib/store/ai-pictures.store"
 import { useDesignStore } from "@/lib/store/design.store"
 import { useEditorUi } from "@/lib/store/editor-ui.store"
@@ -32,6 +34,7 @@ function Workbench({ garment, onPreview }: { garment: GarmentContext; onPreview:
   const { panel, closePanel } = useEditorUi()
   const selected = useDesignStore((s) => s.objects.find((o) => o.id === s.selectedId))
   const selectedId = selected?.id
+  const canName = useCanName(garment)
 
   // On a phone the sheet at the bottom is either a panel or the controls, not both
   useEffect(() => {
@@ -46,7 +49,7 @@ function Workbench({ garment, onPreview }: { garment: GarmentContext; onPreview:
       <TopBar garment={garment} onPreview={onPreview} />
       <EditorNote garment={garment} />
       <PersonCheck />
-      <ToolRail hidden={selected !== undefined} canRecolor={garment.editLineItemId === null} />
+      <ToolRail hidden={selected !== undefined} canRecolor={garment.editLineItemId === null} canName={canName} />
       <SidePanel garment={garment} />
       <Dock garment={garment} hidden={selected !== undefined || panel !== null} />
       {selected && <SelectionPanel key={selected.id} object={selected} />}
@@ -83,7 +86,11 @@ export default function DesignEditorRoot({ garment, offered, pictures }: Props) 
   const [start] = useState(garment)
   useEffect(() => {
     setGarment(start)
-    return () => useEditorUi.getState().closePanel()
+    if (new URL(window.location.href).searchParams.get("panel") === "names") useEditorUi.setState({ panel: "names" })
+    return () => {
+      useEditorUi.getState().closePanel()
+      useNames.getState().close()
+    }
   }, [start, setGarment])
 
   return (

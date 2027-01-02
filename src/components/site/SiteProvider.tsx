@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { usePathname } from "next/navigation"
 import { fetchShopState, type ShopState } from "@/lib/site/client-state"
 import { setDesignSettings } from "@/lib/site/design"
-import { setMaxQuantity } from "@/lib/site/selling"
+import { setSelling } from "@/lib/site/selling"
 import type { ShopStatus } from "@/lib/site/types"
 import { setOverrides } from "@/lib/texts/overrides"
 
@@ -13,10 +13,10 @@ const Status = createContext<ShopStatus>({ open: true, notice: "" })
 /** Whether the shop takes orders, and what it says about it when not */
 export const useShopStatus = (): ShopStatus => useContext(Status)
 
-function apply({ texts, maxQuantity, design }: ShopState): void {
+function apply({ texts, selling, design }: ShopState): void {
   setOverrides(texts)
   setDesignSettings(design)
-  setMaxQuantity(maxQuantity)
+  setSelling(selling)
 }
 
 // With the 30 seconds of the server an edit is seen within a minute

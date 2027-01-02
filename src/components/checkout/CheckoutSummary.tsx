@@ -8,7 +8,9 @@ import { DiscountRows } from "@/components/discounts/DiscountRows"
 import { Button } from "@/components/ui/button"
 import { formatVND } from "@/lib/format"
 import { pieceWord, previewOf, readDesign, sideLabel, lineSubtotal, type CartLine } from "@/lib/cart/line-item"
+import { memberOf, wearerText } from "@/lib/cart/groups"
 import type { CartTotals } from "@/lib/cart/totals"
+import { sizeText } from "@/lib/print/garment-words"
 import { t } from "@/lib/texts"
 import { cn } from "@/lib/utils"
 
@@ -60,12 +62,15 @@ export function CheckoutSummary({ items, totals, pending, email, formId, split, 
       <ul className={cn("mt-4 space-y-3", open ? "block" : "hidden lg:block")}>
         {items.map((line) => {
           const design = readDesign(line)
+          const member = memberOf(line)
+          const detail = [member && wearerText(member), member && design?.garment && sizeText(design.garment.size)].filter(Boolean).join(" · ")
           const sides = design ? design.designs.map((d) => sideLabel(d.side)).join(" + ") : null
           return (
             <li key={line.id} className="flex gap-3 text-sm">
               <Thumb line={line} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{line.title}</p>
+                {detail && <p className="truncate text-sm">{detail}</p>}
                 <p className="text-muted-foreground text-sm">
                   {sides ? t("checkout.line.printed", { sides, count: line.quantity }) : t("checkout.line.plain", { count: line.quantity })}
                 </p>

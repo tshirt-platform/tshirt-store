@@ -1,4 +1,4 @@
-import type { Canvas } from "fabric"
+import type { Canvas, StaticCanvas } from "fabric"
 import type { GarmentColor } from "@tshirt-platform/shared"
 import { until } from "@/lib/abort"
 import { tween } from "@/lib/animate"
@@ -12,7 +12,7 @@ import { SceneBroken } from "./scene-broken"
 import { garmentPicture, type GarmentPicture } from "./garment-picture"
 
 /** Properties Fabric leaves out of its JSON unless asked */
-export const KEPT_PROPS = ["selectable", "evented", "label", "vector", "drawn", ...STYLE_PROPS]
+export const KEPT_PROPS = ["selectable", "evented", "label", "vector", "drawn", "fills", ...STYLE_PROPS]
 const DYE_MS = 260
 
 interface Worn extends GarmentPicture {
@@ -74,7 +74,7 @@ export async function applyScene(canvas: Canvas, layout: EditorLayout, color: Ga
 }
 
 /** Snapshot of user content only; the garment is rebuilt from the layout */
-export function serializeCanvas(canvas: Canvas): string {
+export function serializeCanvas(canvas: StaticCanvas): string {
   const { backgroundImage, overlayImage } = canvas
   canvas.backgroundImage = canvas.overlayImage = undefined
   try {

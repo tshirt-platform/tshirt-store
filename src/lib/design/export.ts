@@ -1,4 +1,4 @@
-import type { Canvas } from "fabric"
+import type { StaticCanvas } from "fabric"
 import { isUserObject } from "@/lib/canvas/constraints"
 import { serializeCanvas } from "@/lib/canvas/scene"
 import { InternalError } from "@/lib/internal-error"
@@ -26,7 +26,7 @@ export const stripHeight = (widthPx: number) => Math.max(16, Math.min(STRIP_HEIG
 const EPSILON = 0.01
 
 /** The print file: exactly the print area in pixels of its own resolution, with the resolution written into it */
-function exportPrintFile(canvas: Canvas, layout: EditorLayout): Promise<Blob> {
+function exportPrintFile(canvas: StaticCanvas, layout: EditorLayout): Promise<Blob> {
   const { widthPx, heightPx } = layout.area
   const { multiplier } = layout
   return encodePng({
@@ -55,7 +55,7 @@ function exportPrintFile(canvas: Canvas, layout: EditorLayout): Promise<Blob> {
  * User content only, transparent; the garment drawing and print frame are left out. Without a
  * multiplier this is the print file, with one a smaller picture for the screen.
  */
-export async function exportArtworkPng(canvas: Canvas, layout: EditorLayout, multiplier?: number): Promise<Blob> {
+export async function exportArtworkPng(canvas: StaticCanvas, layout: EditorLayout, multiplier?: number): Promise<Blob> {
   const savedViewport = canvas.viewportTransform
   const { backgroundImage, overlayImage } = canvas
 
@@ -81,10 +81,10 @@ export async function exportArtworkPng(canvas: Canvas, layout: EditorLayout, mul
 }
 
 /** Editable state, so the design can be reopened later */
-export function exportDesignJson(canvas: Canvas): Blob {
+export function exportDesignJson(canvas: StaticCanvas): Blob {
   return new Blob([serializeCanvas(canvas)], { type: "application/json" })
 }
 
-export function hasUserContent(canvas: Canvas): boolean {
+export function hasUserContent(canvas: StaticCanvas): boolean {
   return canvas.getObjects().some(isUserObject)
 }

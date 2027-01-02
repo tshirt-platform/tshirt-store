@@ -31,6 +31,8 @@ export interface DesignStoreState extends History {
   setColor: (color: GarmentColor) => void
   setSize: (size: string) => void
   setQuantity: (quantity: number) => void
+  /** Several sizes at once; null goes back to one */
+  setCounts: (counts: Record<string, number> | null) => void
   setSide: (side: DesignSide) => Promise<void>
   setMoving: (moving: boolean, centred?: boolean) => void
   /** Re-reads the canvas after something on it changed */

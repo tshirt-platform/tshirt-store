@@ -1,3 +1,4 @@
+import type { GroupMember } from "@tshirt-platform/shared"
 import { askStore } from "@/lib/backend"
 import type { Discount } from "@/lib/discounts/view"
 import { ShownError } from "@/lib/errors"
@@ -24,6 +25,8 @@ export interface TrackedItem {
     print?: { side: "front" | "back"; width_mm: number; height_mm: number; top_mm: number; offset_x_mm?: number } | null
   }[]
   garment: { color_name?: string; color_hex?: string; size?: string } | null
+  /** Whose piece it is, when it was ordered as part of a group; older servers do not send it */
+  group?: GroupMember | null
 }
 
 export interface TrackedOrder {

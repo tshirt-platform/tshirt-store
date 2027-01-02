@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef } from "react"
-import { ImagePlus, Layers, Sparkles, Type, WandSparkles } from "lucide-react"
+import { ImagePlus, Layers, ListOrdered, Sparkles, Type, WandSparkles } from "lucide-react"
 import { useAddToDesign } from "@/hooks/useAddToDesign"
 import { selectObject } from "@/hooks/useSelection"
 import { useAiPictures } from "@/lib/store/ai-pictures.store"
@@ -18,7 +18,7 @@ const TOOL =
 const Name = ({ children }: { children: string }) => <span className="max-w-full truncate px-0.5">{children}</span>
 
 /** What can be put on the shirt. A bar at the bottom of a phone, a rail on the left of a desktop */
-export default function ToolRail({ hidden, canRecolor }: { hidden: boolean; canRecolor: boolean }) {
+export default function ToolRail({ hidden, canRecolor, canName }: { hidden: boolean; canRecolor: boolean; canName: boolean }) {
   const file = useRef<HTMLInputElement>(null)
   const { addPicture, addWords } = useAddToDesign()
   const { panel, togglePanel } = useEditorUi()
@@ -57,6 +57,11 @@ export default function ToolRail({ hidden, canRecolor }: { hidden: boolean; canR
       {canDraw && (
         <button {...opener("ai")} className={TOOL}>
           <WandSparkles className="size-6" aria-hidden /> <Name>{t("tool.ai")}</Name>
+        </button>
+      )}
+      {canName && (
+        <button {...opener("names")} className={TOOL}>
+          <ListOrdered className="size-6" aria-hidden /> <Name>{t("tool.names")}</Name>
         </button>
       )}
       {canRecolor && (

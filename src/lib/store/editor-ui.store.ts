@@ -1,6 +1,6 @@
 import { create } from "zustand"
 
-export type EditorPanel = "templates" | "ai" | "layers" | "colors"
+export type EditorPanel = "templates" | "ai" | "names" | "layers" | "colors"
 
 interface EditorUiState {
   panel: EditorPanel | null

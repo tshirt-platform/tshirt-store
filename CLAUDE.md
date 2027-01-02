@@ -194,6 +194,18 @@ No text a visitor can read or hear is written in a component. They are in `lib/t
 - For AI pictures only a `PictureRefusal` counts as the server's answer to a request. Any other fault keeps the `request_key`, with a code or without
 - The most of one item (`maxQuantity()`) and products on a page (`selling.perPage` of `getSite()`) are settings of the shop
 
+### Group Orders
+- Three kinds, all kept as one cart line per garment with `metadata.group`: many sizes of one design (`lib/groups`), a family with a picture each
+  (`lib/family`, page `/group/[productId]`), names and numbers (`lib/names`, in the editor and its preview)
+- A group goes into the cart whole through `cart.store.putGroup`, which replaces what it had. Its id stays the same when ordering is tried again:
+  a second try after a lost answer must not add a second group. Never change one line of a names or family group by itself
+- While files are made the screen is `inert` (`editor-ui.saving`, `family.ordering`): a change made then would not be in what is ordered
+- Names: lettering marked `fills: "name" | "number"` (in `KEPT_PROPS`). All pieces share one scene with a sample in it, and have a PNG of their own
+  (`names/fill.ts`). The list of a group comes from the cart each time the editor is opened; only a new list is kept in localStorage
+- Family: where pictures go comes from `groupSlot`/`alignSlots` in shared, never from the customer. Bags cannot join. A garment that is no
+  longer sold stays in an opened group until the customer chooses another (`GoneCard`)
+- Fees for a second side and for names are shown by `orderPrice`; the backend sets them
+
 ### Design Templates
 - They come from the backend; a shop edits them in its admin. `templatesFor(productId?)` in `lib/templates/list.ts` is the only way to list them (server only, kept for 30 s). It answers `[]` when there are none or the backend is away, and the page then leaves that part out. `offeredTemplates` also says which of the two it was
 - Pictures go through `/api/design-templates/:id/(picture|thumb)` so they never taint a canvas. The editor embeds them, so a saved scene outlives its template
